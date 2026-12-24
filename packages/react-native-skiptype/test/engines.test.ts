@@ -74,6 +74,12 @@ describe('keyword engine', () => {
     expect(await make('The boiler make is Acme Repair.')).toMatchObject({ value: 'Acme Repair' });
   });
 
+  it('stays fast on long runs of spaces', async () => {
+    const started = performance.now();
+    await extract(`parts were a${' '.repeat(100_000)}b pressure 1`);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('quotes words that are really there', async () => {
     const text = 'Annual service on site; took two hours, and it is not safe';
     const raw = await createKeywordEngine().extract(request(text), context);

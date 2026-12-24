@@ -152,11 +152,11 @@ function endOfAnswer(
   const stems = tokens.map((token) => stem(token.text));
   const at = (words: readonly string[], index: number) =>
     words.length > 0 && words.every((word, n) => stems[index + n] === word);
-  const cut = (index: number) =>
-    clause
-      .slice(0, tokens[index]?.start)
-      .replace(/(?:\s+(?:and|the|with|not))*[\s,]*$/i, '')
-      .trim();
+  const cut = (index: number) => {
+    let last = index - 1;
+    while (last >= 0 && /^(?:and|the|with|not)$/i.test(tokens[last]?.text ?? '')) last--;
+    return clause.slice(0, tokens[last]?.end ?? 0).trim();
+  };
 
   for (let index = 1; index < tokens.length; index++) {
     for (const field of others) {
@@ -314,7 +314,10 @@ export function createKeywordEngine(): Engine {
               if (!end.value) break;
               const value =
                 field.type === 'string[]'
-                  ? end.value.split(/\s*,\s*(?:and\s+)?|\s+and\s+/)
+                  ? end.value
+                      .split(/,|\sand\s/)
+                      .map((item) => item.trim())
+                      .filter(Boolean)
                   : end.value;
               add(field, value, end.value, end.sure);
               break;
