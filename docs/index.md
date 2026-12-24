@@ -4,9 +4,6 @@ hero:
   name: react-native-skiptype
   text: Fill forms by voice
   tagline: Add voice input to the React Native form you already have. It fills in at once, or after a check if you want one.
-  image:
-    src: /shots/filled.png
-    alt: The example app after speaking. The form is filled in, with an undo button below it.
   actions:
     - { theme: brand, text: Quick start, link: /guide/quick-start }
     - { theme: alt, text: Try it here, link: /try }
