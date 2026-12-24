@@ -26,7 +26,6 @@ const PLAIN = /^(?:what|something|the|a|an|for|to|in|at|and|all)$/;
 
 /** When it's the only name in the form, "my name is" is enough. */
 const FULL_LABEL = /^(?:full|your|legal) name$/i;
-const AGE = /\bi(?:['’]m| am)\s+(?=\S+(?:[\s-]\S+)?\s+years?\s+(?:old|of age)\b)/i;
 const FULL_NAME = /(?:^|\b(?:my|the|full)\s|[.,;!?]\s)name(?:['’]s|\s(?:is|was))\s+/i;
 
 interface Hit extends Span {
@@ -339,15 +338,16 @@ export function createKeywordEngine(): Engine {
 
         // "I'm 34 years old". Someone else's age is somebody else's answer.
         const ages = numeric.filter((field) => /^(?:your )?age$/i.test(field.label));
-        const old = AGE.exec(text);
-        const age = numbers.find(
-          ({ from }) => old && tokens[from]?.start === old.index + old[0].length,
-        );
+        const age = numbers.find(({ from, to }) => {
+          const start = tokens[from]?.start ?? 0;
+          const after = text.slice(tokens[to]?.end).slice(0, 20);
+          return (
+            /\bi(?:['’]m| am) $/i.test(text.slice(Math.max(0, start - 6), start)) &&
+            /^[ -]years? (?:old|of age)\b/i.test(after)
+          );
+        });
         if (ages[0] && !found[ages[0].path] && age) {
-          const span = { from: age.from, to: Math.min(age.to + 2, tokens.length - 1) };
-          if (/^years? (?:old|of age)/i.test(text.slice(tokens[age.to + 1]?.start))) {
-            add(ages[0], age.value, quote(speech, span));
-          }
+          add(ages[0], age.value, quote(speech, { from: age.from, to: age.to + 2 }));
         }
 
         const choices = [...only('enum'), ...only('enum[]')];
