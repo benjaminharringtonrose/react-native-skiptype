@@ -215,6 +215,8 @@ export type SkiptypeErrorCode =
   /** There is no speech recognizer here, as in some browsers. */
   | 'voice-unavailable'
   | 'voice-failed'
+  /** The microphone opened but nothing reached the recognizer, as in Safari on iOS 27. */
+  | 'voice-unheard'
   | 'engine-unavailable'
   | 'engine-failed'
   | 'bad-response'

@@ -159,7 +159,13 @@ function Message({
   return (
     <>
       {/* Long speech matters most at the end, so the window shows its last lines. */}
-      <View style={[styles.window, { maxHeight: line * lines * fontScale }]}>
+      <View
+        style={[
+          styles.window,
+          // An error has to be read from its start.
+          status !== 'error' && { maxHeight: line * lines * fontScale },
+        ]}
+      >
         <Text
           style={[
             styles.text,

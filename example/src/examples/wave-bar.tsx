@@ -28,8 +28,8 @@ export function WaveBar({
         style={styles.words}
         accessibilityLiveRegion={status === 'listening' ? 'none' : 'polite'}
       >
-        {/* Room for two lines, and the latest words are in the last ones. */}
-        <View style={styles.window}>
+        {/* Room for two lines, and the latest words are in the last ones. Errors show in full. */}
+        <View style={[styles.window, status !== 'error' && styles.latest]}>
           <Text style={styles.message}>{message}</Text>
         </View>
         {detail !== '' && <Text style={styles.detail}>{detail}</Text>}
@@ -107,11 +107,11 @@ const styles = StyleSheet.create({
   line: { width: 3, height: 24, borderRadius: 2, backgroundColor: '#1D1B2E' },
   words: { flex: 1, paddingVertical: 10 },
   window: {
-    maxHeight: 42 * PixelRatio.getFontScale(),
     // Phones would lay the text out no taller than a `hidden` view, and never show the latest words.
     overflow: Platform.OS === 'web' ? 'hidden' : 'scroll',
     justifyContent: 'flex-end',
   },
+  latest: { maxHeight: 42 * PixelRatio.getFontScale() },
   message: { flexShrink: 0, color: '#FFFFFF', fontSize: 16, lineHeight: 21 },
   detail: { color: '#FFC4B3', fontSize: 13, marginTop: 1 },
   action: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },

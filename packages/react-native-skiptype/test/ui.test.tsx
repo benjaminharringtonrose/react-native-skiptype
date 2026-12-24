@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { AccessibilityInfo, AppState, Text } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, Text } from 'react-native';
 import { z } from 'zod';
 import {
   fromFormik,
@@ -12,6 +12,7 @@ import {
   Skiptype,
   SkiptypeBar,
   type SkiptypeController,
+  SkiptypeError,
   SkiptypeProvider,
   SkiptypeReview,
   useSkiptype,
@@ -379,6 +380,17 @@ describe('a custom bar', () => {
       overflow: 'scroll',
       justifyContent: 'flex-end',
     });
+  });
+
+  it('shows a long error in full', async () => {
+    const { voice } = await setup((own) => <SkiptypeBar controller={own} />);
+    await press('Fill by voice');
+    expect(StyleSheet.flatten(screen.getByText('Listening…').parent?.props.style)).toHaveProperty(
+      'maxHeight',
+    );
+    await act(async () => voice.fail(new SkiptypeError('voice-unheard', 'x')));
+    const message = screen.getByText(/^Your browser heard nothing/);
+    expect(StyleSheet.flatten(message.parent?.props.style)).not.toHaveProperty('maxHeight');
   });
 
   it('can be restyled, part by part', async () => {

@@ -14,7 +14,7 @@ npx expo start --web
 | Browser      | Speech | Where audio goes          |
 | ------------ | ------ | ------------------------- |
 | Chrome, Edge | Yes    | Google or Microsoft       |
-| Safari       | Yes    | Apple, or stays on device |
+| Safari       | Yes, with [a problem on iPhone](#safari-on-iphone-and-ipad) | Apple, or stays on device |
 | Firefox      | No     |                           |
 
 Without a recognizer, listening ends with the error `voice-unavailable`, and the bar says so. People can still type.
@@ -28,6 +28,14 @@ A few things differ from a phone:
 - The words to expect are ignored, so unusual names are recognized less well.
 - Chrome writes no punctuation.
 - Listening stops when someone switches to another tab.
+
+## Safari on iPhone and iPad
+
+Since iOS 27, Safari has [a bug](https://bugs.webkit.org/show_bug.cgi?id=321436): the first recording works, and later ones often open the microphone but hear nothing. It affects every website that uses speech recognition, and every browser on iPhone and iPad, because they all use Safari's engine. Native apps aren't affected.
+
+A page can't prevent it. Skiptype notices, stops with the error `voice-unheard`, and the bar says what helps: wait a minute, or close the browser and open it again. Reloading the page doesn't help.
+
+If your web app needs to work there, record the audio yourself, send it to a speech service through your server, and pass that as [your own recognizer](/guide/voice#bring-your-own-recognizer).
 
 ## Engines
 

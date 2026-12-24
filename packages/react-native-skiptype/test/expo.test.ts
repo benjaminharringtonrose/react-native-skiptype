@@ -276,6 +276,102 @@ describe('expoVoice, twice in a browser', () => {
   });
 });
 
+describe('expoVoice in Safari on an iPhone', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/27.2 Safari/604.1';
+  let agent: jest.SpyInstance;
+  const start = async () => {
+    const on = handlers();
+    const session = await expoVoice().start(on, { vocabulary: [] });
+    emit('start');
+    return { on, session };
+  };
+  const unheard = expect.objectContaining({ code: 'voice-unheard' });
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'web' as 'ios');
+    agent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    // The first recording, which hears.
+    const { on, session } = await start();
+    emit('result', result('my first name is Ann'));
+    session.stop();
+    emit('end');
+    expect(on.onEnd).toHaveBeenCalledTimes(1);
+    expect(on.onError).not.toHaveBeenCalled();
+    jest.clearAllMocks();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('says so when a stopped recording comes back as aborted', async () => {
+    const { on, session } = await start();
+    jest.advanceTimersByTime(4000);
+    session.stop();
+    emit('error', { error: 'aborted', message: 'No speech detected' });
+    emit('end');
+    jest.runAllTimers();
+    expect(on.onError.mock.calls).toEqual([[unheard]]);
+    expect(on.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('says so when stopping is never answered', async () => {
+    const { on, session } = await start();
+    session.stop();
+    jest.advanceTimersByTime(1000);
+    expect(on.onError.mock.calls).toEqual([[unheard]]);
+    expect(mockSpeech.abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let people talk to a deaf microphone for long', async () => {
+    const { on } = await start();
+    jest.advanceTimersByTime(9999);
+    expect(on.onError).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(on.onError.mock.calls).toEqual([[unheard]]);
+    expect(open()).toBe(0);
+  });
+
+  it('leaves a recording that hears alone', async () => {
+    const { on, session } = await start();
+    jest.advanceTimersByTime(5000);
+    emit('result', result('the city is Austin'));
+    jest.advanceTimersByTime(60_000);
+    session.stop();
+    jest.advanceTimersByTime(5000);
+    emit('end');
+    expect(on.onError).not.toHaveBeenCalled();
+    expect(on.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing after cancelling', async () => {
+    const { on, session } = await start();
+    session.abort();
+    emit('error', { error: 'aborted', message: '' });
+    jest.runAllTimers();
+    expect(on.onError).not.toHaveBeenCalled();
+  });
+
+  it('knows an iPad that calls itself a Mac, and leaves real computers alone', async () => {
+    agent.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15');
+    const touch = Object.getOwnPropertyDescriptor(navigator, 'maxTouchPoints');
+    const points = (value: number) =>
+      Object.defineProperty(navigator, 'maxTouchPoints', { value, configurable: true });
+    points(0);
+    const mac = await start();
+    jest.advanceTimersByTime(60_000);
+    expect(mac.on.onError).not.toHaveBeenCalled();
+    mac.session.abort();
+    points(5);
+    const ipad = await start();
+    jest.advanceTimersByTime(10_000);
+    expect(ipad.on.onError.mock.calls).toEqual([[unheard]]);
+    if (touch) Object.defineProperty(navigator, 'maxTouchPoints', touch);
+    else Reflect.deleteProperty(navigator, 'maxTouchPoints');
+  });
+});
+
 describe('createOnDeviceEngine', () => {
   const request: ExtractRequest = {
     fields: [

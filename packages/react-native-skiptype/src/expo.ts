@@ -20,6 +20,21 @@ let active: (() => void) | null = null;
 /** A cancelled recording still has to report its end, which may take until the next has begun. */
 let ending = false;
 
+/**
+ * Safari on iOS 27 can go deaf once a recording was stopped: later ones open the microphone and
+ * hear nothing. Pages can't prevent it, only say so. https://bugs.webkit.org/show_bug.cgi?id=321436
+ * Every browser on an iPhone or iPad is Safari inside, and an iPad may call itself a Mac.
+ */
+const goesDeaf = (): boolean =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/** How long a later recording may hear nothing before it counts as deaf. */
+const DEAF_MS = 10_000;
+/** The same after `stop`, which a deaf recognizer may never answer. */
+const DEAF_STOP_MS = 1000;
+/** Whether this page has recorded before. */
+let recorded = false;
+
 /** For comparing what was said, whatever the recognizer makes of its punctuation. */
 const plain = (text: string): string =>
   text
@@ -55,9 +70,14 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
 
       let settled = '';
       let ended = false;
+      const deafens = web && goesDeaf();
+      const later = recorded;
+      let heard = false;
+      let deafTimer: ReturnType<typeof setTimeout> | undefined;
       const subscriptions: Array<{ remove(): void }> = [];
       const close = () => {
         ended = true;
+        clearTimeout(deafTimer);
         if (active === replace) active = null;
         for (const subscription of subscriptions.splice(0)) subscription.remove();
       };
@@ -74,16 +94,35 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
         handlers.onEnd();
       };
       active = replace;
+      const reportUnheard = (cause?: unknown) => {
+        close();
+        handlers.onError(
+          new SkiptypeError('voice-unheard', 'The browser’s recognizer heard nothing.', cause),
+        );
+      };
+      const expectSpeech = (ms: number) => {
+        clearTimeout(deafTimer);
+        deafTimer = setTimeout(() => {
+          Speech.abort();
+          reportUnheard();
+        }, ms);
+      };
 
       const subscribe = () => {
         subscriptions.push(
           Speech.addListener('start', () => {
             ending = false;
+            if (ended) return;
+            recorded = true;
+            // Not the first one: it does hear, and cutting it short is what deafens the next.
+            if (deafens && later) expectSpeech(DEAF_MS);
           }),
           Speech.addListener('result', (event) => {
             if (ended) return;
             const text = event.results[0]?.transcript.trim() ?? '';
             if (!text) return;
+            heard = true;
+            clearTimeout(deafTimer);
             ending = false;
             const whole =
               settled && !plain(text).startsWith(plain(settled)) ? `${settled} ${text}` : text;
@@ -98,6 +137,7 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
             // Silence is not a failure. `end` follows and closes the session normally.
             if (ending && event.error === 'aborted') return;
             if (event.error === 'no-speech' || event.error === 'speech-timeout') return;
+            if (deafens && !heard && event.error === 'aborted') return reportUnheard(event);
             close();
             const denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
             handlers.onError(
@@ -144,7 +184,9 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
 
       return {
         stop: () => {
-          if (!ended) Speech.stop();
+          if (ended) return;
+          if (deafens && !heard) expectSpeech(DEAF_STOP_MS);
+          Speech.stop();
         },
         abort,
       };
