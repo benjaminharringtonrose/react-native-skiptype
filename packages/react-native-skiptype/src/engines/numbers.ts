@@ -164,8 +164,8 @@ export function findNumbers(speech: Speech): NumberSpan[] {
     if (maximum) to = maximum.to;
 
     // "A4", "5th", "9pm", "5M" and "1/2" aren't plain amounts.
-    const before = text.slice(0, start);
-    const after = text.slice(tokens[to]?.end);
+    const before = text.slice(Math.max(0, start - 4), start);
+    const after = text.slice(tokens[to]?.end).slice(0, 8);
     if (/[\p{L}\d][-/]?$|\d[.,:'’]$/u.test(before) && digits(from) !== undefined) clear = false;
     if (/^(?:[/:]\d|\s?(?:[ap]\.?m\b)|(?:st|nd|rd|th)\b|[-–'’]\s?\d)/i.test(after)) clear = false;
     if (/^[MB]\b/.test(after)) clear = false;

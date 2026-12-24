@@ -57,14 +57,17 @@ function join(spoken: string): string | undefined {
  */
 export function joinAddresses(text: string): string {
   if (!/@|\sat\s/i.test(text)) return joinSites(text);
+  const mail = text.search(/\be-?mail/i);
   let result = '';
   let done = 0;
   for (const match of text.matchAll(DOMAIN)) {
     const before = text.slice(done, match.index);
-    if (!/\be-?mail/i.test(text.slice(0, match.index))) continue;
-    const lead = [...before.matchAll(LEAD)].at(-1);
+    if (mail < 0 || mail > match.index) continue;
+    // An address has at most 64 characters before the "@", after a few words of lead-in.
+    const near = Math.max(0, before.length - 200);
+    const lead = [...before.slice(near).matchAll(LEAD)].at(-1);
     if (!lead) continue;
-    const start = lead.index + lead[0].length;
+    const start = near + lead.index + lead[0].length;
     const name = join(before.slice(start));
     if (!name) continue;
     const domain = (match[1] as string).replace(/\s+dot\s+/gi, '.').replace(/\s+/g, '');

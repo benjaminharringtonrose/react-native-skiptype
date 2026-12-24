@@ -131,12 +131,19 @@ function endOfAnswer(
     return clause.slice(0, tokens[last]?.end ?? 0).trim();
   };
 
+  const known = others.map((field) => ({
+    field,
+    label: sequence(field.label),
+    options: punctuated
+      ? []
+      : (field.options ?? []).flatMap((o) => [sequence(o), sequence(field.optionLabels?.[o] ?? o)]),
+  }));
+
   for (let index = 1; index < tokens.length; index++) {
     if (!punctuated && /^(?:i|i'm|i've|i'd|my|let's|leave|skip)$/.test(tokens[index]?.text ?? '')) {
       return { value: cut(index), sure: false };
     }
-    for (const field of others) {
-      const label = sequence(field.label);
+    for (const { field, label, options } of known) {
       if (at(label, index)) {
         const next = index + label.length;
         const rest = clause.slice(tokens[next - 1]?.end);
@@ -148,8 +155,7 @@ function endOfAnswer(
           tokens[next]?.text.includes('@');
         if (follows) return { value: cut(index), sure: true };
       }
-      const options = (field.options ?? []).flatMap((o) => [o, field.optionLabels?.[o] ?? o]);
-      if (!punctuated && options.some((option) => at(sequence(option), index))) {
+      if (options.some((option) => at(option, index))) {
         return { value: cut(index), sure: false };
       }
     }

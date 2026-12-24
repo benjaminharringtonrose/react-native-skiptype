@@ -89,6 +89,7 @@ function readBoolean(
   const before =
     text
       .slice(0, tokens[mention.from]?.start)
+      .slice(-200)
       .split(/[.;!?]\s/)
       .at(-1) ?? '';
   const end = /[.;!?](?:\s|$)/.exec(text.slice(tokens[mention.to]?.end));
