@@ -147,7 +147,7 @@
     "@size-limit/file": "^14.3.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^29.5.14",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "expo": "~58.1.5",
     "expo-ai": "^0.3.0",
