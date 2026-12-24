@@ -30,7 +30,7 @@ export function ProfileScreen(): JSX.Element {
   const theme = usePalette();
   const { bottom } = useSafeAreaInsets();
   const form = useForm<Profile>({
-    defaultValues: { firstName: '', lastName: '', phone: '', city: '', interests: [], about: '' },
+    defaultValues: { firstName: '', lastName: '', phone: '', city: '', interests: [], notes: '' },
   });
 
   const skiptype = useSkiptype({
@@ -94,7 +94,7 @@ export function ProfileScreen(): JSX.Element {
           <Interests {...fields} />
           <Newsletter {...fields} />
           <Field name="startDate" label="Start date" {...fields} />
-          <Field name="about" label="About you" last {...fields} />
+          <Field name="notes" label="Notes" last {...fields} />
         </View>
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: Math.max(bottom, 16) }]}>

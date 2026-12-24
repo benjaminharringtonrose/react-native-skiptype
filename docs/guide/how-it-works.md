@@ -21,7 +21,7 @@ Engines can stream, so answers appear one at a time. A half-finished answer is n
 Each value passes through the same steps, whatever engine it came from:
 
 1. **Convert** it to the field's type. "1,250" becomes `1250`. A value that doesn't fit is dropped, never rounded or guessed.
-2. **Trace** its quote back to the input, ignoring case and punctuation.
+2. **Trace** its quote back to the input, ignoring case and punctuation. Words inside an email address don't count, so nobody's name is taken from their address.
 3. **Validate** the form as it would be with every answer filled in, using your schema.
 4. **Compare** it with what the form holds now.
 

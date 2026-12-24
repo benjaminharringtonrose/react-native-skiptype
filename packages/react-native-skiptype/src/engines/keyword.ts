@@ -1,3 +1,4 @@
+import { leavesBlank } from '../core/blank';
 import type { Engine, Field, RawSuggestion } from '../core/types';
 
 interface Token {
@@ -69,7 +70,12 @@ const stem = (word: string): string =>
   word.length > 3 ? word.replace(/(?:ies|es|s|ed|ing)$/, '') : word;
 
 function tokenize(text: string): Token[] {
-  return [...text.matchAll(/\d+(?:[.:]\d+)?|[\p{L}\p{M}]+(?:['’][\p{L}]+)?/gu)].map((match) => ({
+  // An email address is one word, so that nothing is read from inside it.
+  return [
+    ...text.matchAll(
+      /[^\s@]{1,64}@[^\s@]*[\p{L}\p{N}]|\d+(?:[.:]\d+)?|[\p{L}\p{M}]+(?:['’][\p{L}]+)?/gu,
+    ),
+  ].map((match) => ({
     text: match[0].toLowerCase().replace('’', "'"),
     start: match.index,
     end: match.index + match[0].length,
@@ -160,7 +166,7 @@ function endOfAnswer(
   };
 
   for (let index = 1; index < tokens.length; index++) {
-    if (!punctuated && /^(?:i|i'm|i've|i'd|my)$/.test(tokens[index]?.text ?? '')) {
+    if (!punctuated && /^(?:i|i'm|i've|i'd|my|let's|leave|skip)$/.test(tokens[index]?.text ?? '')) {
       return { value: cut(index), sure: false };
     }
     for (const field of others) {
@@ -208,6 +214,10 @@ export function createKeywordEngine(): Engine {
         };
 
         for (const field of fields) {
+          if (leavesBlank(text, field.label)) {
+            delete found[field.path];
+            continue;
+          }
           const own = words.get(field.path) as Set<string>;
           const mentions = stems.flatMap((word, index) => (own.has(word) ? [index] : []));
 

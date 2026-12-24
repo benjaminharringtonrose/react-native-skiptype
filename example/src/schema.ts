@@ -12,7 +12,7 @@ export const profileSchema = z.object({
   interests: z.array(z.enum(['music', 'sport', 'travel', 'food', 'live_events'])),
   newsletter: z.boolean().optional().describe('Wants news by email'),
   startDate: z.iso.date().optional(),
-  about: z.string().optional().describe('Anything else they say about themselves'),
+  notes: z.string().optional().describe('Anything else they want to add'),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
@@ -28,6 +28,5 @@ export const INTEREST_LABELS: Record<Profile['interests'][number], string> = {
 /** What the engine is told on top of the schema. "How it works" shows the same. */
 export const FIELD_OVERRIDES: FieldOverrides = {
   interests: { optionLabels: INTEREST_LABELS },
-  about: { label: 'About you' },
 };
 export const INSTRUCTIONS = 'Someone is signing up and describes themselves.';

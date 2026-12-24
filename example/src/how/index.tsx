@@ -436,7 +436,12 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             )}
             <P>
               Capitals, punctuation and apostrophes don’t matter. Whole words do. If words appear
-              more than once, the last place counts, because people correct themselves.
+              more than once, the last place counts, because people correct themselves. Words inside
+              an email address don’t count, so a name in your address isn’t taken for your name.
+            </P>
+            <P>
+              “Let’s leave it empty” says what to do with a field. It isn’t an answer, so it’s never
+              written into one.
             </P>
             {sample && (
               <Table

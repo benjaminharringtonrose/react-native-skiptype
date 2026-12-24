@@ -13,6 +13,8 @@ import { anthropic, createSkiptypeHandler } from '../src/server';
 import { cases } from './cases';
 
 const schema = z.object({
+  email: z.string().optional(),
+  notes: z.string().optional(),
   customer: z.string(),
   make: z.enum(['halden', 'brightwell', 'northgate']),
   work: z.array(z.enum(['service', 'repair', 'flue_check'])),

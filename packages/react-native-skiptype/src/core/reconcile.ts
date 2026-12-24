@@ -1,3 +1,4 @@
+import { asksForBlank } from './blank';
 import { findEvidence } from './evidence';
 import { getPath, isEmpty, setPath } from './paths';
 import type { StandardJsonSchema, StandardResult } from './standard';
@@ -31,7 +32,9 @@ function settle(
   raw: RawExtraction,
   decision: Decision | undefined,
 ): { value: FieldValue; basis: FieldValue; decision?: Decision } | null {
-  const basis = coerce(raw[field.path]?.value, field);
+  const source = raw[field.path];
+  const blank = [source?.value, source?.quote].some((said) => asksForBlank(said));
+  const basis = blank ? undefined : coerce(source?.value, field);
   if (basis === undefined) {
     // An edit survives even if a later run no longer finds the field.
     return decision?.value === undefined

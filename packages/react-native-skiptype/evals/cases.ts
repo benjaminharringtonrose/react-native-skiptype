@@ -77,6 +77,20 @@ export const cases: readonly Case[] = [
     values: { make: 'halden' },
     expected: { make: 'brightwell' },
   },
+  {
+    said: 'Customer is Rosa Bright, email is rosa.bright.service@example.com.',
+    expected: { customer: 'Rosa Bright', email: 'rosa.bright.service@example.com' },
+  },
+  // Nobody said the name. It's only in the address.
+  {
+    said: 'The email is rosabright at example dot com.',
+    expected: { email: 'rosabright@example.com' },
+  },
+  {
+    said: 'It’s a Halden. Notes, let’s leave it empty.',
+    expected: { make: 'halden' },
+  },
+  { said: 'Leave the customer blank for now, and skip the notes.', expected: {} },
   // These name a field, or something like an option, without answering.
   { said: 'I still need to look at the pressure and ask who the customer is.', expected: {} },
   { said: 'It’s a Worcester, I think.', expected: {} },

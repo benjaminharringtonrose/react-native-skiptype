@@ -94,3 +94,9 @@ useSkiptype({
 ```
 
 Labels default to the field's name, so `firstName` becomes "First name".
+
+## Leaving a field empty
+
+People can say "Notes, let's leave it empty" or "skip the phone number". The field is left alone. Every engine is told this, and Skiptype also drops an English answer that only says to leave something empty.
+
+This doesn't clear a field that already has a value. Undo does, or people can clear it by hand.

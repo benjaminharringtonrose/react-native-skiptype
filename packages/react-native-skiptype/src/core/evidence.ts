@@ -46,14 +46,27 @@ function normalizeInput(input: Input): Normalized {
   return normalized;
 }
 
-/** Where a quote appears in a text, ignoring case and punctuation. */
-function findRange(input: Input, needle: string): [number, number] | null {
+/** Is this part of an email address, such as "ann" in "ann@example.com"? */
+function inAddress(text: string, [start, end]: readonly [number, number]): boolean {
+  const before = /\S*$/.exec(text.slice(Math.max(0, start - 64), start))?.[0] ?? '';
+  const after = /^\S*/.exec(text.slice(end, end + 64))?.[0] ?? '';
+  return /\S@\S/.test(before + text.slice(start, end) + after);
+}
+
+/**
+ * Where a quote appears in a text, ignoring case and punctuation. Having a name in your email
+ * address isn't saying your name, so only an address may come from inside one.
+ */
+function findRange(input: Input, needle: string, address: boolean): [number, number] | null {
   const { text, map } = normalizeInput(input);
-  const at = text.lastIndexOf(needle);
-  if (at < 0) return null;
-  const last = map[at + needle.length - 2] as number;
-  const lastChar = String.fromCodePoint(input.text.codePointAt(last) as number);
-  return [map[at + 1] as number, last + lastChar.length];
+  for (let at = text.lastIndexOf(needle); at >= 0; at = text.lastIndexOf(needle, at - 1)) {
+    const last = map[at + needle.length - 2] as number;
+    const lastChar = String.fromCodePoint(input.text.codePointAt(last) as number);
+    const range: [number, number] = [map[at + 1] as number, last + lastChar.length];
+    if (address || !inAddress(input.text, range)) return range;
+    if (at === 0) break;
+  }
+  return null;
 }
 
 /**
@@ -84,7 +97,7 @@ export function findEvidence(
   const reversed = [...inputs].reverse();
   const candidates = claimed ? [claimed, ...reversed] : reversed;
   for (const input of candidates) {
-    const range = findRange(input, needle);
+    const range = findRange(input, needle, String(raw.value).includes('@'));
     if (range) {
       return { evidence: { quote, inputId: input.id, range }, grounded: true };
     }

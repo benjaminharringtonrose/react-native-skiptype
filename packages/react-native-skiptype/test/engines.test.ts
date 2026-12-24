@@ -82,6 +82,34 @@ describe('keyword engine', () => {
     expect(performance.now() - started).toBeLessThan(1000);
   });
 
+  it.each([
+    'Notes - let’s leave it empty',
+    'Notes, let’s leave it empty.',
+    'Leave the notes blank',
+    'skip the notes',
+    'don’t fill in the notes',
+    'notes is leave it blank for now',
+  ])('leaves a field empty when asked: %s', async (text) => {
+    const fields: Field[] = [{ path: 'notes', type: 'string', label: 'Notes' }];
+    const raw = await createKeywordEngine().extract(
+      { ...request('Notes: bring a ladder', text), fields },
+      context,
+    );
+    expect(raw).toEqual({});
+  });
+
+  it('reads nothing from inside an email address', async () => {
+    const fields: Field[] = [
+      { path: 'email', type: 'string', label: 'Email' },
+      { path: 'age', type: 'integer', label: 'Age' },
+      { path: 'likes', type: 'enum[]', label: 'Likes', options: ['music'] },
+    ];
+    const text = 'Email is sam.music34@example.com age 40';
+    const raw = await createKeywordEngine().extract({ ...request(text), fields }, context);
+    expect(raw).toMatchObject({ email: { value: 'sam.music34@example.com' }, age: { value: 40 } });
+    expect(raw).not.toHaveProperty('likes');
+  });
+
   it('quotes words that are really there', async () => {
     const text = 'Annual service on site; took two hours, and it is not safe';
     const raw = await createKeywordEngine().extract(request(text), context);
