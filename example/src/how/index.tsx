@@ -305,7 +305,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 [
                   <C key="c">on-device</C>,
                   'The phone’s own language model: Apple’s on iOS 26 or newer, Gemini Nano on some Android phones, or the one built into Chrome on some computers.',
-                  'Free, private and works offline. Many phones don’t have one.',
+                  'Free, private and works offline. Makes more mistakes than the others, and many phones don’t have one. This app uses it only if it was built to.',
                 ],
                 [
                   <C key="c">remote</C>,
@@ -320,9 +320,10 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               ]}
             />
             <P>
-              An engine is skipped if it says it isn’t available, or if it fails partway. The next
-              one starts from the beginning with the same words. You only see an error when the last
-              one fails too.
+              An engine is skipped if it says it isn’t available, fails partway, or takes longer
+              than 10 seconds. The next one starts from the beginning with the same words. A phone’s
+              model that gets stuck repeating itself is stopped at once. You only see an error when
+              the last one fails too.
             </P>
             <H3>How the keyword rules decide</H3>
             <List

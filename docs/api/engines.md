@@ -25,10 +25,13 @@ From `react-native-skiptype/on-device`. Experimental.
 ## createFallbackEngine
 
 ```ts
-createFallbackEngine(engines, { onFallback: (engine, reason) => {} });
+createFallbackEngine(engines, { onFallback: (engine, reason) => {}, timeout: 10_000 });
 ```
 
-`onFallback` is called each time an engine is skipped or fails.
+| Option       | Type       | Default |                                                                                       |
+| ------------ | ---------- | ------- | ------------------------------------------------------------------------------------- |
+| `onFallback` | `function` |         | Called each time an engine is skipped or fails                                        |
+| `timeout`    | `number`   | `10000` | Milliseconds each engine but the last may take. Keep the total under the form's own `timeout` |
 
 ## createKeywordEngine
 

@@ -252,6 +252,64 @@ describe('createOnDeviceEngine', () => {
     ]);
   });
 
+  // Both came from a real iPhone, which kept going for 30 seconds.
+  it.each([
+    ['a digit', '32', '0'],
+    ['a phrase', 'Bo', ', it was Bo, sorry, not Cy'],
+  ])('stops a model that repeats %s for ever', async (_, start, again) => {
+    let updates = 0;
+    mockModel.generateAsync.mockImplementation(
+      async (
+        _prompt: string,
+        { onUpdate, signal }: { onUpdate(update: { text: string }): void; signal: AbortSignal },
+      ) => {
+        for (let value = start; updates < 1000; value += again) {
+          if (signal.aborted) throw new Error('cancelled');
+          updates++;
+          onUpdate({
+            text: JSON.stringify({ entries: [{ value, path: 'customer.name', quote: 'Bo' }] }),
+          });
+        }
+        return { value: { entries: [] } };
+      },
+    );
+    await expect(
+      createOnDeviceEngine().extract(request, {
+        signal: new AbortController().signal,
+        onPartial() {},
+      }),
+    ).rejects.toMatchObject({ code: 'bad-response' });
+    expect(updates).toBeLessThan(80);
+  });
+
+  it('refuses a finished reply that is stuck, and passes on other failures', async () => {
+    const context = { signal: new AbortController().signal, onPartial() {} };
+    const value = '7'.repeat(80);
+    mockModel.generateAsync.mockResolvedValueOnce({
+      value: { entries: [{ path: 'customer.name', quote: 'Bo', value }] },
+    });
+    const engine = createOnDeviceEngine();
+    await expect(engine.extract(request, context)).rejects.toMatchObject({ code: 'bad-response' });
+    mockModel.generateAsync.mockRejectedValueOnce(new Error('busy'));
+    await expect(engine.extract(request, context)).rejects.toThrow('busy');
+  });
+
+  it('stops the model when the run is cancelled', async () => {
+    const abort = new AbortController();
+    mockModel.generateAsync.mockImplementationOnce(
+      (_: string, { signal }: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('cancelled'))),
+        ),
+    );
+    const answer = createOnDeviceEngine().extract(request, {
+      signal: abort.signal,
+      onPartial() {},
+    });
+    abort.abort();
+    await expect(answer).rejects.toThrow('cancelled');
+  });
+
   it('knows when it cannot help', async () => {
     const engine = createOnDeviceEngine();
     mockModel.getAvailabilityAsync.mockResolvedValueOnce({ status: 'unavailable', reason: 'old' });

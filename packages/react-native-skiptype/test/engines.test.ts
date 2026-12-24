@@ -156,6 +156,70 @@ describe('fallback engine', () => {
     );
   });
 
+  it('moves on from an engine that never answers, and ignores it from then on', async () => {
+    jest.useFakeTimers();
+    try {
+      let late: ((partial: object) => void) | undefined;
+      let signal: AbortSignal | undefined;
+      const hangs = {
+        name: 'hangs',
+        extract: (_: unknown, given: typeof context) => {
+          late = given.onPartial;
+          signal = given.signal;
+          return new Promise<never>(() => {});
+        },
+      };
+      const onPartial = jest.fn();
+      const onFallback = jest.fn();
+      const answer = createFallbackEngine([hangs, createMockEngine(reply, { delay: 5000 })], {
+        timeout: 2000,
+        onFallback,
+      }).extract(request('hi'), { ...context, onPartial });
+      await jest.advanceTimersByTimeAsync(1999);
+      expect(onFallback).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1);
+      expect(onFallback).toHaveBeenCalledWith(hangs, expect.objectContaining({ code: 'timeout' }));
+      expect(signal?.aborted).toBe(true);
+      const before = onPartial.mock.calls.length;
+      late?.({ hours: { value: 1 } });
+      expect(onPartial).toHaveBeenCalledTimes(before);
+      // The last engine isn't held to the limit.
+      await jest.advanceTimersByTimeAsync(5000);
+      await expect(answer).resolves.toBe(reply);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('gives up on an availability check that never answers', async () => {
+    const hangs = createMockEngine(reply);
+    const engine = createFallbackEngine(
+      [{ ...hangs, isAvailable: () => new Promise<boolean>(() => {}) }, createMockEngine(reply)],
+      { timeout: 5 },
+    );
+    await expect(engine.extract(request('hi'), context)).resolves.toBe(reply);
+    expect(hangs.requests).toHaveLength(0);
+  });
+
+  it('passes a cancel on to the engine that is running', async () => {
+    const abort = new AbortController();
+    const stops = {
+      name: 'stops',
+      extract: (_: unknown, { signal }: typeof context) =>
+        new Promise<never>((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('stopped'))),
+        ),
+    };
+    const second = createMockEngine(reply);
+    const answer = createFallbackEngine([stops, second]).extract(request('hi'), {
+      ...context,
+      signal: abort.signal,
+    });
+    abort.abort();
+    await expect(answer).rejects.toThrow('stopped');
+    expect(second.requests).toHaveLength(0);
+  });
+
   it('does not move on after a cancel', async () => {
     const abort = new AbortController();
     abort.abort();

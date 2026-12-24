@@ -5,10 +5,10 @@ An engine turns words into values.
 |                                 | Cost| Works offline | Understands |
 | --- | --- | --- | --- |
 | [Your server](#your-server)     | Per request | No            | Natural speech, any language the model knows |
-| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech |
+| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech, with more mistakes |
 | [Keyword rules](#keyword-rules) | Free        | Yes           | Simple English phrases |
 
-**Most apps should start with their server**, then add the phone's model in front of it.
+**Most apps should use their server**, with the keyword rules behind it for when there's no signal.
 
 ## Your server
 
@@ -43,19 +43,29 @@ This uses Apple Foundation Models on iOS 26 and newer, and Gemini Nano on suppor
 
 Set `onDevice: true` in the [config plugin](/guide/installation#config-plugin). Many phones have no such model, so combine it with a fallback.
 
+**Try it with your own form before relying on it.** These models are small. On an iPhone 17, we ran the 25 sentences in the library's `evals` folder and counted what would be written to the form:
+
+| | Right | Missed | Wrong or invented |
+| --- | --- | --- | --- |
+| Apple's model | 25 | 9 | 10 |
+| Keyword rules | 32 | 5 | 1 |
+
+The keyword rules were written with these sentences in mind, so expect them to do less well on yours. If you use the phone's model, consider turning on [`review`](/examples/review).
+
+The model sometimes gets stuck repeating itself. Skiptype notices, stops it, and moves on to the next engine.
+
 ## Several, in order
 
 ```tsx
 import { createFallbackEngine, createKeywordEngine } from 'react-native-skiptype';
 
 const engine = createFallbackEngine([
-  createOnDeviceEngine(),
   createRemoteEngine({ url, fetch }),
   createKeywordEngine(),
 ]);
 ```
 
-The first available engine runs. If it fails, the next one takes over.
+The first available engine runs. If it fails, or takes longer than 10 seconds, the next one takes over. Change the limit with `timeout`.
 
 If a remote engine is in the list, words can leave the phone. Make sure [your users know](/guide/privacy).
 
