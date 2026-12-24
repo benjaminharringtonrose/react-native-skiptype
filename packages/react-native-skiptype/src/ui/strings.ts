@@ -32,6 +32,7 @@ export interface SkiptypeStrings {
 
 const ERRORS: Record<SkiptypeError['code'], string> = {
   'permission-denied': 'Allow microphone access in Settings, then try again.',
+  'voice-unavailable': 'Voice input isn’t available here.',
   'voice-failed': 'Couldn’t hear you. Try again.',
   'engine-unavailable': 'This isn’t available on your phone right now.',
   'engine-failed': 'Couldn’t reach the service. Try again.',

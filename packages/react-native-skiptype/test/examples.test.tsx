@@ -14,6 +14,7 @@ import { StateScreen } from '../../../docs/snippets/state-screen';
 import { StepsScreen } from '../../../docs/snippets/steps';
 import { StillNeeded } from '../../../docs/snippets/still-needed';
 import { TanStackScreen } from '../../../docs/snippets/tanstack-screen';
+import { loadSample } from '../../../example/src/how/sample';
 import {
   createRemoteEngine,
   defaultStrings,
@@ -175,6 +176,36 @@ it('custom rows show the value, the quote and the switch', async () => {
   expect(await screen.findByText('Hours: 2')).toBeOnTheScreen();
   expect(screen.getByText(defaultStrings.flags.ungrounded)).toBeOnTheScreen();
   expect(screen.getByLabelText('Use Hours').props.value).toBe(false);
+});
+
+it('example app: "How it works" shows what the page says it shows', async () => {
+  const { direct, reviewed, conversions, quotes } = await loadSample();
+  const flags = Object.fromEntries(
+    direct.state.paths.map((path) => [path, direct.state.suggestions[path]?.flags]),
+  );
+  expect(flags).toMatchObject({
+    make: ['overwrites'],
+    serialNumber: ['ungrounded'],
+    pressure: ['invalid'],
+    hours: ['unsure'],
+    customer: [],
+  });
+  expect(direct.values).toMatchObject({ make: 'Halden', hours: 2 });
+  expect(direct.values).not.toHaveProperty('pressure');
+  expect(direct.values).not.toHaveProperty('serialNumber');
+  expect(reviewed.values).toEqual({ customer: '', make: 'Brightwell', work: [] });
+  expect(conversions.filter(({ to }) => to === null).map(({ from }) => from)).toEqual([
+    '"3-4"',
+    '"2.5"',
+    '"maybe"',
+    '"boiler swap"',
+    '"2026-02-30"',
+    '"25:00"',
+  ]);
+  expect(quotes.filter(({ found }) => !found).map(({ quote }) => quote)).toEqual([
+    'Haldon Comfort',
+    'Hald',
+  ]);
 });
 
 it('French: leaves nothing in English', () => {

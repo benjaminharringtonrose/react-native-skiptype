@@ -19,6 +19,7 @@ package checks.
 ```bash
 npm run build
 npm run ios -w skiptype-example -- --device      # or: npm run android
+npm run web -w skiptype-example                  # in Chrome, Edge or Safari
 ```
 
 It uses a real microphone, so run it on a phone. Expo Go has no speech recognition, and it often

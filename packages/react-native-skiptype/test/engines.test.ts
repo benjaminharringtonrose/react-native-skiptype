@@ -51,10 +51,33 @@ describe('keyword engine', () => {
     ['The parts were a valve, a pump and a seal.', { parts: ['a valve', 'a pump', 'a seal'] }],
     ['Lovely weather today', { nextVisit: '2026-01-31' }],
     ['Hello there', {}],
+    // As browsers write it: no punctuation anywhere.
+    [
+      'the boiler make is Worcester Bosch and the pressure was 1.2 hours worked 3 safe to use',
+      { boilerMake: 'Worcester Bosch', pressure: 1.2, hours: 3, safe: true },
+    ],
+    // A label only ends an answer when a value follows it.
+    ['boiler make is High Pressure Systems', { boilerMake: 'High Pressure Systems' }],
   ])('%s', async (text, expected) => expect(await extract(text)).toEqual(expected));
 
   it('lets later inputs correct earlier ones', async () => {
     expect(await extract('It took two hours', 'no, three hours')).toEqual({ hours: 3 });
+  });
+
+  it('is unsure when an option ends a name, and never cuts a punctuated one', async () => {
+    const make = async (text: string) =>
+      (await createKeywordEngine().extract(request(text), context)).boilerMake;
+    expect(await make('boiler make is Ideal repair')).toMatchObject({
+      value: 'Ideal',
+      sure: false,
+    });
+    expect(await make('The boiler make is Acme Repair.')).toMatchObject({ value: 'Acme Repair' });
+  });
+
+  it('stays fast on long runs of spaces', async () => {
+    const started = performance.now();
+    await extract(`parts were a${' '.repeat(100_000)}b pressure 1`);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   it('quotes words that are really there', async () => {

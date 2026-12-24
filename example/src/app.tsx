@@ -1,236 +1,263 @@
-import { StatusBar } from 'expo-status-bar';
-import { type JSX, useState } from 'react';
-import { type Control, Controller, useForm } from 'react-hook-form';
 import {
-  KeyboardAvoidingView,
-  Platform,
+  createDrawerNavigator,
+  type DrawerContentComponentProps,
+  useDrawerProgress,
+} from '@react-navigation/drawer';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import type { JSX, ReactNode } from 'react';
+import {
+  Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
-  Switch,
   Text,
-  TextInput,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { darkTheme, lightTheme, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { type Visit, visitSchema, WORK_LABELS } from './schema';
-import { engine, voice } from './speech';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { HowItWorks } from './how';
+import { usePalette } from './theme';
+import { VisitScreen } from './visit-screen';
 
-export function App(): JSX.Element {
-  const [review, setReview] = useState(false);
-  const theme = useColorScheme() === 'dark' ? darkTheme : lightTheme;
-  const form = useForm<Visit>({
-    defaultValues: { customer: '', make: '', model: '', serialNumber: '', work: [], notes: '' },
-  });
+const Drawer = createDrawerNavigator();
 
-  const skiptype = useSkiptype({
-    schema: visitSchema,
-    form,
-    review,
-    engine,
-    voice,
-    fields: { work: { label: 'Work done', optionLabels: WORK_LABELS } },
-    instructions: 'A heating engineer describes a visit to service a boiler.',
-  });
-
-  const fields = { control: form.control, theme };
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { backgroundColor: theme.sunken }]}
-    >
-      <StatusBar style="auto" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          Service visit
-        </Text>
-        <View
-          accessibilityRole="radiogroup"
-          style={[styles.modes, { backgroundColor: theme.surface }]}
-        >
-          {[false, true].map((option) => (
-            <Pressable
-              key={String(option)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: review === option }}
-              onPress={() => {
-                skiptype.reset();
-                form.reset();
-                setReview(option);
-              }}
-              style={[
-                styles.option,
-                { backgroundColor: review === option ? theme.accent : 'transparent' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  { color: review === option ? theme.onAccent : theme.text },
-                ]}
-              >
-                {option ? 'Check first' : 'Fill at once'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={[styles.card, { backgroundColor: theme.surface }]}>
-          <Field name="customer" label="Customer" {...fields} />
-          <Field name="make" label="Make" {...fields} />
-          <Field name="model" label="Model" {...fields} />
-          <Field name="serialNumber" label="Serial number" {...fields} />
-        </View>
-        <View style={[styles.card, { backgroundColor: theme.surface }]}>
-          <Work {...fields} />
-          <Field name="pressure" label="Pressure (bar)" numeric {...fields} />
-          <Field name="hours" label="Hours" numeric {...fields} />
-          <Safe {...fields} />
-          <Field name="nextVisit" label="Next visit" {...fields} />
-          <Field name="notes" label="Notes" {...fields} />
-        </View>
-      </ScrollView>
-      <View style={styles.bar}>
-        <Skiptype controller={skiptype} />
-      </View>
-    </KeyboardAvoidingView>
-  );
-}
-
-interface FieldProps {
-  control: Control<Visit>;
-  theme: typeof lightTheme;
-}
-
-const toNumber = (text: string) => {
-  const number = Number(text.replace(',', '.'));
-  return text.trim() === '' || Number.isNaN(number) ? undefined : number;
+const PAGES: Record<string, { title: string; about: string; icon: string }> = {
+  Visit: {
+    title: 'Service visit',
+    about: 'Fill a form by voice',
+    icon: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+  },
+  HowItWorks: {
+    title: 'How it works',
+    about: 'Every step, with pictures',
+    icon: 'M5 5h5v5H5ZM14 14h5v5h-5ZM10 7.5h4.5a2 2 0 0 1 2 2V14M7.5 10v4.5a2 2 0 0 0 2 2H14',
+  },
 };
 
-function Field({
-  control,
-  theme,
-  name,
-  label,
-  numeric = false,
-}: FieldProps & {
-  name: Exclude<keyof Visit, 'work' | 'safeToUse'>;
-  label: string;
-  numeric?: boolean;
-}): JSX.Element {
-  // Keeps "1." while someone types 1.5. A value from elsewhere, such as speech, replaces it.
-  const [draft, setDraft] = useState('');
+// From this width on, as in a browser, the menu is always there.
+const WIDE = 900;
+
+const DOCS = 'https://benjaminharringtonrose.github.io/react-native-skiptype/';
+const CODE = 'https://github.com/benjaminharringtonrose/react-native-skiptype';
+
+export function App(): JSX.Element {
+  const theme = usePalette();
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE;
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
   return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <View style={[styles.field, { borderColor: theme.border }]}>
-          <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
-          <TextInput
-            accessibilityLabel={label}
-            keyboardType={numeric ? 'decimal-pad' : 'default'}
-            onBlur={field.onBlur}
-            onChangeText={(text) => {
-              setDraft(text);
-              field.onChange(numeric ? toNumber(text) : text);
+    <GestureHandlerRootView style={styles.fill}>
+      <SafeAreaProvider>
+        <StatusBar style="auto" />
+        <NavigationContainer
+          theme={{ ...base, colors: { ...base.colors, background: theme.surface } }}
+        >
+          <Drawer.Navigator
+            drawerContent={(props) => <Menu {...props} />}
+            screenOptions={{
+              headerShown: false,
+              // The menu lies still, and the page moves aside to show it.
+              drawerType: wide ? 'permanent' : 'back',
+              drawerStyle: {
+                width: Math.min(width * 0.78, 320),
+                backgroundColor: theme.surface,
+                borderRightWidth: 0,
+              },
+              overlayColor: 'transparent',
+              overlayAccessibilityLabel: 'Close menu',
+              swipeEdgeWidth: 40,
             }}
-            style={[styles.input, { color: theme.text }]}
-            value={numeric && toNumber(draft) === field.value ? draft : String(field.value ?? '')}
-          />
-        </View>
-      )}
-    />
+          >
+            <Drawer.Screen name="Visit">
+              {({ navigation }) => (
+                <Page name="Visit" onMenu={navigation.openDrawer}>
+                  <VisitScreen />
+                </Page>
+              )}
+            </Drawer.Screen>
+            <Drawer.Screen name="HowItWorks">
+              {({ navigation }) => (
+                <Page name="HowItWorks" onMenu={navigation.openDrawer}>
+                  <HowItWorks onSpeak={() => navigation.navigate('Visit')} />
+                </Page>
+              )}
+            </Drawer.Screen>
+          </Drawer.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
-function Work({ control, theme }: FieldProps): JSX.Element {
+/** A page with its title bar. It shrinks into a card as the menu opens. */
+function Page({
+  name,
+  onMenu,
+  children,
+}: {
+  name: string;
+  onMenu: () => void;
+  children: ReactNode;
+}): JSX.Element {
+  const theme = usePalette();
+  const { top } = useSafeAreaInsets();
+  const progress = useDrawerProgress();
+  const wide = useWindowDimensions().width >= WIDE;
+  const still = useReducedMotion() || wide;
+  const card = useAnimatedStyle(() => ({
+    borderRadius: wide ? 0 : interpolate(progress.value, [0, 1], [0, 32]),
+    transform: [{ scale: still ? 1 : interpolate(progress.value, [0, 1], [1, 0.88]) }],
+  }));
   return (
-    <Controller
-      control={control}
-      name="work"
-      render={({ field }) => (
-        <View style={[styles.chips, { borderColor: theme.border }]}>
-          {Object.entries(WORK_LABELS).map(([key, label]) => {
-            const option = key as Visit['work'][number];
-            const on = field.value.includes(option);
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                hitSlop={4}
-                onPress={() =>
-                  field.onChange(
-                    on ? field.value.filter((o) => o !== option) : [...field.value, option],
-                  )
-                }
-                style={[styles.chip, { backgroundColor: on ? theme.accent : theme.sunken }]}
-              >
-                <Text style={[styles.chipText, { color: on ? theme.onAccent : theme.text }]}>
-                  {label}
+    <Animated.View style={[styles.fill, styles.card, { backgroundColor: theme.sunken }, card]}>
+      <View style={[styles.header, { paddingTop: top + (wide ? 20 : 6) }]}>
+        {!wide && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+            hitSlop={6}
+            onPress={onMenu}
+            style={({ pressed }) => [
+              styles.menu,
+              { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <Icon path="M5 9h14M5 15h9" color={theme.text} />
+          </Pressable>
+        )}
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+          {PAGES[name]?.title}
+        </Text>
+      </View>
+      <View style={styles.fill}>{children}</View>
+    </Animated.View>
+  );
+}
+
+function Menu({ state, navigation }: DrawerContentComponentProps): JSX.Element {
+  const theme = usePalette();
+  const { top, bottom } = useSafeAreaInsets();
+  return (
+    <View style={[styles.drawer, { paddingTop: top + 28, paddingBottom: bottom + 16 }]}>
+      <View style={styles.brand}>
+        <Text style={[styles.name, { color: theme.text }]}>skiptype</Text>
+        <Text style={[styles.about, { color: theme.muted }]}>Example app</Text>
+      </View>
+
+      <View style={styles.items}>
+        {state.routes.map((route, index) => {
+          const page = PAGES[route.name];
+          const on = index === state.index;
+          const color = on ? theme.onAccent : theme.text;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => (on ? navigation.closeDrawer() : navigation.navigate(route.name))}
+              style={({ pressed }) => [
+                styles.item,
+                { backgroundColor: on ? theme.accent : pressed ? theme.sunken : 'transparent' },
+              ]}
+            >
+              <Icon path={page?.icon ?? ''} color={color} />
+              <View style={styles.fill}>
+                <Text style={[styles.itemTitle, { color }]}>{page?.title}</Text>
+                <Text style={[styles.about, { color: on ? theme.onAccent : theme.muted }]}>
+                  {page?.about}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-    />
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.links}>
+        {[
+          ['Documentation', DOCS],
+          ['Code on GitHub', CODE],
+        ].map(([label, url]) => (
+          <Pressable
+            key={label}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(url as string)}
+            style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Text style={[styles.linkText, { color: theme.text }]}>{label}</Text>
+            <Icon path="M8 16 16 8M9.5 8H16v6.5" color={theme.muted} size={20} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
   );
 }
 
-function Safe({ control, theme }: FieldProps): JSX.Element {
+function Icon({
+  path,
+  color,
+  size = 24,
+}: {
+  path: string;
+  color: string;
+  size?: number;
+}): JSX.Element {
   return (
-    <Controller
-      control={control}
-      name="safeToUse"
-      render={({ field }) => (
-        <View style={[styles.field, { borderColor: theme.border }]}>
-          <Text style={[styles.label, { color: theme.muted }]}>Safe to use</Text>
-          <View style={styles.switch}>
-            <Switch
-              accessibilityLabel="Safe to use"
-              onValueChange={field.onChange}
-              trackColor={{ true: theme.accent }}
-              value={field.value ?? false}
-            />
-          </View>
-        </View>
-      )}
-    />
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d={path}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.9}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { gap: 16, paddingHorizontal: 16, paddingTop: 68, paddingBottom: 24 },
-  title: { paddingHorizontal: 4, fontSize: 32, fontWeight: '700' },
-  modes: { flexDirection: 'row', borderRadius: 16, padding: 4 },
-  option: {
-    flex: 1,
-    minHeight: 44,
+  fill: { flex: 1 },
+  card: { overflow: 'hidden' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  menu: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 14,
   },
-  card: { borderRadius: 20, paddingHorizontal: 16 },
-  field: {
+  title: { flex: 1, fontSize: 24, fontWeight: '700', letterSpacing: -0.4 },
+  drawer: { flex: 1, paddingHorizontal: 14 },
+  brand: { paddingHorizontal: 14, paddingBottom: 28 },
+  name: { fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
+  about: { fontSize: 14, lineHeight: 20 },
+  items: { flex: 1, gap: 6 },
+  item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 14,
+    minHeight: 64,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  label: { width: 124, fontSize: 15 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
-  switch: { flex: 1, alignItems: 'flex-start' },
-  chips: {
+  itemTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
+  links: { paddingHorizontal: 14 },
+  link: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
   },
-  chip: { borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },
-  chipText: { fontSize: 14, fontWeight: '600' },
-  bar: { paddingHorizontal: 12, paddingBottom: 28, paddingTop: 8 },
+  linkText: { fontSize: 16, fontWeight: '500' },
 });

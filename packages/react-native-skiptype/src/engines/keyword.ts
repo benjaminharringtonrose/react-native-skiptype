@@ -135,6 +135,47 @@ function findTime(text: string): { value: string; quote: string } | null {
   };
 }
 
+const sequence = (text: string): string[] =>
+  tokenize(text.replace(/[_-]/g, ' ')).map((token) => stem(token.text));
+
+/**
+ * Many recognizers write no punctuation, so "the customer is Ann the make is Halden" has
+ * no end of clause. The next field's label ends the answer just as well. So does an option,
+ * but "Acme Repair" can be a name, so that is a guess, and only made without punctuation.
+ */
+function endOfAnswer(
+  clause: string,
+  others: readonly Field[],
+  punctuated: boolean,
+): { value: string; sure: boolean } {
+  const tokens = tokenize(clause);
+  const stems = tokens.map((token) => stem(token.text));
+  const at = (words: readonly string[], index: number) =>
+    words.length > 0 && words.every((word, n) => stems[index + n] === word);
+  const cut = (index: number) => {
+    let last = index - 1;
+    while (last >= 0 && /^(?:and|the|with|not)$/i.test(tokens[last]?.text ?? '')) last--;
+    return clause.slice(0, tokens[last]?.end ?? 0).trim();
+  };
+
+  for (let index = 1; index < tokens.length; index++) {
+    for (const field of others) {
+      const label = sequence(field.label);
+      if (at(label, index)) {
+        const rest = clause.slice(tokens[index + label.length - 1]?.end);
+        const follows =
+          field.type === 'boolean' || LINK.test(rest) || numberAt(tokens, index + label.length);
+        if (follows) return { value: cut(index), sure: true };
+      }
+      const options = (field.options ?? []).flatMap((o) => [o, field.optionLabels?.[o] ?? o]);
+      if (!punctuated && options.some((option) => at(sequence(option), index))) {
+        return { value: cut(index), sure: false };
+      }
+    }
+  }
+  return { value: clause, sure: true };
+}
+
 /**
  * Matches options, numbers, dates and "label is value" phrases with plain rules.
  *
@@ -268,9 +309,17 @@ export function createKeywordEngine(): Engine {
                 )[0]
                 ?.trim();
               if (!clause) break;
+              const others = fields.filter((other) => other !== field);
+              const end = endOfAnswer(clause, others, /[.,;!?](?:\s|$)/.test(text));
+              if (!end.value) break;
               const value =
-                field.type === 'string[]' ? clause.split(/\s*,\s*(?:and\s+)?|\s+and\s+/) : clause;
-              add(field, value, clause);
+                field.type === 'string[]'
+                  ? end.value
+                      .split(/,|\sand\s/)
+                      .map((item) => item.trim())
+                      .filter(Boolean)
+                  : end.value;
+              add(field, value, end.value, end.sure);
               break;
             }
           }

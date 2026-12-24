@@ -6,6 +6,7 @@ on:
     paths:
       [
         "docs/**",
+        "example/**",
         "packages/react-native-skiptype/src/**",
         "package-lock.json",
         ".github/workflows/docs.yml",

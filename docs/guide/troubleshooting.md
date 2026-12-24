@@ -42,8 +42,9 @@ Every error has a `code`. `onError` receives them, and `state.error` holds the l
 | Code                 | Meaning                                                                       |
 | -------------------- | ----------------------------------------------------------------------------- |
 | `permission-denied`  | Microphone or speech access was refused. Only Settings can change it. |
+| `voice-unavailable`  | There is no speech recognizer, as in Firefox, or the browser can't meet `onDevice` |
 | `voice-failed`       | The recognizer stopped with an error                                          |
-| `engine-unavailable` | No engine can run on this phone                                               |
+| `engine-unavailable` | No engine can run on this device                                              |
 | `engine-failed`      | The model or the connection failed                                            |
 | `bad-response`       | The reply was cut off or malformed                                            |
 | `timeout`            | No answer within `timeout`, 30 seconds by default                             |

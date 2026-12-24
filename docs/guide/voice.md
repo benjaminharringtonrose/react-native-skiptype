@@ -24,7 +24,7 @@ By default, Apple or Google may process the audio on their servers. To rule that
 const voice = expoVoice({ onDevice: true });
 ```
 
-This fails if the phone doesn't have the language installed.
+This fails if the phone doesn't have the language installed. It always fails [in browsers](/guide/web), because they can't promise it.
 
 ## Long pauses
 
