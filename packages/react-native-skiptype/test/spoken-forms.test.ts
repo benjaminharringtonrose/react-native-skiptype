@@ -1,0 +1,411 @@
+import { z } from 'zod';
+import {
+  createKeywordEngine,
+  createSkiptype,
+  type Engine,
+  getFields,
+  type RawExtraction,
+} from '../src/core';
+import type { SkiptypeOptions } from '../src/core/controller';
+import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
+
+/** What ends up in an empty form, from the microphone to `setValue`. */
+async function fill(schema: SkiptypeOptions['schema'], said: string, reply?: RawExtraction) {
+  const voice = createMockVoice();
+  const form = createMockForm({});
+  const engine: Engine = reply ? createMockEngine(reply) : createKeywordEngine();
+  await speak(createSkiptype({ schema, form, voice, engine }), voice, said);
+  return form.values;
+}
+
+type Cases = ReadonlyArray<readonly [said: string, written: Record<string, unknown>]>;
+const form = (name: string, schema: z.ZodType, cases: Cases) =>
+  describe(name, () => {
+    it.each(cases)('%s', async (said, written) => {
+      expect(await fill(schema as SkiptypeOptions['schema'], said)).toEqual(written);
+    });
+  });
+
+const text = z.string().optional();
+const number = z.number().optional();
+const yes = z.boolean().optional();
+
+form('sign-up: names', z.object({ firstName: text, lastName: text, city: text, company: text }), [
+  ['First name is, let me think, Tom', { firstName: 'Tom' }],
+  ['My first name is uh Ann', { firstName: 'Ann' }],
+  ['First name is Ann, um, last name is Lee, thanks', { firstName: 'Ann', lastName: 'Lee' }],
+  ['last name is lee please', { lastName: 'lee' }],
+  ['First name is Tom, no wait, Tim', { firstName: 'Tim' }],
+  ['first name is tom no sorry tim', { firstName: 'tim' }],
+  ['First name is Tom, I mean Tim, last name is Lee.', { firstName: 'Tim', lastName: 'Lee' }],
+  ['The first name was Tom, sorry, not Tom, it was Tim.', { firstName: 'Tim' }],
+  ['Last name is Smyth, spelled S M Y T H', { lastName: 'Smyth' }],
+  ['last name is smith spelled s m y t h', { lastName: 'smyth' }],
+  ['Last name is Smith, that’s S-M-Y-T-H.', { lastName: 'Smyth' }],
+  ['First name is not Ann', {}],
+  ['My first name isn’t Ann', {}],
+  ['Last name is I don’t know', {}],
+  ['The company is, I’m not sure', {}],
+  ['Company is none of your business', {}],
+  ['The city is St. Louis.', { city: 'St. Louis' }],
+  ['Last name is St. John, city is Ft. Worth', { lastName: 'St. John', city: 'Ft. Worth' }],
+  ['City is Austin and I work at a company called Acme.', { city: 'Austin', company: 'Acme' }],
+  ['My city is Austin and my company is Acme.', { city: 'Austin', company: 'Acme' }],
+  ['Company is Johnson and Sons.', { company: 'Johnson and Sons' }],
+  ['What is the city?', {}],
+  ['First name is Zoë, last name is O’Neil-Núñez', { firstName: 'Zoë', lastName: 'O’Neil-Núñez' }],
+]);
+
+form('a name next to other names', z.object({ name: text, companyName: text, petName: text }), [
+  ['The company name is Acme', { companyName: 'Acme' }],
+  ['Company name is Acme and my name is Ann', { companyName: 'Acme', name: 'Ann' }],
+  ['My name is Ann. My pet name is Rex.', { name: 'Ann', petName: 'Rex' }],
+]);
+
+form(
+  'sign-up: contact details',
+  z.object({
+    email: z.email().optional(),
+    phone: text,
+    website: z.url().optional(),
+    zipCode: text,
+    age: z.int().min(18).max(120).optional(),
+  }),
+  [
+    ['Phone is 555-010-0199', { phone: '555-010-0199' }],
+    ['My phone number is 555 010 0199.', { phone: '555 010 0199' }],
+    ['phone is five five five oh one zero oh one nine nine', { phone: '5550100199' }],
+    ['Phone is double five five, zero one zero, zero one double nine', { phone: '5550100199' }],
+    ['phone 555 010 0199 age 34', { phone: '555 010 0199', age: 34 }],
+    ['Phone (555) 010-0199.', { phone: '(555) 010-0199' }],
+    ['Phone is 555, 010, 0199', { phone: '555 010 0199' }],
+    ['Phone is plus four four seven seven double zero nine hundred', {}],
+    ['Phone is +44 7700 900123.', { phone: '+44 7700 900123' }],
+    ['Zip code is 02134', { zipCode: '02134' }],
+    ['zip code is oh two one three four', { zipCode: '02134' }],
+    ['website is big hotel dot com', { website: 'https://bighotel.com' }],
+    ['My website is example dot com', { website: 'https://example.com' }],
+    ['Website is www.example.com', { website: 'https://www.example.com' }],
+    ['Website is https://example.com/about.', { website: 'https://example.com/about' }],
+    ['My email is down at 5.30', {}],
+    ['I’m thirty-four, my age is thirty four', { age: 34 }],
+    ['age is 34 no 35', { age: 35 }],
+    ['My age is 34, sorry, 35.', { age: 35 }],
+    ['age is seventeen', {}],
+    ['My age is none of your business', {}],
+  ],
+);
+
+form(
+  'consent',
+  z.object({ newsletter: yes, smsUpdates: yes, over18: yes.meta({ title: 'Over 18' }) }),
+  [
+    ['Yes to the newsletter', { newsletter: true }],
+    ['I don’t want the newsletter', { newsletter: false }],
+    ['I do not want to get the newsletter', { newsletter: false }],
+    ['Please don’t ever send me the newsletter.', { newsletter: false }],
+    ['Newsletter, no thanks', { newsletter: false }],
+    ['Newsletter: no.', { newsletter: false }],
+    ['newsletter is off', { newsletter: false }],
+    ['I’d rather not have the newsletter', { newsletter: false }],
+    ['Newsletter yes, SMS updates no', { newsletter: true, smsUpdates: false }],
+    ['No newsletter, but I want the SMS updates', { newsletter: false, smsUpdates: true }],
+    ['I don’t live here. Send me the newsletter.', { newsletter: true }],
+    ['I hate the newsletter', { newsletter: false }],
+    ['Can you send me the newsletter?', { newsletter: true }],
+    ['The newsletter is broken', {}],
+    ['newsletter no sms updates yes', { smsUpdates: true }],
+    ['I want the newsletter, no SMS updates', { newsletter: true, smsUpdates: false }],
+    ['What is the newsletter about?', {}],
+    ['I’m not sure about the newsletter', {}],
+  ],
+);
+
+form(
+  'checkout',
+  z.object({
+    quantity: z.int().optional(),
+    price: number,
+    discount: number,
+    size: z.enum(['S', 'M', 'L', 'XL']).optional(),
+    color: z.enum(['black', 'white', 'grey']).optional(),
+    address: text,
+  }),
+  [
+    ['Price is 1,250', { price: 1250 }],
+    ['Price is $1,250.50.', { price: 1250.5 }],
+    ['The price is two thousand five hundred', { price: 2500 }],
+    ['price is one hundred and twenty', { price: 120 }],
+    ['price is 2 million', { price: 2_000_000 }],
+    ['price is 5k', { price: 5000 }],
+    ['price is 3 point 5', { price: 3.5 }],
+    ['price is three point two five', { price: 3.25 }],
+    ['Price is .5', { price: 0.5 }],
+    ['Price is 42 dollars and 50 cents', {}],
+    ['price is two and a half thousand', { price: 2500 }],
+    ['price is one million two hundred thousand', { price: 1_200_000 }],
+    ['price is twenty four hundred', { price: 2400 }],
+    ['Price is 10 to 12', {}],
+    ['Price is ten or twelve', {}],
+    ['Quantity is a dozen', { quantity: 12 }],
+    ['Quantity is 2.5', {}],
+    ['Discount is ten percent', { discount: 10 }],
+    ['Discount is 1/2', {}],
+    ['Size is M', { size: 'M' }],
+    ['It’s a large box, I’m sure, and I’ll take it in size L', { size: 'L' }],
+    ['I like it, but not in black. Color is white.', { color: 'white' }],
+    ['Not black', {}],
+    ['black, no, white', { color: 'white' }],
+    ['address is 12 Main Street, Apt 4, Austin.', { address: '12 Main Street, Apt 4, Austin' }],
+    ['Address is 12 Main St. Apt 4', { address: '12 Main St. Apt 4' }],
+    ['Address is 12 Main Street, quantity is 2', { address: '12 Main Street', quantity: 2 }],
+  ],
+);
+
+form(
+  'shipping and billing',
+  z.object({
+    shipping: z.object({ city: text, state: z.enum(['IN', 'OR', 'TX', 'ME', 'HI']).optional() }),
+    billing: z.object({ city: text, state: z.enum(['IN', 'OR', 'TX', 'ME', 'HI']).optional() }),
+  }),
+  [
+    [
+      'Shipping city is Austin, billing city is Boston',
+      { shipping: { city: 'Austin' }, billing: { city: 'Boston' } },
+    ],
+    ['Hi, it’s me, I live in Austin or near it', {}],
+    [
+      'Shipping state is TX and billing state is OR',
+      { shipping: { state: 'TX' }, billing: { state: 'OR' } },
+    ],
+  ],
+);
+
+form(
+  'booking',
+  z.object({
+    guests: z.int().optional(),
+    nights: z.int().optional(),
+    checkIn: z.iso.date().optional(),
+    checkOut: z.iso.date().optional(),
+    startTime: z.iso.time({ precision: -1 }).optional(),
+    endTime: z.iso.time({ precision: -1 }).optional(),
+  }),
+  [
+    ['2 guests 3 nights', { guests: 2, nights: 3 }],
+    ['guests 2 nights 3', { guests: 2, nights: 3 }],
+    ['Two guests for three nights', { guests: 2, nights: 3 }],
+    ['3 nights for the guests', { nights: 3 }],
+    [
+      'Check in is 2026-03-01, check out is 2026-03-04',
+      { checkIn: '2026-03-01', checkOut: '2026-03-04' },
+    ],
+    [
+      'Check in is March 1st 2026, check out is 4 March 2026',
+      { checkIn: '2026-03-01', checkOut: '2026-03-04' },
+    ],
+    ['check in is the 1st of March 2026', { checkIn: '2026-03-01' }],
+    ['Check in is February 30 2026', {}],
+    ['Check in is 03/04/2026', {}],
+    ['Start time is 9:30 p.m.', { startTime: '21:30' }],
+    ['Start time is 9 a.m., end time is 5 p.m.', { startTime: '09:00', endTime: '17:00' }],
+    ['start time is 9 am end time is 5:15 pm', { startTime: '09:00', endTime: '17:15' }],
+    ['Start time is 9 or 10 am', {}],
+    ['Start time is noon', { startTime: '12:00' }],
+    ['start time is 12 am', { startTime: '00:00' }],
+    ['Start time is 7 in the evening', { startTime: '19:00' }],
+  ],
+);
+
+form(
+  'support ticket',
+  z.object({
+    priority: z.enum(['low', 'medium', 'high']).optional(),
+    severity: z.enum(['low', 'medium', 'high']).optional(),
+    device: z.enum(['phone', 'other']).optional(),
+    tags: z.array(z.enum(['login', 'billing', 'crash'])).optional(),
+    details: text,
+  }),
+  [
+    ['Priority is low, severity is high', { priority: 'low', severity: 'high' }],
+    ['severity high priority low', { severity: 'high', priority: 'low' }],
+    ['High priority and low severity', { priority: 'high', severity: 'low' }],
+    ['It’s billing, not login', { tags: ['billing'] }],
+    ['I don’t have a crash, just a login problem', { tags: ['login'] }],
+    ['Everything except billing and login', {}],
+    ['Details are it crashed. Then it came back.', { details: 'it crashed', tags: ['crash'] }],
+  ],
+);
+
+form(
+  'health',
+  z.object({ smoker: yes, symptoms: z.array(z.enum(['fever', 'cough'])).optional() }),
+  [
+    ['Not a smoker', { smoker: false }],
+    ['She’s a non-smoker', { smoker: false }],
+    ['I used to be a smoker', {}],
+    ['I have a cough, no fever', { symptoms: ['cough'] }],
+    ['cough no fever', { symptoms: ['cough'] }],
+  ],
+);
+
+form(
+  'medical and measurements',
+  z.object({
+    weight: number,
+    height: number,
+    temperature: number,
+    children: z.int().optional(),
+    birthYear: z.int().optional(),
+    rating: z.int().optional(),
+    allergies: z.array(z.string()).optional(),
+  }),
+  [
+    ['Weight is one hundred fifty pounds', { weight: 150 }],
+    ['Weight is one fifty', {}],
+    ['Height is 5 foot 11', {}],
+    ['Height is 5 feet 11 inches', {}],
+    ['Height is 6\'2"', {}],
+    ['Temperature is minus five', { temperature: -5 }],
+    ['Temperature is -5', { temperature: -5 }],
+    ['Temperature is 98.6 degrees', { temperature: 98.6 }],
+    ['Birth year is nineteen ninety', { birthYear: 1990 }],
+    ['birth year is nineteen eighty four', { birthYear: 1984 }],
+    ['birth year is two thousand and four', { birthYear: 2004 }],
+    ['Birth year is twenty oh one', { birthYear: 2001 }],
+    ['I have no children', {}],
+    ['No one is with the children', {}],
+    ['Rating is 4 out of 5', { rating: 4 }],
+    ['I give it a 4 out of 5 rating', { rating: 4 }],
+    ['Weight is two and a half', { weight: 2.5 }],
+    ['Allergies are nuts, milk and eggs', { allergies: ['nuts', 'milk', 'eggs'] }],
+    ['Allergies are nuts, and, um, eggs', { allergies: ['nuts', 'eggs'] }],
+  ],
+);
+
+describe('what a model sends back', () => {
+  const schema = z.object({
+    name: text,
+    email: z.email().optional(),
+    website: z.url().optional(),
+    amount: number,
+    agree: yes,
+    time: z.iso.time().optional(),
+    likes: z.array(z.enum(['music', 'live_events', 'food'])).optional(),
+    plan: z.enum(['Food & drink', 'Café', 'None']).optional(),
+  });
+  type Reply = readonly [string, unknown, string, unknown];
+  it.each<Reply>([
+    // Placeholders for "nothing said" are not answers.
+    ['name', 'null', 'my name', undefined],
+    ['name', 'N/A', 'my name', undefined],
+    ['name', 'Not specified', 'my name', undefined],
+    ['name', 'unknown', 'my name', undefined],
+    ['name', 'None', 'my name is None', 'None'],
+    ['name', 'I don’t know', 'I don’t know', undefined],
+    // Numbers that only look finished.
+    ['amount', '2 million', 'two million', 2_000_000],
+    ['amount', '5k', '5k', 5000],
+    ['amount', '1.5M', 'one and a half million', undefined],
+    ['amount', '3 dozen', 'three dozen', 36],
+    ['amount', '1.250,50', '1.250,50', undefined],
+    ['amount', '−5', 'minus five', -5],
+    ['amount', '50%', 'fifty percent', 50],
+    // An address can't have spaces, and a site needs its scheme.
+    ['email', 'ann lee@example.com', 'ann lee@example.com', 'annlee@example.com'],
+    ['email', 'ann at example dot com', 'ann at example.com', 'ann@example.com'],
+    ['email', 'ann@example.com.', 'ann@example.com', 'ann@example.com'],
+    ['website', 'example.com', 'example.com', 'https://example.com'],
+    // Spelled another way, but the same.
+    ['time', '9:30', 'half past nine', '09:30'],
+    ['time', '9:30 PM', 'nine thirty pm', '21:30'],
+    ['likes', 'music, food', 'music, food', ['music', 'food']],
+    ['likes', ['Live Events.'], 'live events', ['live_events']],
+    ['plan', 'food and drink', 'food and drink', 'Food & drink'],
+    ['plan', 'cafe', 'cafe', 'Café'],
+    ['plan', 'None', 'none', 'None'],
+    ['agree', 'Yes.', 'yes', true],
+  ])('%s: %s, from “%s”', async (path, value, quote, written) => {
+    const reply = { [path]: { value, quote } } as RawExtraction;
+    expect((await fill(schema, `So, ${quote}, okay`, reply))[path]).toEqual(written);
+  });
+
+  it.each([
+    ['私は東京に住んでいます', '東京'],
+    ['我住在北京', '北京'],
+    ['ฉันอยู่กรุงเทพ', 'กรุงเทพ'],
+    ['나는 서울에 살아요', '서울'],
+    ['Me llamo José', 'Jose\u0301'],
+    ['me llamo Jose', 'José'],
+    ['Straße is my street', 'strasse'],
+    ['This is Ann Lee’s form', 'Ann Lee'],
+    ['Ankara’da yaşıyorum', 'Ankara'],
+  ])('finds the words in “%s”', async (said, value) => {
+    expect(await fill(schema, said, { name: { value, quote: value } })).toEqual({ name: value });
+  });
+
+  it('finds digits that were grouped differently', async () => {
+    const reply = { name: { value: '5550100199', quote: '5550100199' } };
+    expect(await fill(schema, 'It’s 555-010-0199', reply)).toEqual({ name: '5550100199' });
+    const amount = { amount: { value: 1250, quote: '1250' } };
+    expect(await fill(schema, 'It’s 1,250', amount)).toEqual({ amount: 1250 });
+  });
+});
+
+it('stays fast on long and repetitive speech', async () => {
+  const schema = z.object({
+    name: text,
+    phone: text,
+    age: z.int().optional(),
+    agree: yes,
+    start: z.iso.time().optional(),
+    color: z.array(z.enum(['red', 'a'])).optional(),
+  });
+  const parts = [' ', 'a ', 'sorry, ', 'no ', 'one ', 'name is ', 'um ', 'a.', 'a dot ', '9 '];
+  parts.push(
+    'minus ',
+    'age ',
+    'agree ',
+    'hundred ',
+    'and ',
+    'it’s ',
+    'spelled a ',
+    'red ',
+    'a@',
+    'phone is ',
+    '! ',
+    '!',
+  );
+  for (const part of parts) {
+    const said = `name is ${part.repeat(Math.floor(5000 / part.length))}b`;
+    const started = performance.now();
+    await fill(schema, said);
+    expect(performance.now() - started).toBeLessThan(1500);
+  }
+});
+
+describe('reading the form', () => {
+  it('tells fields with the same name apart', () => {
+    const address = z.object({ city: z.string(), zip: z.string().meta({ title: 'ZIP' }) });
+    const fields = getFields(z.object({ name: z.string(), home: address, work: address }));
+    expect(fields.map((field) => field.label)).toEqual([
+      'Name',
+      'Home city',
+      'Home ZIP',
+      'Work city',
+      'Work ZIP',
+    ]);
+  });
+
+  it('never listens for a password unless asked to', () => {
+    const schema = z.object({
+      email: z.string(),
+      password: z.string(),
+      confirmPassword: z.string(),
+      card: z.object({ cvv: z.string(), cvc: z.string(), securityCode: z.string() }),
+    });
+    expect(getFields(schema).map((field) => field.path)).toEqual(['email']);
+    const asked = getFields(schema, { password: { label: 'Password' } });
+    expect(asked.map((field) => field.path)).toEqual(['email', 'password']);
+  });
+});

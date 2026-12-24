@@ -52,6 +52,7 @@ const schema = [
 | Schema                               | Field type          | Written to the form        |
 | ------------------------------------ | ------------------- | -------------------------- |
 | `z.string()`                         | `string`            | `string`                   |
+| `z.email()`, `z.url()`               | `string`            | `'https://example.com'`    |
 | `z.number()`, `z.int()`              | `number`, `integer` | `number`                   |
 | `z.boolean()`                        | `boolean`           | `boolean`                  |
 | `z.enum([...])`, a union of literals | `enum`              | the option                 |
@@ -93,10 +94,39 @@ useSkiptype({
 });
 ```
 
-Labels default to the field's name, so `firstName` becomes "First name".
+Labels default to the field's name, so `firstName` becomes "First name". When two fields would have the same label, such as `home.city` and `work.city`, they become "Home city" and "Work city".
 
 ## Leaving a field empty
 
 People can say "Notes, let's leave it empty" or "skip the phone number". The field is left alone. Every engine is told this, and Skiptype also drops an English answer that only says to leave something empty.
 
+"I don't know" and "I'd rather not say" leave a field alone too, unless that's one of its options.
+
 This doesn't clear a field that already has a value. Undo does, or people can clear it by hand.
+
+## Names and email addresses
+
+Many people have their name in their email address, and recognizers often write the address as separate words. Skiptype puts it back together before any engine reads it:
+
+| Heard | Read as |
+| --- | --- |
+| my email is ann lee morris@example.com | my email is annleemorris@example.com |
+| my email is ann dot lee at example dot com | my email is ann.lee@example.com |
+
+So the email field gets a valid address, and the name fields only get a name that was said as one.
+
+This needs a few English words before the address, such as "my email is" or "email me at". Without them, or when it isn't clear where the address starts, the words stay as they were and the engine decides.
+
+Websites work the same way: "example dot com" fills a `z.url()` field with `https://example.com`.
+
+## Passwords
+
+Nobody should say a password out loud, so fields named like a password or a card's security code are skipped, and engines never see them. To include one anyway, give it an entry in `fields`:
+
+```tsx
+fields: {
+  password: { label: 'Password' },
+}
+```
+
+Other private fields, such as a card number or a social security number, are not skipped. Set those to `false`.

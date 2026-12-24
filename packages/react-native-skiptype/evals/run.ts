@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { createKeywordEngine, createRemoteEngine, type Engine, getFields } from '../src/core';
+import { joinAddresses } from '../src/core/address';
 import { coerce, sameValue } from '../src/core/values';
 import { anthropic, createSkiptypeHandler } from '../src/server';
 import { cases } from './cases';
@@ -49,7 +50,7 @@ async function main(): Promise<void> {
     cases.map(async ({ said, values = {}, expected }) => {
       const started = performance.now();
       const raw = await engine.extract(
-        { fields, values, today: '2026-01-31', inputs: [{ id: 's', text: said }] },
+        { fields, values, today: '2026-01-31', inputs: [{ id: 's', text: joinAddresses(said) }] },
         { signal: AbortSignal.timeout(60_000), onPartial() {} },
       );
       return { said, expected, raw, ms: Math.round(performance.now() - started) };

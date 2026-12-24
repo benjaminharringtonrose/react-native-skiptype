@@ -4,6 +4,24 @@ const EMPTY = '(?:empty|blank)';
 const LEAVE = `(?:(?:leave|keep) (?:(?:it|that|this|them|as) )*${EMPTY}|skip (?:it|that|this)|(?:don't|do not) fill (?:(?:it|that|this) )?(?:in|out))`;
 const ALONE = new RegExp(`^${LEAD}${LEAVE}(?: (?:for now|please|then|thanks))?$`);
 
+/** Not knowing, or not wanting to say. An option such as "Prefer not to say" can still match these. */
+const NO_ANSWER = new RegExp(
+  "^(?:(?:um|uh|well|sorry|honestly|i think|it's) )*(?:" +
+    [
+      "(?:i )?(?:don't|do not|can't|cannot) (?:know|remember|recall)(?: (?:it|that|yet|right now|off the top of my head))?",
+      "(?:i'm |i am )?not (?:sure|certain)(?: yet)?",
+      '(?:i have )?no idea',
+      '(?:i )?forgot(?: it)?',
+      "(?:i'd |i would |i )?(?:rather|prefer) not(?: to)?(?: say| answer| tell you)?",
+      "(?:i )?(?:don't|do not) (?:want to say|have (?:one|it|that|any))",
+      "(?:that's )?none of your business",
+    ].join('|') +
+    ')$',
+);
+/** What models write when they should have left a field out. */
+const PLACEHOLDER =
+  /^(?:null|undefined|nil|n a|na|unknown|unspecified|not (?:specified|provided|given|mentioned|stated|available|applicable|said))$/;
+
 const words = (text: string): string =>
   (
     text
@@ -18,6 +36,18 @@ const words = (text: string): string =>
  */
 export function asksForBlank(text: unknown): boolean {
   return typeof text === 'string' && text.length < 80 && ALONE.test(words(text));
+}
+
+/** "I don't know" and "none of your business" answer the person asking, not the field. */
+export function declines(text: unknown): boolean {
+  return typeof text === 'string' && text.length < 80 && NO_ANSWER.test(words(text));
+}
+
+/** Is this value a stand-in for "nothing was said"? Not if the person used that very word. */
+export function isPlaceholder(value: unknown, quote: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const written = words(value);
+  return PLACEHOLDER.test(written) && ` ${words(String(quote ?? ''))} `.indexOf(` ${written} `) < 0;
 }
 
 /** Does someone ask to leave this field empty, as in "skip the phone" or "notes, leave it blank"? */

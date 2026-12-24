@@ -31,13 +31,15 @@ export interface Field {
   readonly required?: boolean;
   readonly minimum?: number;
   readonly maximum?: number;
+  /** Text with a fixed shape. Spoken ones are tidied to fit it: "example dot com". */
+  readonly format?: 'email' | 'uri';
   /** The form stores a `Date`, so write one. Suggestions still use ISO strings. */
   readonly asDate?: boolean;
 }
 
 /** Per-field overrides, or `false` to keep a field away from Skiptype entirely. */
 export type FieldOverride =
-  false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type' | 'asDate'>>;
+  false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type' | 'format' | 'asDate'>>;
 // #endregion field
 
 /** Something the user said, from opening the microphone to closing it. */

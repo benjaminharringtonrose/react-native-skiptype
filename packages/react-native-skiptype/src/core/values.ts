@@ -31,33 +31,77 @@ export function fromFormValue(value: unknown, field: Field): unknown {
   return Number.isNaN(value.getTime()) ? undefined : toIsoDate(value);
 }
 
+const SCALES: Record<string, number> = {
+  dozen: 12,
+  hundred: 100,
+  k: 1e3,
+  thousand: 1e3,
+  million: 1e6,
+  mn: 1e6,
+  billion: 1e9,
+  bn: 1e9,
+};
+
 /**
- * Reads "1,250", "£40" and "2.5 hours". Ranges and part numbers such as "3-4"
- * and "1.2.3" are not one number, so they are refused.
+ * Reads "1,250", "£40", "2.5 hours" and "2 million". Ranges and part numbers such as "3-4"
+ * and "1.2.3" are not one number, so they are refused. So is "5M", which may be metres.
  */
 function toNumber(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value !== 'string') return Number.NaN;
-  const match = /^[^\d.,+-]{0,3}([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?)\s*[^\d.,+-]*$/.exec(
-    value.trim(),
+  const match = /^[^\d.,+-]{0,3}([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?)([^\d.,+-]*)$/.exec(
+    value.trim().replace(/^[−–]/, '-'),
   );
-  return match?.[1] ? Number(match[1].replace(/,/g, '')) : Number.NaN;
+  if (!match?.[1]) return Number.NaN;
+  const unit = (match[2] ?? '').trim();
+  if (/^[MB]\b|\b(?:half|quarters?|thirds?)\b/.test(unit)) return Number.NaN;
+  const scale = SCALES[/^\p{L}*/u.exec(unit.toLowerCase())?.[0] ?? ''] ?? 1;
+  // 1.1 * 1000 is 1100.0000000000002 in binary.
+  return Number((Number(match[1].replace(/,/g, '')) * scale).toPrecision(15));
+}
+
+/** "9:30", "9 pm" and "9:30 p.m." as `HH:MM`. */
+function toTime(value: string): string | undefined {
+  const text = value.trim();
+  if (TIME.test(text)) return text;
+  const match = /^(\d{1,2})(?::([0-5]\d))?(?:\s*([ap])\.?m\.?)?$/i.exec(text);
+  if (!match || (!match[2] && !match[3])) return undefined;
+  let hour = Number(match[1]);
+  if (match[3]) {
+    if (hour < 1 || hour > 12) return undefined;
+    hour = (hour % 12) + (match[3].toLowerCase() === 'p' ? 12 : 0);
+  }
+  return hour < 24 ? `${pad(hour)}:${match[2] ?? '00'}` : undefined;
+}
+
+/** Give text the shape its field needs, where there is only one way to do that. */
+function toFormat(text: string, format: Field['format']): string {
+  if (!format) return text;
+  const tidy = text.replace(/\s{1,8}dot\s{1,8}/gi, '.').replace(/[.,\s]{1,8}$/, '');
+  if (format === 'email') return tidy.replace(/\s{1,8}at\s{1,8}/i, '@').replace(/\s+/g, '');
+  const site = tidy.replace(/\s/g, '');
+  return /^(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:[/?#:]\S*)?$/u.test(site) ? `https://${site}` : tidy;
 }
 
 const plain = (text: string): string =>
   text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’]/g, '')
     .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[.,!?]{1,8}$/, '')
     .replace(/[\s_-]+/g, ' ')
     .trim();
 
-/** Options match by value or label, ignoring case, spaces, dashes and underscores. */
+/** Options match by value or label, ignoring case, accents, spaces, dashes and underscores. */
 function matchOption(value: unknown, field: Field): string | undefined {
   if (field.options?.includes(value as string)) return value as string;
   const wanted = plain(String(value));
-  return field.options?.find(
+  const matches = field.options?.filter(
     (option) =>
       plain(option) === wanted || plain(field.optionLabels?.[option] ?? option) === wanted,
   );
+  return matches?.length === 1 ? matches[0] : undefined;
 }
 
 /**
@@ -70,7 +114,7 @@ export function coerce(value: unknown, field: Field): FieldValue | undefined {
   switch (field.type) {
     case 'string': {
       if (typeof value === 'object') return undefined;
-      return String(value).trim() || undefined;
+      return toFormat(String(value).trim(), field.format) || undefined;
     }
     case 'number':
     case 'integer': {
@@ -80,7 +124,7 @@ export function coerce(value: unknown, field: Field): FieldValue | undefined {
     }
     case 'boolean': {
       if (typeof value === 'boolean') return value;
-      const text = String(value).trim().toLowerCase();
+      const text = plain(String(value));
       if (text === 'true' || text === 'yes') return true;
       return text === 'false' || text === 'no' ? false : undefined;
     }
@@ -91,8 +135,7 @@ export function coerce(value: unknown, field: Field): FieldValue | undefined {
       return isDate(text) ? text : undefined;
     }
     case 'time': {
-      const text = String(value).trim();
-      return TIME.test(text) ? text : undefined;
+      return toTime(String(value));
     }
     case 'datetime': {
       const text = String(value).trim();
@@ -101,9 +144,17 @@ export function coerce(value: unknown, field: Field): FieldValue | undefined {
     case 'string[]':
     case 'enum[]': {
       const items = (Array.isArray(value) ? value : [value])
-        .map((item) =>
-          field.type === 'enum[]' ? matchOption(item, field) : String(item ?? '').trim(),
-        )
+        .flatMap((item) => {
+          if (field.type === 'string[]') return String(item ?? '').trim();
+          const whole = matchOption(item, field);
+          // Some models put a whole list in one item.
+          return (
+            whole ??
+            String(item)
+              .split(/[,;]/)
+              .map((part) => matchOption(part, field))
+          );
+        })
         .filter((item): item is string => Boolean(item));
       return items.length > 0 ? [...new Set(items)] : undefined;
     }

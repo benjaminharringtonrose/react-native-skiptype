@@ -17,7 +17,7 @@ const nextYear = new Date().getFullYear() + 1;
 const SPOKEN: RawExtraction = {
   firstName: { value: 'Maria', quote: 'Maria' },
   lastName: { value: 'Lopez', quote: 'Lopez' },
-  email: { value: 'maria@example.com', quote: 'maria at example dot com' },
+  email: { value: 'maria@example.com', quote: 'maria@example.com' },
   age: { value: 34, quote: 'thirty four' },
   city: { value: 'Austin', quote: 'Austin' },
   interests: { value: ['music', 'travel'], quote: ['music', 'travel when I can'] },

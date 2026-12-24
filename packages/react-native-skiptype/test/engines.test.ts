@@ -98,6 +98,19 @@ describe('keyword engine', () => {
     expect(raw).toEqual({});
   });
 
+  it('ends an answer where the email address starts', async () => {
+    const fields: Field[] = [
+      { path: 'last', type: 'string', label: 'Last name' },
+      { path: 'email', type: 'string', label: 'Email' },
+    ];
+    const text = 'last name is Morris email annmorris@example.com';
+    const raw = await createKeywordEngine().extract({ ...request(text), fields }, context);
+    expect(raw).toMatchObject({
+      last: { value: 'Morris' },
+      email: { value: 'annmorris@example.com' },
+    });
+  });
+
   it('reads nothing from inside an email address', async () => {
     const fields: Field[] = [
       { path: 'email', type: 'string', label: 'Email' },

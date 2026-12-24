@@ -65,7 +65,18 @@ If a remote engine is in the list, words can leave the phone. Make sure [your us
 const engine = createKeywordEngine();
 ```
 
-Plain rules that find options, numbers, dates and phrases like "the city is Austin". An answer ends at the end of the clause, or where the next field's name begins. It's instant and good for demos, tests and as a last resort. It only knows English.
+Plain rules, with no model. They're instant and good for demos, tests and as a last resort. They only know English, and most answers need the field's name:
+
+| Kind | Understood | Left out, because it isn't certain |
+| --- | --- | --- |
+| Text | "city is Austin", "city is Austin, no, Boston", "last name is Smith, spelled S M Y T H" | "I live in Austin" |
+| Numbers | "1,250", "two and a half thousand", "5k", "minus five" | "10 to 12", "one fifty", "5 foot 11" |
+| Yes or no | "newsletter: no", "I don't want the newsletter" | "I'm not sure about the newsletter" |
+| Options | "music and travel, but not sport" | An option two fields share, without either field's name |
+| Dates | "tomorrow", "March 4, 2026", "2026-03-04" | "March 4", "3/4/2026", "next Friday" |
+| Times | "9:30 p.m.", "7 in the evening", "noon" | "9 or 10 am" |
+
+An answer ends at the end of the clause, or where the next field's name begins. Addresses and notes run to the end of the sentence.
 
 ## Your own
 

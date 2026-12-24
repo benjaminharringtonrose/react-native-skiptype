@@ -1,189 +1,112 @@
 import { leavesBlank } from '../core/blank';
 import type { Engine, Field, RawSuggestion } from '../core/types';
+import { asksForEmail, isProse, readAnswer } from './answers';
+import { findDates, findTimes, type TextSpan } from './dates';
+import { findNumbers } from './numbers';
+import {
+  align,
+  between,
+  findMentions,
+  listen,
+  type Mention,
+  negation,
+  quote,
+  type Span,
+  type Speech,
+  sequence,
+} from './words';
 
-interface Token {
-  readonly text: string;
-  readonly start: number;
-  readonly end: number;
+/** Options that turn up in any sentence, such as "OR" for Oregon. They need their label. */
+const ORDINARY = /^(?:yes|no|other|none|may|any|all|new|one|not|and|the|.{1,2})$/;
+
+const YES = /^(?:yes|yeah|yep|sure|true|on|fine|ok|okay|good|great|correct)$/;
+const NO = /^(?:no|nope|not|never|off|false|isn't)$/;
+/** After "is", these say nothing about yes or no: "the newsletter is what I want". */
+const PLAIN = /^(?:what|something|the|a|an|for|to|in|at|and|all)$/;
+
+interface Hit extends Span {
+  readonly option: string;
 }
 
-const NUMBERS: Record<string, number> = {
-  zero: 0,
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18,
-  nineteen: 19,
-  twenty: 20,
-  thirty: 30,
-  forty: 40,
-  fifty: 50,
-  sixty: 60,
-  seventy: 70,
-  eighty: 80,
-  ninety: 90,
-};
-const NEGATIONS = new Set([
-  'no',
-  'not',
-  'without',
-  "didn't",
-  "wasn't",
-  "isn't",
-  "doesn't",
-  'never',
-]);
-const FILLER = new Set([
-  'a',
-  'an',
-  'and',
-  'by',
-  'for',
-  'in',
-  'is',
-  'of',
-  'on',
-  'or',
-  'the',
-  'to',
-  'was',
-  'were',
-]);
-/** Words that link a label to its value: "the city is Austin". */
-const LINK = /^\s*(?:(?:is|was|are|were|equals|called|named|says|reads|:|=|-)\s*)+/i;
-
-const stem = (word: string): string =>
-  word.length > 3 ? word.replace(/(?:ies|es|s|ed|ing)$/, '') : word;
-
-function tokenize(text: string): Token[] {
-  // An email address is one word, so that nothing is read from inside it.
-  return [
-    ...text.matchAll(
-      /[^\s@]{1,64}@[^\s@]*[\p{L}\p{N}]|\d+(?:[.:]\d+)?|[\p{L}\p{M}]+(?:['’][\p{L}]+)?/gu,
-    ),
-  ].map((match) => ({
-    text: match[0].toLowerCase().replace('’', "'"),
-    start: match.index,
-    end: match.index + match[0].length,
-  }));
-}
-
-function keywords(field: Field): Set<string> {
-  const source = `${field.label} ${field.path
-    .split('.')
-    .pop()
-    ?.replace(/([a-z])([A-Z])/g, '$1 $2')}`;
-  return new Set(
-    tokenize(source.replace(/_/g, ' '))
-      .filter((token) => !FILLER.has(token.text))
-      .map((token) => stem(token.text)),
-  );
-}
-
-interface NumberSpan {
-  readonly value: number;
-  readonly from: number;
-  readonly to: number;
-}
-
-/** Digits and simple spoken numbers: "2.5", "twenty one", "two and a half". */
-function numberAt(tokens: readonly Token[], index: number): NumberSpan | null {
-  const first = tokens[index]?.text ?? '';
-  let value = /^\d+(\.\d+)?$/.test(first) ? Number(first) : NUMBERS[first];
-  if (value === undefined) return null;
-  let to = index;
-  const next = NUMBERS[tokens[to + 1]?.text ?? ''];
-  if (value >= 20 && value % 10 === 0 && next !== undefined && next > 0 && next < 10) {
-    value += next;
-    to += 1;
-  }
-  const [and, a, half] = [1, 2, 3].map((offset) => tokens[to + offset]?.text);
-  if (and === 'and' && a === 'a' && half === 'half') {
-    value += 0.5;
-    to += 3;
-  }
-  return { value, from: index, to };
-}
-
-function findDate(text: string, today: string): { value: string; quote: string } | null {
-  const iso = /\b\d{4}-\d{2}-\d{2}\b/.exec(text);
-  if (iso) return { value: iso[0], quote: iso[0] };
-  const relative = /\b(today|tomorrow|yesterday)\b/i.exec(text);
-  if (!relative) return null;
-  const word = relative[0].toLowerCase();
-  const date = new Date(`${today}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + (word === 'tomorrow' ? 1 : word === 'yesterday' ? -1 : 0));
-  return { value: date.toISOString().slice(0, 10), quote: relative[0] };
-}
-
-function findTime(text: string): { value: string; quote: string } | null {
-  const match = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/i.exec(text);
-  if (!match) return null;
-  let hour = Number(match[1] ?? match[4]);
-  if (match[3]) hour = (hour % 12) + (match[3].toLowerCase() === 'pm' ? 12 : 0);
-  return {
-    value: `${String(hour).padStart(2, '0')}:${match[2] ?? match[5] ?? '00'}`,
-    quote: match[0],
-  };
-}
-
-const sequence = (text: string): string[] =>
-  tokenize(text.replace(/[_-]/g, ' ')).map((token) => stem(token.text));
-
-/**
- * Many recognizers write no punctuation, so "the name is Ann the city is Austin" has
- * no end of clause. The next field's label ends the answer just as well. So does an option,
- * or a new sentence, as in "the city is Austin I like music", but those words can be part
- * of a name too. So that is a guess, and only made without punctuation.
- */
-function endOfAnswer(
-  clause: string,
-  others: readonly Field[],
-  punctuated: boolean,
-): { value: string; sure: boolean } {
-  const tokens = tokenize(clause);
-  const stems = tokens.map((token) => stem(token.text));
-  const at = (words: readonly string[], index: number) =>
-    words.length > 0 && words.every((word, n) => stems[index + n] === word);
-  const cut = (index: number) => {
-    let last = index - 1;
-    while (last >= 0 && /^(?:and|the|with|no|not)$/i.test(tokens[last]?.text ?? '')) last--;
-    return clause.slice(0, tokens[last]?.end ?? 0).trim();
-  };
-
-  for (let index = 1; index < tokens.length; index++) {
-    if (!punctuated && /^(?:i|i'm|i've|i'd|my|let's|leave|skip)$/.test(tokens[index]?.text ?? '')) {
-      return { value: cut(index), sure: false };
-    }
-    for (const field of others) {
-      const label = sequence(field.label);
-      if (at(label, index)) {
-        const rest = clause.slice(tokens[index + label.length - 1]?.end);
-        const follows =
-          field.type === 'boolean' || LINK.test(rest) || numberAt(tokens, index + label.length);
-        if (follows) return { value: cut(index), sure: true };
-      }
-      const options = (field.options ?? []).flatMap((o) => [o, field.optionLabels?.[o] ?? o]);
-      if (!punctuated && options.some((option) => at(sequence(option), index))) {
-        return { value: cut(index), sure: false };
-      }
+/** Every place one of the field's options is said, unless it's turned down. */
+function findOptions(speech: Speech, field: Field): Hit[] {
+  const { stems, tokens } = speech;
+  const hits: Hit[] = [];
+  for (const option of field.options ?? []) {
+    const phrases = new Set([option, field.optionLabels?.[option] ?? option]);
+    for (const phrase of phrases) {
+      const wanted = sequence(phrase);
+      if (wanted.length === 0) continue;
+      stems.forEach((_, from) => {
+        const to = from + wanted.length - 1;
+        if (!wanted.every((word, n) => stems[from + n] === word)) return;
+        if (!hits.some((hit) => hit.from <= to && hit.to >= from)) hits.push({ option, from, to });
+      });
     }
   }
-  return { value: clause, sure: true };
+  hits.sort((a, b) => a.from - b.from);
+  return hits.filter((hit) => {
+    const no = negation(speech, hit);
+    if (no === undefined) return true;
+    // "Black no white" corrects itself.
+    return (
+      field.type === 'enum' &&
+      tokens[no]?.text === 'no' &&
+      !between(speech, no - 1, no).includes(',') &&
+      hits.some((other) => other.to === no - 1)
+    );
+  });
+}
+
+/** Yes or no, from the words around a mention of the field. */
+function readBoolean(
+  speech: Speech,
+  mention: Mention,
+  mentions: readonly Mention[],
+): { value: boolean; at: Span } | undefined {
+  const { tokens, text } = speech;
+  const word = (index: number) => tokens[index]?.text ?? '';
+  const next = mentions.find((other) => other.from > mention.to)?.from ?? tokens.length;
+
+  // "Newsletter: no", "newsletter is off".
+  let after = mention.to + 1;
+  const linked = /^(?:is|are|was|were|should|be|looks?|seems?)$/.test(word(after));
+  if (linked) after++;
+  const gap = between(speech, mention.to, after);
+  if (after < next && !/[.;!]\s/.test(gap)) {
+    const at = { from: mention.from, to: after };
+    if (YES.test(word(after))) return { value: true, at };
+    if (NO.test(word(after))) {
+      // Is the "no" in "it works, no damage" about what follows? The comma decides.
+      if (linked || next === tokens.length || next - after > 2) return { value: false, at };
+      if (!gap.includes(',')) return undefined;
+    } else if (linked && !PLAIN.test(word(after))) {
+      // "The detector is broken" isn't a yes to "Detector works", nor to "Detector broken".
+      return undefined;
+    }
+  }
+
+  const before =
+    text
+      .slice(0, tokens[mention.from]?.start)
+      .slice(-200)
+      .split(/[.;!?]\s/)
+      .at(-1) ?? '';
+  const end = /[.;!?](?:\s|$)/.exec(text.slice(tokens[mention.to]?.end));
+  // "Can you send me the newsletter?" is a yes. Other questions are just questions.
+  if (end?.[0].startsWith('?') && !/^\s*(?:can|could|would|will) you\b|\bplease\b/i.test(before)) {
+    return undefined;
+  }
+  // "I used to be a smoker" could go either way.
+  if (
+    /\bused to\b|\bformer|\bex[\s-]|\bnot sure\b|n['’]t know\b|\bwonder|^\s*(?:what|when|how|why|who|where)\b/i.test(
+      before,
+    )
+  ) {
+    return undefined;
+  }
+  const no = negation(speech, mention);
+  return { value: no === undefined, at: { from: no ?? mention.from, to: mention.to } };
 }
 
 /**
@@ -199,144 +122,133 @@ export function createKeywordEngine(): Engine {
     speculative: true,
 
     async extract({ fields, inputs, today }) {
-      const words = new Map(fields.map((field) => [field.path, keywords(field)]));
       const found: Record<string, RawSuggestion> = {};
-      const count = (type: Field['type']) => fields.filter((field) => field.type === type).length;
+      const only = (type: Field['type']) => fields.filter((field) => field.type === type);
+      const emails = fields.filter(asksForEmail);
 
-      for (const input of inputs) {
-        const { text, id } = input;
-        const tokens = tokenize(text);
-        const stems = tokens.map((token) => stem(token.text));
-        const quote = (from: number, to: number) =>
-          text.slice(tokens[from]?.start, tokens[to]?.end);
+      for (const { text, id } of inputs) {
+        const speech = listen(text);
+        const { tokens } = speech;
+        const skipped = new Set(fields.filter((field) => leavesBlank(text, field.label)));
+        for (const field of skipped) delete found[field.path];
         const add = (field: Field, value: unknown, source: string, sure = true) => {
+          if (skipped.has(field)) return;
           found[field.path] = { value, quote: source, from: id, ...(!sure && { sure }) };
         };
 
-        for (const field of fields) {
-          if (leavesBlank(text, field.label)) {
-            delete found[field.path];
-            continue;
+        const mentions = findMentions(speech, fields);
+        /** Words that are someone's answer already: "White" in "last name is White". */
+        const used: Span[] = [];
+        const free = (span: Span) => used.every((at) => at.to < span.from || at.from > span.to);
+
+        const left = new Map<Field, number>();
+        for (const { field } of mentions) left.set(field, (left.get(field) ?? 0) + 1);
+        for (const mention of mentions) {
+          const { field } = mention;
+          // The last answer counts, so there's no need to read a hundred of them.
+          const remaining = left.get(field) ?? 0;
+          left.set(field, remaining - 1);
+          if (remaining > 20) continue;
+          if (field.type !== 'string' && field.type !== 'string[]') continue;
+          // The whole label has to be there, and not inside another answer.
+          const label = sequence(field.label);
+          const said = speech.stems.slice(mention.from, mention.to + 1).join(' ');
+          const short = label.join(' ').replace(/ (?:number|address|code)$/, '');
+          if (!free(mention) || (said !== label.join(' ') && said !== short)) continue;
+          if (emails.includes(field) && emails.length === 1 && text.includes('@')) continue;
+          const answer = readAnswer(speech, mention, fields);
+          if (!answer) continue;
+          if (!isProse(field)) {
+            const to = tokens.findLastIndex((token) => token.start < answer.end);
+            used.push({ from: mention.from, to });
           }
-          const own = words.get(field.path) as Set<string>;
-          const mentions = stems.flatMap((word, index) => (own.has(word) ? [index] : []));
+          const value =
+            field.type === 'string'
+              ? answer.value
+              : answer.value
+                  .split(/,|\band\b/)
+                  .map((item) => item.replace(/^\s*(?:(?:um+|uh+|also)\b[\s,]*)+/i, '').trim())
+                  .filter(Boolean);
+          add(field, value, answer.quote, answer.sure);
+        }
 
-          switch (field.type) {
-            case 'enum':
-            case 'enum[]': {
-              const hits = (field.options ?? []).flatMap((option) => {
-                const spoken = [option, field.optionLabels?.[option] ?? option];
-                for (const phrase of spoken) {
-                  const wanted = tokenize(phrase.replace(/[_-]/g, ' ')).map((t) => stem(t.text));
-                  if (wanted.length === 0) continue;
-                  const at = stems.findIndex((_, i) => wanted.every((w, n) => stems[i + n] === w));
-                  if (at >= 0) return [{ option, at, to: at + wanted.length - 1 }];
-                }
-                return [];
-              });
-              const last = hits.sort((a, b) => a.at - b.at).at(-1);
-              if (!last) break;
-              if (field.type === 'enum') add(field, last.option, quote(last.at, last.to));
-              else {
-                add(
-                  field,
-                  hits.map((hit) => hit.option),
-                  quote(hits[0]?.at as number, last.to),
-                );
-              }
-              break;
-            }
+        // An address can only be the answer to the one field that asks for it.
+        const address = tokens.findLast((token) => token.text.includes('@'));
+        if (address && emails.length === 1) {
+          const said = text.slice(address.start, address.end);
+          add(emails[0] as Field, said, said);
+        }
 
-            case 'number':
-            case 'integer': {
-              let best: { span: NumberSpan; mention: number; distance: number } | undefined;
-              for (let index = 0; index < tokens.length; index++) {
-                const span = numberAt(tokens, index);
-                if (!span) continue;
-                for (const mention of mentions) {
-                  // "Three hours. Pressure was 1.2" must not give a pressure of three.
-                  if (
-                    /[.;!?]\s/.test(quote(Math.min(mention, index), Math.max(mention, span.to)))
-                  ) {
-                    continue;
-                  }
-                  const distance = mention < index ? index - mention : mention - span.to;
-                  if (distance <= 3 && distance <= (best?.distance ?? 3)) {
-                    best = { span, mention, distance };
-                  }
-                }
-                index = span.to;
-              }
-              if (best) {
-                const { span, mention } = best;
-                add(
-                  field,
-                  span.value,
-                  quote(Math.min(span.from, mention), Math.max(span.to, mention)),
-                );
-              }
-              break;
-            }
+        const spoken = mentions.filter(free);
+        const about = (list: readonly Field[]) =>
+          spoken.filter((mention) => list.includes(mention.field));
 
-            case 'boolean': {
-              const last = mentions.at(-1);
-              if (last === undefined) break;
-              // Take in the whole label: "safe to use", not just "use".
-              let at = last;
-              for (const mention of [...mentions].reverse()) if (at - mention <= 2) at = mention;
-              const from = Math.max(0, at - 3);
-              const no = tokens.findIndex((t, i) => i >= from && i < at && NEGATIONS.has(t.text));
-              add(field, no < 0, quote(no < 0 ? at : no, last));
-              break;
-            }
+        const dates = findDates(speech, today).filter(free);
+        const times = findTimes(speech).filter(free);
+        for (const [type, spans] of [
+          ['date', dates],
+          ['time', times],
+        ] as const) {
+          const list = only(type);
+          const put = (field: Field, span: TextSpan) =>
+            add(field, span.value, span.quote, span.sure !== false);
+          const pairs = align(speech, about(list), spans);
+          for (const { mention, value } of pairs) put(mention.field, value);
+          // With one date field, a date can only be for that.
+          const last = spans.at(-1);
+          if (list.length === 1 && pairs.length === 0 && last) put(list[0] as Field, last);
+        }
 
-            case 'date': {
-              const date = findDate(text, today);
-              if (date && (mentions.length > 0 || count('date') === 1)) {
-                add(field, date.value, date.quote);
-              }
-              break;
-            }
+        const numeric = [...only('number'), ...only('integer')];
+        const numbers = findNumbers(speech).filter(
+          (span) =>
+            free(span) &&
+            [...dates, ...times, ...spoken].every((at) => at.to < span.from || at.from > span.to),
+        );
+        for (const { mention, value } of align(speech, about(numeric), numbers)) {
+          const span = {
+            from: Math.min(mention.from, value.from),
+            to: Math.max(mention.to, value.to),
+          };
+          add(mention.field, value.value, quote(speech, span));
+        }
 
-            case 'time': {
-              const time = findTime(text);
-              if (time && (mentions.length > 0 || count('time') === 1)) {
-                add(field, time.value, time.quote);
-              }
-              break;
-            }
-
-            case 'string':
-            case 'string[]': {
-              const label = tokenize(field.label).map((token) => stem(token.text));
-              const at = stems.findLastIndex((_, i) => label.every((w, n) => stems[i + n] === w));
-              if (at < 0) break;
-              const start = tokens[at + label.length - 1]?.end as number;
-              const rest = text.slice(start);
-              const link = LINK.exec(rest);
-              if (!link) break;
-              // Stop at the end of the clause, but not at the point in "2.5".
-              const clause = rest
-                .slice(link[0].length)
-                .split(
-                  field.type === 'string[]' ? /[.;!?](?:\s|$)/ : /[.,;!?](?:\s|$)|\s+and\s+the\s/,
-                )[0]
-                ?.trim();
-              if (!clause) break;
-              const others = fields.filter((other) => other !== field);
-              const end = endOfAnswer(clause, others, /[.,;!?](?:\s|$)/.test(text));
-              if (!end.value) break;
-              const value =
-                field.type === 'string[]'
-                  ? end.value
-                      .split(/,|\sand\s/)
-                      .map((item) => item.trim())
-                      .filter(Boolean)
-                  : end.value;
-              add(field, value, end.value, end.sure);
-              break;
-            }
+        const choices = [...only('enum'), ...only('enum[]')];
+        const hits = new Map(
+          choices.map((field) => [field, findOptions(speech, field).filter(free)] as const),
+        );
+        // An option that several fields have, or an everyday word, needs its label close by.
+        const name = (option: string) => sequence(option).join(' ');
+        const shared = (field: Field, option: string) =>
+          ORDINARY.test(option.toLowerCase()) ||
+          choices.some((o) => o !== field && o.options?.some((x) => name(x) === name(option)));
+        const contested = [...hits]
+          .flatMap(([field, list]) => list.filter((hit) => shared(field, hit.option)))
+          .filter((hit, index, all) => all.findIndex((other) => other.from === hit.from) === index)
+          .sort((a, b) => a.from - b.from);
+        const settled = align(speech, about(choices), contested);
+        for (const [field, all] of hits) {
+          const list = all.filter(
+            (hit) =>
+              !shared(field, hit.option) ||
+              settled.some(({ mention, value }) => {
+                return mention.field === field && value.from === hit.from;
+              }),
+          );
+          const first = list[0];
+          const last = list.at(-1);
+          if (!first || !last) continue;
+          if (field.type === 'enum') add(field, last.option, quote(speech, last));
+          else {
+            const options = [...new Set(list.map((hit) => hit.option))];
+            add(field, options, quote(speech, { from: first.from, to: last.to }));
           }
+        }
+
+        const switches = about(only('boolean'));
+        for (const mention of switches) {
+          const answer = readBoolean(speech, mention, switches);
+          if (answer) add(mention.field, answer.value, quote(speech, answer.at));
         }
       }
       return found;
