@@ -140,8 +140,14 @@ export function createKeywordEngine(): Engine {
         const used: Span[] = [];
         const free = (span: Span) => used.every((at) => at.to < span.from || at.from > span.to);
 
+        const left = new Map<Field, number>();
+        for (const { field } of mentions) left.set(field, (left.get(field) ?? 0) + 1);
         for (const mention of mentions) {
           const { field } = mention;
+          // The last answer counts, so there's no need to read a hundred of them.
+          const remaining = left.get(field) ?? 0;
+          left.set(field, remaining - 1);
+          if (remaining > 20) continue;
           if (field.type !== 'string' && field.type !== 'string[]') continue;
           // The whole label has to be there, and not inside another answer.
           const label = sequence(field.label);

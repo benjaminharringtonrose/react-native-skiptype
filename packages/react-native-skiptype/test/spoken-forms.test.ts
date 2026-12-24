@@ -362,7 +362,20 @@ it('stays fast on long and repetitive speech', async () => {
     color: z.array(z.enum(['red', 'a'])).optional(),
   });
   const parts = [' ', 'a ', 'sorry, ', 'no ', 'one ', 'name is ', 'um ', 'a.', 'a dot ', '9 '];
-  parts.push('minus ', 'age ', 'agree ', 'hundred ', 'and ', 'it’s ', 'spelled a ', 'red ', 'a@');
+  parts.push(
+    'minus ',
+    'age ',
+    'agree ',
+    'hundred ',
+    'and ',
+    'it’s ',
+    'spelled a ',
+    'red ',
+    'a@',
+    'phone is ',
+    '! ',
+    '!',
+  );
   for (const part of parts) {
     const said = `name is ${part.repeat(Math.floor(5000 / part.length))}b`;
     const started = performance.now();

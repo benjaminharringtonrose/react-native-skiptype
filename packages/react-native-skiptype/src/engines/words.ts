@@ -40,7 +40,7 @@ export function tokenize(text: string): Token[] {
 }
 
 /** Labels are written for reading: "Phone (optional)", "First name *". */
-const spoken = (label: string): string => label.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+const spoken = (label: string): string => label.replace(/\([^()]{0,99}\)|\[[^[\]]{0,99}\]/g, ' ');
 
 export const sequence = (text: string): string[] =>
   tokenize(spoken(text).replace(/[_-]/g, ' ')).map((token) => stem(token.text));

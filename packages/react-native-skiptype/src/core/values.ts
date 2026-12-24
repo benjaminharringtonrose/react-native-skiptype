@@ -49,11 +49,11 @@ const SCALES: Record<string, number> = {
 function toNumber(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value !== 'string') return Number.NaN;
-  const match = /^[^\d.,+-]{0,3}([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?)\s*([^\d.,+-]*)$/.exec(
+  const match = /^[^\d.,+-]{0,3}([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?)([^\d.,+-]*)$/.exec(
     value.trim().replace(/^[−–]/, '-'),
   );
   if (!match?.[1]) return Number.NaN;
-  const unit = match[2] ?? '';
+  const unit = (match[2] ?? '').trim();
   if (/^[MB]\b|\b(?:half|quarters?|thirds?)\b/.test(unit)) return Number.NaN;
   const scale = SCALES[/^\p{L}*/u.exec(unit.toLowerCase())?.[0] ?? ''] ?? 1;
   // 1.1 * 1000 is 1100.0000000000002 in binary.
@@ -89,7 +89,7 @@ const plain = (text: string): string =>
     .replace(/[\u0300-\u036f'’]/g, '')
     .toLowerCase()
     .replace(/&/g, ' and ')
-    .replace(/[.,!?]+$/, '')
+    .replace(/[.,!?]{1,8}$/, '')
     .replace(/[\s_-]+/g, ' ')
     .trim();
 

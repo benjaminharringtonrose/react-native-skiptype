@@ -23,7 +23,7 @@ const TRAILING =
 const CORRECTION =
   /(?:[\s,]{1,8}(?:sorry|i mean|scratch that|make that|no,? (?:sorry|wait|actually|i mean|make that))|,\s*(?:no|wait|actually|or rather)(?=,))(?:[\s,]{1,8}(?:no|sorry|wait|i mean|actually|make that|not \p{L}+|it['’]s|it (?:is|was)|that['’]s))*[\s,]{1,8}(?!(?:about|for|if|to|i|can|could|what|the|we|you|hang|hold)\b)/giu;
 const SPELLED =
-  /[\s,]{1,8}(?:(?:and )?(?:that['’]s|it['’]s)\s+)?(?:(?:spelled|spelt)[\s,:]{1,8})?((?:\p{L}[\s.,-]{1,8}){2,}\p{L})(?=[\s.,;!?]*$)/iu;
+  /[\s,]{1,8}(?:(?:and )?(?:that['’]s|it['’]s)\s+)?(?:(?:spelled|spelt)[\s,:]{1,8})?((?:\p{L}[\s.,-]{1,8}){2,}\p{L})(?=[\s.,;!?]{0,8}$)/iu;
 
 /** Fields whose answers have commas and several sentences' worth of words. */
 const LONG =
@@ -44,16 +44,16 @@ export const asksForEmail = (field: Field): boolean =>
 
 /** Cut at the end of the sentence, but not after "St." in "St. Louis". */
 function sentence(text: string, address: boolean): string {
-  for (const match of text.matchAll(/[.;!?]+(?=\s|$)/g)) {
+  for (const match of text.matchAll(/[.;!?](?=\s|$)/g)) {
     const before = text.slice(0, match.index);
-    const word = /[\p{L}\p{M}]+$/u.exec(before)?.[0] ?? '';
+    const word = /[\p{L}\p{M}]+$/u.exec(before.slice(-40))?.[0] ?? '';
     const more = match[0] === '.' && match.index + 1 < text.trimEnd().length;
     const first = word.length === before.trim().length;
     const short =
       /^(?:dr|mr|mrs|ms|prof|\p{Lu})$/iu.test(word) && (word.length > 1 || /\p{Lu}/u.test(word));
     if (more && (short || (first && /^(?:st|ft|mt)$/i.test(word)))) continue;
     if (more && address && /^(?:st|ave|rd|blvd|ln|dr|apt|ste|no)$/i.test(word)) continue;
-    return before;
+    return before.replace(/[.;!?]{1,8}$/, '');
   }
   return text;
 }
@@ -183,7 +183,7 @@ export function readAnswer(
   if (link === null || link === undefined) {
     // "Phone 555 010 0199" needs no "is".
     if (field.type !== 'string' || !matches(field, PHONE)) return undefined;
-    const digits = spokenDigits(rest);
+    const digits = spokenDigits(rest.slice(0, 120));
     const gap = /^[\s(+]*/.exec(rest)?.[0].replace(/[(+]/g, '').length ?? 0;
     if (!digits || digits.value.replace(/\D/g, '').length < 7) return undefined;
     const said = rest.slice(gap, digits.end);
@@ -207,7 +207,7 @@ export function readAnswer(
 
   const long = matches(field, LONG);
   if (!long && (matches(field, PHONE) || matches(field, CODE))) {
-    const digits = spokenDigits(tail);
+    const digits = spokenDigits(tail.slice(0, 120));
     if (digits?.words) return answer(digits.value, digits.end);
     if (digits && matches(field, PHONE)) {
       const said = tail.slice(0, digits.end);
