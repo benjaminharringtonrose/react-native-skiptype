@@ -6,7 +6,7 @@ const SPEECH = 'Allow $(PRODUCT_NAME) to turn what you say into answers.';
 
 /**
  * Sets up the microphone and speech recognition, and Android's build settings
- * for on-device models. Use it instead of listing `expo-speech-recognition`.
+ * for on-device models.
  *
  * @type {import('expo/config-plugins').ConfigPlugin<import('./app.plugin').SkiptypePluginOptions | undefined>}
  */
@@ -46,5 +46,16 @@ export default function withSkiptype(config, options) {
       { android: { minSdkVersion: 26, kotlinVersion: '2.2.21' } },
     ]);
   }
-  return withPlugins(config, plugins);
+  const result = withPlugins(config, plugins);
+
+  // `expo install` lists expo-speech-recognition too. It only runs once, so if it came first,
+  // it left out what this app asked for.
+  const infoPlist = result.ios?.infoPlist;
+  if (infoPlist && options?.microphonePermission) {
+    infoPlist.NSMicrophoneUsageDescription = options.microphonePermission;
+  }
+  if (infoPlist && options?.speechRecognitionPermission) {
+    infoPlist.NSSpeechRecognitionUsageDescription = options.speechRecognitionPermission;
+  }
+  return result;
 }

@@ -126,8 +126,8 @@
   "peerDependencies": {
     "expo-ai": ">=0.3.0",
     "expo-speech-recognition": ">=3",
-    "react": ">=19",
-    "react-native": ">=0.81"
+    "react": ">=19.2.3",
+    "react-native": ">=0.87"
   },
   "peerDependenciesMeta": {
     "expo-ai": {

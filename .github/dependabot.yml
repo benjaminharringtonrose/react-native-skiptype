@@ -7,29 +7,59 @@ updates:
     groups:
       # Expo pins matching versions of these. Update them together with `npx expo install --fix`.
       expo:
-        patterns:
-          [
-            "expo",
-            "expo-*",
-            "@expo/*",
-            "jest-expo",
-            "react",
-            "react-dom",
-            "react-native",
-            "@types/react",
-            "react-native-gesture-handler",
-            "react-native-reanimated",
-            "react-native-safe-area-context",
-            "react-native-screens",
-            "react-native-svg",
-            "react-native-worklets",
-          ]
+        patterns: ["expo", "expo-*", "@expo/*", "jest-expo"]
       tooling:
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
       # Expo decides when these move. Update them with the Expo SDK.
       - { dependency-name: "expo*", update-types: ["version-update:semver-major"] }
+      # Expo needs exact versions of these. `npx expo install --fix` picks them.
+      - {
+          dependency-name: "react",
+          update-types:
+            [
+              "version-update:semver-major",
+              "version-update:semver-minor",
+              "version-update:semver-patch",
+            ],
+        }
+      - {
+          dependency-name: "react-dom",
+          update-types:
+            [
+              "version-update:semver-major",
+              "version-update:semver-minor",
+              "version-update:semver-patch",
+            ],
+        }
+      - {
+          dependency-name: "react-native",
+          update-types:
+            [
+              "version-update:semver-major",
+              "version-update:semver-minor",
+              "version-update:semver-patch",
+            ],
+        }
+      - {
+          dependency-name: "react-native-*",
+          update-types:
+            [
+              "version-update:semver-major",
+              "version-update:semver-minor",
+              "version-update:semver-patch",
+            ],
+        }
+      - {
+          dependency-name: "@types/react",
+          update-types:
+            [
+              "version-update:semver-major",
+              "version-update:semver-minor",
+              "version-update:semver-patch",
+            ],
+        }
       - { dependency-name: "babel-preset-expo", update-types: ["version-update:semver-major"] }
       - { dependency-name: "jest-expo", update-types: ["version-update:semver-major"] }
       - { dependency-name: "jest", update-types: ["version-update:semver-major"] }
