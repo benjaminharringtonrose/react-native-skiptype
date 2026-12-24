@@ -87,7 +87,7 @@ export interface SkiptypeController {
   listen(): Promise<void>;
   /** Close the microphone and extract from what was said. */
   stopListening(): void;
-  /** Run the engine again on everything said so far. */
+  /** Try again after an error: listen again, or run the engine again on everything said so far. */
   retry(): Promise<void>;
 
   /** Choose whether `apply()` writes this suggestion. */
@@ -98,7 +98,7 @@ export interface SkiptypeController {
   apply(): Readonly<Record<string, FieldValue>>;
   /** Put back the values that `apply()` replaced, except where the user has typed since. */
   undo(): void;
-  /** Stop whatever is running. A review keeps the suggestions that have already arrived. */
+  /** Stop, and forget the latest recording. A review keeps the answers from earlier ones. */
   cancel(): void;
   /** Forget everything and go back to `idle`. */
   reset(): void;
@@ -131,6 +131,12 @@ const INITIAL: SkiptypeState = {
 
 /** How long to wait for a final transcript after the microphone closes. */
 const FINAL_TRANSCRIPT_MS = 1500;
+
+const MICROPHONE = new Set<SkiptypeError['code']>([
+  'permission-denied',
+  'voice-failed',
+  'voice-unavailable',
+]);
 
 const unflagged: IncludePolicy = ({ flags }) => flags.length === 0;
 /** With nobody checking, a guess or a correction is still what was said. These two are not. */
@@ -171,6 +177,10 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   let finalTimer: ReturnType<typeof setTimeout> | undefined;
   let run: Run | null = null;
   let raw: RawExtraction = {};
+  /** What `cancel()` goes back to: everything from before the latest recording. */
+  let earlier: { raw: RawExtraction; inputs: readonly Input[] } = { raw: {}, inputs: NONE };
+  /** What the form held when the latest recording began. */
+  let started: ReadonlyMap<string, unknown> = new Map();
   let validation = 0;
   /** Settles when the latest asynchronous validation does. */
   let checking: Promise<void> | null = null;
@@ -217,10 +227,26 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     return value;
   };
 
+  const readForm = (): Map<string, unknown> => {
+    const values = options.form.getValues();
+    return new Map(
+      loadFields().map((field) => [field.path, fromFormValue(getPath(values, field.path), field)]),
+    );
+  };
+
   /** Recompute suggestions from the latest engine output and user decisions. */
   const refresh = (patch: Partial<SkiptypeState> = {}): void => {
     const all = loadFields();
     const values = options.form.getValues();
+    const current = readForm();
+    // Someone who types while speaking is answering that field by hand.
+    const untouched = (path: string) =>
+      !started.has(path) || sameValue(started.get(path), current.get(path));
+    const include: IncludePolicy =
+      options.include ??
+      (options.review
+        ? unflagged
+        : (suggestion) => trustworthy(suggestion) && untouched(suggestion.path));
     const compute = (issues?: ReadonlyMap<string, string>): Partial<SkiptypeState> => {
       const suggestions = reconcile({
         fields: all,
@@ -229,7 +255,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         values,
         decisions,
         previous: state.suggestions,
-        include: options.include ?? (options.review ? unflagged : trustworthy),
+        include,
         issues,
       });
       const paths = Object.keys(suggestions);
@@ -304,6 +330,13 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     else set({ status: 'applied' });
   };
 
+  /** The app's own schema, form or callback threw. Without this, the bar would wait forever. */
+  const broke = (target: Run, error: unknown): void => {
+    if (state.status !== 'thinking') throw error;
+    abandon(target);
+    fail(error, 'engine-failed');
+  };
+
   /** Start the engine, or keep the current run if it is already working on this. */
   const extract = (inputs: readonly Input[], waiting: boolean): Promise<void> => {
     const key = keyOf(inputs);
@@ -314,7 +347,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         // A speculative run already has the answer, so there is nothing to wait for.
         if (same.result) {
           refresh({ inputs });
-          void finish(same);
+          void finish(same).catch((error) => broke(same, error));
         } else refresh({ inputs, status: 'thinking' });
       }
       return same.settled;
@@ -329,14 +362,11 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       return Promise.resolve();
     }
 
-    const values = options.form.getValues();
     const all = loadFields();
     const request: ExtractRequest = {
       fields: all,
       inputs,
-      values: Object.fromEntries(
-        all.map((field) => [field.path, fromFormValue(getPath(values, field.path), field)]),
-      ),
+      values: Object.fromEntries(readForm()),
       today: toIsoDate(new Date()),
       ...(options.instructions && { instructions: options.instructions }),
       ...(options.locale && { locale: options.locale }),
@@ -403,6 +433,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
           if (current.waiting !== null) fail(error, 'engine-failed');
         },
       )
+      .catch((error) => broke(current, error))
       .finally(() => clearTimeout(timer));
     return current.settled;
   };
@@ -415,12 +446,11 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   };
 
   const clear = (): void => {
-    epoch++;
-    stopTimers();
-    voice?.session?.abort();
-    voice = null;
+    closeMicrophone();
     abandon(run);
     raw = {};
+    earlier = { raw: {}, inputs: NONE };
+    started = new Map();
     decisions.clear();
     undoStack = [];
     validation++;
@@ -434,6 +464,13 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     const text = joinAddresses(state.transcript.trim());
     const base = committed();
     return voice && text ? [...base, { id: voice.id, text }] : base;
+  };
+
+  const closeMicrophone = (): void => {
+    epoch++;
+    stopTimers();
+    voice?.session?.abort();
+    voice = null;
   };
 
   /** Settle into whichever resting state matches what we have. */
@@ -470,6 +507,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       if (voice) return;
       beginRound();
       abandon(run);
+      earlier = { raw, inputs: state.inputs };
       const ticket = ++epoch;
       const mine = {
         session: null as VoiceSession | null,
@@ -488,7 +526,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
           .catch(() => {});
 
       try {
-        loadFields();
+        started = readForm();
         need('engine');
         const session = await need('voice').start(
           {
@@ -511,6 +549,9 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
             },
             onError(error) {
               if (!live()) return;
+              const denied = error instanceof SkiptypeError && error.code === 'permission-denied';
+              // A call or a lost connection shouldn't cost people what they already said.
+              if (state.transcript.trim() && !denied) return finishListening();
               stopTimers();
               voice = null;
               abandon(run);
@@ -542,6 +583,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     },
 
     async retry() {
+      if (state.error && MICROPHONE.has(state.error.code)) return controller.listen();
       if (state.inputs.length === 0) return rest();
       abandon(run);
       await extract(state.inputs, true);
@@ -575,6 +617,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         .filter((suggestion) => suggestion.included);
       if (included.length === 0) return applied;
 
+      if (voice) closeMicrophone();
       abandon(run);
       const before = options.form.getValues();
       const writeOptions = options.setValueOptions ?? defaultSetValueOptions;
@@ -611,12 +654,13 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       if (!voice && !run && state.status !== 'error') return;
       if (!options.review && state.status !== 'applied') return controller.reset();
       const busy = state.status !== 'review' && state.status !== 'applied';
-      epoch++;
-      stopTimers();
-      voice?.session?.abort();
-      voice = null;
+      if (busy && earlier.inputs.length === 0) return controller.reset();
+      closeMicrophone();
       abandon(run);
-      if (busy) rest();
+      if (!busy) return;
+      raw = earlier.raw;
+      refresh({ inputs: earlier.inputs });
+      rest();
     },
 
     reset() {

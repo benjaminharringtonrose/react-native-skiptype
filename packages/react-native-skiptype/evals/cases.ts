@@ -104,6 +104,10 @@ export const cases: readonly Case[] = [
     expected: { customer: 'Ann Leigh' },
   },
   { said: 'Pressure was between 1 and 1.5, hours were two.', expected: { hours: 2 } },
+  {
+    said: 'hours was not 3 it was 4 and the pressure is 1.5',
+    expected: { hours: 4, pressure: 1.5 },
+  },
   // The right answer to these is an empty form.
   { said: 'Hang on, the dog has got out, give me a minute.', expected: {} },
   { said: 'Testing, testing, can you hear me?', expected: {} },

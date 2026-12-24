@@ -27,7 +27,9 @@ export function useSkiptype(options: SkiptypeOptions): SkiptypeController {
   useEffect(() => {
     // The system cuts off the microphone in the background. Use what was heard.
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'background') controller.stopListening();
+      // Android also says this while it asks for permission, before the microphone opens.
+      const starting = controller.getState().status === 'starting';
+      if (next === 'background' && !starting) controller.stopListening();
     });
     return () => {
       subscription.remove();

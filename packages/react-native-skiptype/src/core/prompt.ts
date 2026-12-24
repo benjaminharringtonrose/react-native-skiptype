@@ -23,6 +23,7 @@ Rules:
 - An email address answers only a field that asks for one. Never take a name or anything else from inside it. Write a spoken one as an address: "sam at example dot com" is sam@example.com.
 - Leave out a field the person says they don't know or won't answer.
 - An option or item they say no to is not chosen. For a true or false field, saying no to it is false.
+- A list replaces its current value. When the person only adds or removes something, give every item the list should end up with, and quote the words that asked for the change.
 - If a later input corrects an earlier one, use the correction. The same goes for "no, sorry" and "I mean" within one input.
 - If they spell a word out, use that spelling. Write phone numbers and codes said digit by digit as digits.
 - For a field with options, use one of its options exactly as written.

@@ -82,7 +82,7 @@ export function SkiptypeBar({
       ) : status === 'error' ? (
         <TextButton label={strings.retry} onPress={controller.retry} theme={theme} />
       ) : open || busy ? (
-        <TextButton label={strings.cancel} onPress={controller.reset} theme={theme} />
+        <TextButton label={strings.cancel} onPress={controller.cancel} theme={theme} />
       ) : null}
     </View>
   );

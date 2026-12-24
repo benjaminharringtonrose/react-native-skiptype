@@ -24,6 +24,8 @@ const NO = /^(?:no|nope|not|never|off|false|isn't)$/;
 /** After "is", these say nothing about yes or no: "the newsletter is what I want". */
 const PLAIN = /^(?:what|something|the|a|an|for|to|in|at|and|all)$/;
 
+const FULL_NAME = /(?:^|\b(?:my|the|full)\s|[.,;!?]\s)name(?:['’]s|\s(?:is|was))\s+/i;
+
 interface Hit extends Span {
   readonly option: string;
 }
@@ -40,12 +42,19 @@ function findOptions(speech: Speech, field: Field): Hit[] {
       stems.forEach((_, from) => {
         const to = from + wanted.length - 1;
         if (!wanted.every((word, n) => stems[from + n] === word)) return;
-        if (!hits.some((hit) => hit.from <= to && hit.to >= from)) hits.push({ option, from, to });
+        hits.push({ option, from, to });
       });
     }
   }
-  hits.sort((a, b) => a.from - b.from);
-  return hits.filter((hit) => {
+  // "Extra large" isn't also "large".
+  const covered = (hit: Hit, index: number) =>
+    hits.some((other, n) => {
+      const longer = other.to - other.from - (hit.to - hit.from);
+      const over = other.from <= hit.to && other.to >= hit.from;
+      return over && (longer > 0 || (longer === 0 && n < index));
+    });
+  const whole = hits.filter((hit, index) => !covered(hit, index)).sort((a, b) => a.from - b.from);
+  return whole.filter((hit) => {
     const no = negation(speech, hit);
     if (no === undefined) return true;
     // "Black no white" corrects itself.
@@ -53,9 +62,40 @@ function findOptions(speech: Speech, field: Field): Hit[] {
       field.type === 'enum' &&
       tokens[no]?.text === 'no' &&
       !between(speech, no - 1, no).includes(',') &&
-      hits.some((other) => other.to === no - 1)
+      whole.some((other) => other.to === no - 1)
     );
   });
+}
+
+/** "My name is Ann Lee", for a form that asks for the first and last name separately. */
+function findFullName(
+  { text, tokens }: Speech,
+  fields: readonly Field[],
+  mentions: readonly Mention[],
+): Array<readonly [Field, string | undefined]> {
+  const labelled = (label: RegExp) =>
+    fields.find((field) => field.type === 'string' && label.test(field.label));
+  const first = labelled(/^(?:first|given) name$/i);
+  const last = labelled(/^(?:last|family) name$|^surname$/i);
+  const said = FULL_NAME.exec(text);
+  if (!first || !last || !said) return [];
+  // The name ends where the sentence does, or the next field begins.
+  const start = said.index + said[0].length;
+  const starts = mentions.map(({ from }) => tokens[from]?.start ?? 0);
+  const until = starts.find((at) => at > start) ?? text.length;
+  const rest = text.slice(start, until).split(/[.,;!?]|\b(?:and|my|i|i['’]m|the)\b/i)[0] ?? '';
+  const parts = rest.trim().split(/\s+/);
+  // With three words, nobody can tell where the last name starts.
+  if (
+    parts.length > 2 ||
+    !parts.every((part) => /^(?!not$|a$)\p{L}[\p{L}\p{M}'’-]*$/iu.test(part))
+  ) {
+    return [];
+  }
+  return [
+    [first, parts[0]],
+    [last, parts[1]],
+  ];
 }
 
 /** Yes or no, from the words around a mention of the field. */
@@ -121,7 +161,7 @@ export function createKeywordEngine(): Engine {
     name: 'keyword',
     speculative: true,
 
-    async extract({ fields, inputs, today }) {
+    async extract({ fields, inputs, today, values }) {
       const found: Record<string, RawSuggestion> = {};
       const only = (type: Field['type']) => fields.filter((field) => field.type === type);
       const emails = fields.filter(asksForEmail);
@@ -170,6 +210,11 @@ export function createKeywordEngine(): Engine {
                   .map((item) => item.replace(/^\s*(?:(?:um+|uh+|also)\b[\s,]*)+/i, '').trim())
                   .filter(Boolean);
           add(field, value, answer.quote, answer.sure);
+        }
+
+        const named = findFullName(speech, fields, mentions);
+        for (const [field, part] of named) {
+          if (!found[field.path] && part) add(field, part, part, false);
         }
 
         // An address can only be the answer to the one field that asks for it.
@@ -240,7 +285,15 @@ export function createKeywordEngine(): Engine {
           if (!first || !last) continue;
           if (field.type === 'enum') add(field, last.option, quote(speech, last));
           else {
-            const options = [...new Set(list.map((hit) => hit.option))];
+            // "Add food", "I also like food": keep what's there.
+            const said =
+              text
+                .slice(0, tokens[last.to + 2]?.end)
+                .split(/[.;!?]\s/)
+                .at(-1) ?? '';
+            const more = /\b(?:add|also|too|as well)\b/i.test(said) ? values[field.path] : [];
+            const before = Array.isArray(more) ? more : [];
+            const options = [...new Set([...before, ...list.map((hit) => hit.option)])];
             add(field, options, quote(speech, { from: first.from, to: last.to }));
           }
         }

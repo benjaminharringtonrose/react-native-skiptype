@@ -283,6 +283,56 @@ form(
   ],
 );
 
+form(
+  'without punctuation, as browsers write it',
+  z.object({
+    firstName: text,
+    lastName: text,
+    email: z.email().optional(),
+    phone: text,
+    age: z.int().optional(),
+    size: z.enum(['Small', 'Large', 'Extra large']).optional(),
+    quantity: z.int().optional(),
+    price: number,
+    time: z.iso.time({ precision: -1 }).optional(),
+    couponCode: text,
+    billingAddress: text,
+  }),
+  [
+    ['my name is ann lee', { firstName: 'ann', lastName: 'lee' }],
+    ['My name’s Ann Lee, and my age is 34', { firstName: 'Ann', lastName: 'Lee', age: 34 }],
+    ['my name is ann and my age is 34', { firstName: 'ann', age: 34 }],
+    ['my name is ann lee my age is 34', { firstName: 'ann', lastName: 'lee', age: 34 }],
+    // Where does the last name start?
+    ['my name is mary ann lee', {}],
+    ['my name is not ann', {}],
+    ['My name is hard to spell', {}],
+    ['i was born in 1990 age is 34', { age: 34 }],
+    ['age is 18 or older', {}],
+    ['age is forty something', {}],
+    ['size extra large', { size: 'Extra large' }],
+    ['extra large, no, small', { size: 'Small' }],
+    ['quantity is not 3 it is 4', { quantity: 4 }],
+    ['quantity is 3 not 4', { quantity: 3 }],
+    ['quantity is not 3', {}],
+    ['price is 20 cents', {}],
+    ['time is quarter past 5 pm', { time: '17:15' }],
+    ['time is half past nine am', { time: '09:30' }],
+    ['time is quarter to 12 pm', { time: '11:45' }],
+    ['time is ten to 5 pm', {}],
+    ['time is 5 30 pm', { time: '17:30' }],
+    ['time is nine fifteen am', { time: '09:15' }],
+    ['time is after 5 pm', {}],
+    [
+      'my email is not ann at example dot com it is lee at example dot com',
+      { email: 'lee@example.com' },
+    ],
+    ['phone number is area code 555 010 0199', { phone: '555 010 0199' }],
+    ['coupon code is S A V E 2 0', { couponCode: 'SAVE20' }],
+    ['billing address is the same as shipping', {}],
+  ],
+);
+
 describe('what a model sends back', () => {
   const schema = z.object({
     name: text,
@@ -351,6 +401,23 @@ describe('what a model sends back', () => {
     expect(await fill(schema, 'It’s 1,250', amount)).toEqual({ amount: 1250 });
   });
 });
+
+form(
+  'labels that look like everyday words',
+  z.object({
+    age: z.int().optional(),
+    notes: text,
+    hobbies: text,
+    services: z.array(z.enum(['cleaning', 'repairs'])).optional(),
+  }),
+  [
+    ['age is not 3 it is 4', { age: 4 }],
+    ['I am not sure about that', {}],
+    ['note: ring the bell', { notes: 'ring the bell' }],
+    ['my hobby is chess', { hobbies: 'chess' }],
+    ['I need a repair', { services: ['repairs'] }],
+  ],
+);
 
 it('stays fast on long and repetitive speech', async () => {
   const schema = z.object({

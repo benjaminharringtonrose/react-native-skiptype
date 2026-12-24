@@ -60,7 +60,8 @@ function resolve(node: JsonSchema, root: JsonSchema, depth = 0): Resolved | null
   }
   const union = node.anyOf ?? node.oneOf;
   if (union) {
-    const branches = union.filter((branch) => branch.type !== 'null');
+    // `z.email().or(z.literal(''))` is how people make an email optional.
+    const branches = union.filter((b) => b.type !== 'null' && b.const !== '');
     if (branches.length === 1) return into(branches[0] as JsonSchema);
     // A union of literals is an enum in disguise.
     const values = branches.flatMap((b) => b.enum ?? (b.const === undefined ? [] : [b.const]));
@@ -74,18 +75,29 @@ function resolve(node: JsonSchema, root: JsonSchema, depth = 0): Resolved | null
 function stringOptions(schema: JsonSchema): string[] | null {
   const values = schema.enum ?? (schema.const === undefined ? null : [schema.const]);
   if (!values) return null;
-  const strings = values.filter((value) => value !== null);
+  const strings = values.filter((value) => value !== null && value !== '');
   return strings.length > 0 && strings.every((v) => typeof v === 'string')
     ? (strings as string[])
     : null;
 }
 
-type Kind = Pick<Field, 'type' | 'options' | 'format' | 'asDate'>;
+type Kind = Pick<Field, 'type' | 'options' | 'format' | 'asDate' | 'minimum' | 'maximum'>;
 
 function typeOf(schema: JsonSchema): Kind | null {
   const options = stringOptions(schema);
   if (options) return { type: 'enum', options };
-  if (schema.enum || schema.const !== undefined) return null;
+  const literals = schema.enum ?? (schema.const === undefined ? [] : [schema.const]);
+  if (literals.length > 0) {
+    // The schema still refuses the values it doesn't list, such as `false` for `z.literal(true)`.
+    if (literals.every((value) => typeof value === 'boolean')) return { type: 'boolean' };
+    const numbers = literals.filter((value) => typeof value === 'number');
+    if (numbers.length < literals.length) return null;
+    return {
+      type: numbers.every(Number.isInteger) ? 'integer' : 'number',
+      minimum: Math.min(...numbers),
+      maximum: Math.max(...numbers),
+    };
+  }
 
   const types = ([] as string[]).concat(schema.type ?? []).filter((type) => type !== 'null');
   if (types.length !== 1) return null;

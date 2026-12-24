@@ -26,12 +26,17 @@ export function setPath<T>(source: T, path: string, value: unknown): T {
   return write(source, 0) as T;
 }
 
-/** Empty means a person would see a blank input. `false` and `0` are answers. */
+/**
+ * Empty means a person would see a blank input. `false` and `0` are answers. `NaN` isn't:
+ * React Hook Form uses it for an empty number input.
+ */
 export function isEmpty(value: unknown): boolean {
   return (
     value === undefined ||
     value === null ||
-    value === '' ||
+    Number.isNaN(value) ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (value instanceof Date && Number.isNaN(value.getTime())) ||
     (Array.isArray(value) && value.length === 0)
   );
 }

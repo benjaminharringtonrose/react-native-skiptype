@@ -57,6 +57,14 @@ describe('expoVoice', () => {
     session: await expoVoice(options).start(on, { vocabulary: ['Make'], locale: 'en-GB' }),
   });
 
+  // Each test gets a phone that has nothing left to report.
+  beforeEach(async () => {
+    await start();
+    emit('start');
+    emit('end');
+    jest.clearAllMocks();
+  });
+
   it('passes the vocabulary and options to the recognizer', async () => {
     await start(handlers(), { onDevice: true, recognizer: { iosTaskHint: 'dictation' } });
     expect(mockSpeech.start).toHaveBeenCalledWith(
@@ -117,6 +125,44 @@ describe('expoVoice', () => {
     expect(mockSpeech.abort).toHaveBeenCalled();
     emit('end');
     expect(on.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('is not disturbed by the end of a recording that was cancelled', async () => {
+    const { session } = await start();
+    emit('start');
+    session.abort();
+    const { on } = await start();
+    // iOS reports these late, when the next recording has its listeners already.
+    emit('error', { error: 'aborted', message: '' });
+    emit('end');
+    expect(on.onError).not.toHaveBeenCalled();
+    expect(on.onEnd).not.toHaveBeenCalled();
+    emit('start');
+    emit('result', result('hello'));
+    expect(on.onTranscript).toHaveBeenCalledWith('hello');
+    emit('end');
+    expect(on.onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the microphone to one form at a time', async () => {
+    const { on: first } = await start();
+    emit('start');
+    emit('result', result('for the first form'));
+    const { on: second } = await start();
+    expect(first.onEnd).toHaveBeenCalledTimes(1);
+    emit('end');
+    emit('start');
+    emit('result', result('for the second'));
+    expect(first.onTranscript).toHaveBeenCalledTimes(1);
+    expect(second.onTranscript).toHaveBeenCalledWith('for the second');
+    expect(second.onEnd).not.toHaveBeenCalled();
+  });
+
+  it('does not repeat a phrase whose punctuation changed', async () => {
+    const { on } = await start();
+    emit('result', result('My name is Ann.', true));
+    emit('result', result('My name is Ann, and I live in Austin'));
+    expect(on.onTranscript).toHaveBeenLastCalledWith('My name is Ann, and I live in Austin');
   });
 
   it('reports errors with a code', async () => {

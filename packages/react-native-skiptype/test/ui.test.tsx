@@ -147,7 +147,7 @@ describe('<Skiptype>', () => {
     await act(async () => voice.fail(new Error('x')));
     expect(screen.getByText('Couldn’t hear you. Try again.')).toBeOnTheScreen();
     await press('Try again');
-    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+    expect(screen.getByText('Listening…')).toBeOnTheScreen();
   });
 });
 

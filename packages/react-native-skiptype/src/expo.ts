@@ -15,6 +15,19 @@ export interface ExpoVoiceOptions {
   recognizer?: Partial<ExpoSpeechRecognitionOptions>;
 }
 
+/** Ends the recording that has the microphone. The phone has only one, and everyone hears it. */
+let active: (() => void) | null = null;
+/** A cancelled recording still has to report its end, which may take until the next has begun. */
+let ending = false;
+
+/** For comparing what was said, whatever the recognizer makes of its punctuation. */
+const plain = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[.,!?;:]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /** Speech recognition through `expo-speech-recognition`, including browsers that have it. */
 export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
   const web = Platform.OS === 'web';
@@ -38,22 +51,39 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
 
       // Android may deliver each phrase as its own final result, while iOS keeps
       // revising one growing transcript. Handle both.
+      active?.();
+
       let settled = '';
       let ended = false;
       const subscriptions: Array<{ remove(): void }> = [];
       const close = () => {
         ended = true;
+        if (active === replace) active = null;
         for (const subscription of subscriptions.splice(0)) subscription.remove();
       };
 
+      const abort = () => {
+        if (ended) return;
+        close();
+        ending = true;
+        Speech.abort();
+      };
+      const replace = () => {
+        abort();
+        handlers.onEnd();
+      };
+      active = replace;
+
       subscriptions.push(
+        Speech.addListener('start', () => {
+          ending = false;
+        }),
         Speech.addListener('result', (event) => {
           const text = event.results[0]?.transcript.trim() ?? '';
           if (!text) return;
+          ending = false;
           const whole =
-            settled && !text.toLowerCase().startsWith(settled.toLowerCase())
-              ? `${settled} ${text}`
-              : text;
+            settled && !plain(text).startsWith(plain(settled)) ? `${settled} ${text}` : text;
           if (event.isFinal) settled = whole;
           handlers.onTranscript(whole);
         }),
@@ -61,6 +91,7 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
         Speech.addListener('volumechange', (event) => handlers.onLevel?.((event.value + 2) / 12)),
         Speech.addListener('error', (event) => {
           // Silence is not a failure. `end` follows and closes the session normally.
+          if (ending && event.error === 'aborted') return;
           if (event.error === 'no-speech' || event.error === 'speech-timeout') return;
           close();
           const denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
@@ -69,6 +100,10 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
           );
         }),
         Speech.addListener('end', () => {
+          if (ending) {
+            ending = false;
+            return;
+          }
           close();
           handlers.onEnd();
         }),
@@ -96,11 +131,7 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
         stop: () => {
           if (!ended) Speech.stop();
         },
-        abort: () => {
-          if (ended) return;
-          close();
-          Speech.abort();
-        },
+        abort,
       };
     },
   };

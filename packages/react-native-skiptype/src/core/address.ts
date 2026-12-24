@@ -7,7 +7,7 @@ const DOMAIN = new RegExp(
 );
 /** What comes right before an address: "my email is", or a correction such as "sorry, it's". */
 const LEAD =
-  /(?:\be-?mail(?: address)?(?:['’]s|:|[,:-]?\s+(?:is|was|it['’]?s|me|at|to|um|uh|should be)\b)+|\b(?:sorry|no|actually|wait|i mean|it['’]s)\b)[,:]?\s+/giu;
+  /(?:\be-?mail(?: address)?(?:['’]s|:|[,:-]?\s+(?:is|was|it['’]?s|me|at|to|um|uh|should be)\b)+|\b(?:sorry|no|actually|wait|i mean|it['’]s|it (?:is|was))\b)[,:]?\s+/giu;
 const SYMBOLS: Record<string, string> = {
   dot: '.',
   point: '.',
@@ -18,7 +18,7 @@ const SYMBOLS: Record<string, string> = {
 };
 /** Signs that the words aren't one address, or can't be written as one for certain. */
 const OTHER =
-  /^(?:and|my|name|am|is|at|the|i|two|three|four|five|six|seven|eight|nine|ten|\p{L}+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)$/iu;
+  /^(?:and|not|my|name|am|is|at|the|i|two|three|four|five|six|seven|eight|nine|ten|\p{L}+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty)$/iu;
 
 /** "example dot com" anywhere. Only with a common ending, because "dot" is also a word. */
 const SITE =

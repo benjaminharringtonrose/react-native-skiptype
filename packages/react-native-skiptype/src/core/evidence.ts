@@ -14,11 +14,24 @@ const WORD = /[\p{L}\p{M}\p{N}]/u;
 const UNSPACED =
   /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\u{20000}-\u{3ffff}]/u;
 
-/**
- * "don't" and "dont" should match, so apostrophes vanish. But "Ann" should also be found in
- * "Ann's", so with `split` they separate words instead.
- */
-function normalize(source: string, split = false): Normalized {
+interface Leniency {
+  /** Recognizers drop accents, so "Jose" may be "José". */
+  readonly accents: boolean;
+  /**
+   * "don't" and "dont" should match, so apostrophes vanish. But "Ann" should also be found
+   * in "Ann's", so here they separate words instead.
+   */
+  readonly split: boolean;
+}
+
+/** From strict to lenient. The first that finds the words decides. */
+const PASSES: readonly Leniency[] = [
+  { accents: false, split: false },
+  { accents: true, split: false },
+  { accents: true, split: true },
+];
+
+function normalize(source: string, { accents, split }: Leniency): Normalized {
   let text = ' ';
   const map = [0];
   let index = 0;
@@ -27,15 +40,15 @@ function normalize(source: string, split = false): Normalized {
     for (let n = 0; n < part.length; n++) map.push(index);
   };
   for (const char of source) {
-    // The same letter can be one character, or a letter and an accent. Recognizers also
-    // drop accents, so compare without them.
-    const bare = char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // The same letter can be one character, or a letter and an accent.
+    const bare = accents ? char.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : char;
     const apostrophe = !split && (char === "'" || char === '’');
     // In "1,250" the comma isn't the end of a word.
     const grouping = char === ',' && /^\d,\d{3}(?!\d)/.test(source.slice(index - 1, index + 5));
     if (bare && !apostrophe && !grouping) {
       if (UNSPACED.test(char)) add(text.endsWith(' ') ? `${char} ` : ` ${char} `);
-      else if (WORD.test(char)) add(bare.toLowerCase().replace('ß', 'ss'));
+      else if (WORD.test(char))
+        add(accents ? bare.toLowerCase().replace('ß', 'ss') : bare.toLowerCase());
       else if (!text.endsWith(' ')) add(' ');
     }
     index += char.length;
@@ -44,14 +57,14 @@ function normalize(source: string, split = false): Normalized {
   return { text, map };
 }
 
-const caches = [new WeakMap<Input, Normalized>(), new WeakMap<Input, Normalized>()] as const;
+const caches = new Map(PASSES.map((pass) => [pass, new WeakMap<Input, Normalized>()] as const));
 
-function normalizeInput(input: Input, split: boolean): Normalized {
-  const cache = caches[split ? 1 : 0];
-  let normalized = cache.get(input);
+function normalizeInput(input: Input, pass: Leniency): Normalized {
+  const cache = caches.get(pass);
+  let normalized = cache?.get(input);
   if (!normalized) {
-    normalized = normalize(input.text, split);
-    cache.set(input, normalized);
+    normalized = normalize(input.text, pass);
+    cache?.set(input, normalized);
   }
   return normalized;
 }
@@ -69,11 +82,12 @@ function inAddress(text: string, [start, end]: readonly [number, number]): boole
  */
 function findRange(
   input: Input,
-  needle: string,
+  quote: string,
   address: boolean,
-  split = false,
+  pass: Leniency,
 ): [number, number] | null {
-  const { text, map } = normalizeInput(input, split);
+  const { text, map } = normalizeInput(input, pass);
+  const needle = normalize(quote, { ...pass, split: false }).text;
   for (let at = text.lastIndexOf(needle); at >= 0; at = text.lastIndexOf(needle, at - 1)) {
     const last = map[at + needle.length - 2] as number;
     const lastChar = String.fromCodePoint(input.text.codePointAt(last) as number);
@@ -81,13 +95,12 @@ function findRange(
     if (address || !inAddress(input.text, range)) return range;
     if (at === 0) break;
   }
-  if (!split) return /['’]/.test(input.text) ? findRange(input, needle, address, true) : null;
   return null;
 }
 
 /** A long number, however its digits are grouped: "555-010-0199" for "5550100199". */
-function findDigits(input: Input, needle: string): [number, number] | null {
-  const digits = needle.replace(/ /g, '');
+function findDigits(input: Input, quote: string): [number, number] | null {
+  const digits = quote.replace(/[\s().-]/g, '');
   if (!/^\d{7,20}$/.test(digits)) return null;
   const match = new RegExp(`(?<!\\d)${[...digits].join('[\\s().-]{0,3}')}(?!\\d)`).exec(input.text);
   return match && [match.index, match.index + match[0].length];
@@ -113,16 +126,17 @@ export function findEvidence(
     return { evidence: { ...first, quote: [...new Set(quotes)].join(' … ') }, grounded };
   }
   const quote = typeof raw.quote === 'string' ? raw.quote.trim() : '';
-  const needle = normalize(quote).text;
-  if (needle.length < 2) return { grounded: false };
+  if (!WORD.test(quote)) return { grounded: false };
 
   const claimed = inputs.find((input) => input.id === raw.from);
   // Later inputs win, because people correct themselves.
   const reversed = [...inputs].reverse();
   const candidates = claimed ? [claimed, ...reversed] : reversed;
   for (const input of candidates) {
-    const range =
-      findRange(input, needle, String(raw.value).includes('@')) ?? findDigits(input, needle);
+    const address = String(raw.value).includes('@');
+    let range: [number, number] | null = null;
+    for (const pass of PASSES) range ??= findRange(input, quote, address, pass);
+    range ??= findDigits(input, quote);
     if (range) {
       return { evidence: { quote, inputId: input.id, range }, grounded: true };
     }

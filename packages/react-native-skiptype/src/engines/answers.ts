@@ -30,7 +30,8 @@ const LONG =
   /\b(?:address|street|notes?|details?|description|comments?|message|about|bio|reason|summary|feedback|instructions?)\b/i;
 const ADDRESS = /\b(?:address|street)\b/i;
 const PHONE = /\b(?:phone|mobile|cell|telephone|fax)\b/i;
-const CODE = /\b(?:zip|postal|post ?code|postcode|pin|code|number)\b/i;
+const CODE =
+  /\b(?:zip|postal|post ?code|postcode|pin|code|number|coupon|plate|passport|serial|reference)\b/i;
 
 const names = (field: Field): string => `${field.label} ${field.path.replace(/([A-Z])/g, ' $1')}`;
 const matches = (field: Field, kind: RegExp): boolean => kind.test(names(field));
@@ -212,6 +213,7 @@ export function readAnswer(
     value ? { value, quote: tail.slice(0, length), end: start + length, sure } : undefined;
 
   const long = matches(field, LONG);
+  if (matches(field, PHONE)) skip(/^(?:the )?area code\s+/i.exec(tail)?.[0].length ?? 0);
   if (!long && (matches(field, PHONE) || matches(field, CODE))) {
     const digits = spokenDigits(tail.slice(0, 120));
     if (digits?.words) return answer(digits.value, digits.end);
@@ -252,5 +254,10 @@ export function readAnswer(
   let said = value;
   while (TRAILING.test(said)) said = said.replace(TRAILING, '');
   said = said.replace(/[\s,]{1,8}$/, '');
-  return declines(said) ? undefined : answer(said, said.length, sure);
+  // "The same as billing" isn't an address.
+  if (declines(said) || (!isProse(field) && /^(?:the )?same as\b/i.test(said))) return undefined;
+  // "S A V E 2 0"
+  const letters = /^(?:(?:\p{L}|\d+)[ -]){2,40}(?:\p{L}|\d+)$/u.test(said) && /\p{L}/u.test(said);
+  const code = letters && matches(field, CODE) ? said.replace(/ /g, '') : said;
+  return answer(code, said.length, sure);
 }
