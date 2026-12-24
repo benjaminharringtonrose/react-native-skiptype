@@ -1,6 +1,6 @@
 # Your server
 
-A model's API key must never be part of an app, because anyone can read it out of the download. Skiptype gives you a handler that runs on your server and holds the key.
+A model's API key must never be part of an app, because anyone can read it out of the download. Skiptype gives you a handler that runs on your server and holds the key. [The server example](/examples/server) adds sign-in and limits.
 
 ::: code-group
 

@@ -17,5 +17,7 @@
     "skipLibCheck": true,
     "types": ["node", "jest"]
   },
-  "include": ["src", "test", "bench", "evals", "*.config.ts"]
+  "include": ["src", "test", "bench", "evals", "*.config.ts"],
+  // Checked with the documentation, whose examples follow an app's rules and not the library's.
+  "exclude": ["test/examples.test.tsx"]
 }

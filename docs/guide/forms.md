@@ -34,7 +34,7 @@ const skiptype = useSkiptype({ schema, form: fromState(values, setValues) });
 
 :::
 
-Creating the adapter on every render is fine.
+Creating the adapter on every render is fine. [Form libraries](/examples/form-libraries) has a complete screen for each.
 
 ## Your schema
 
@@ -61,6 +61,10 @@ const schema = [
 | `z.iso.datetime()`                   | `datetime`          | ISO text                   |
 | `z.array(z.string())`                | `string[]`          | `string[]`                 |
 | `z.array(z.enum([...]))`             | `enum[]`            | `string[]`                 |
+
+::: tip Leave unanswered fields out
+`false` and `0` count as answers, so a new value would be flagged as **Replaces your answer**. Start with `undefined` or `null`. Empty text and empty lists are fine.
+:::
 
 Nested objects work, and get paths such as `customer.name`. `optional`, `nullable` and `default` are fine.
 

@@ -1,6 +1,6 @@
 # Testing
 
-`react-native-skiptype/testing` has stand-ins for everything that needs a phone or a model.
+`react-native-skiptype/testing` has stand-ins for everything that needs a phone or a model. [Testing a screen](/examples/testing) has a complete test file.
 
 ```tsx
 import { act, render, screen, userEvent } from '@testing-library/react-native';

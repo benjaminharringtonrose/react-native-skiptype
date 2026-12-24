@@ -1,6 +1,6 @@
 # Build your own UI
 
-The components are thin. Everything they do is on the controller, so you can replace any part.
+The components are thin. Everything they do is on the controller, so you can replace any part. For whole files to copy, see [Custom interfaces](/examples/custom-ui).
 
 ```tsx
 import { Pressable, Text } from 'react-native';

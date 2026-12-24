@@ -97,6 +97,11 @@ interface FieldProps {
   theme: typeof lightTheme;
 }
 
+const toNumber = (text: string) => {
+  const number = Number(text.replace(',', '.'));
+  return text.trim() === '' || Number.isNaN(number) ? undefined : number;
+};
+
 function Field({
   control,
   theme,
@@ -108,6 +113,8 @@ function Field({
   label: string;
   numeric?: boolean;
 }): JSX.Element {
+  // Keeps "1." while someone types 1.5. A value from elsewhere, such as speech, replaces it.
+  const [draft, setDraft] = useState('');
   return (
     <Controller
       control={control}
@@ -119,11 +126,12 @@ function Field({
             accessibilityLabel={label}
             keyboardType={numeric ? 'decimal-pad' : 'default'}
             onBlur={field.onBlur}
-            onChangeText={(text) =>
-              field.onChange(numeric ? (text ? Number(text) : undefined) : text)
-            }
+            onChangeText={(text) => {
+              setDraft(text);
+              field.onChange(numeric ? toNumber(text) : text);
+            }}
             style={[styles.input, { color: theme.text }]}
-            value={String(field.value ?? '')}
+            value={numeric && toNumber(draft) === field.value ? draft : String(field.value ?? '')}
           />
         </View>
       )}

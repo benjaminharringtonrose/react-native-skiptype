@@ -17,6 +17,10 @@ checks them, a person reviews, then they are written. TypeScript only, no native
 | `example/`                                 | Expo app. Demo mode is scripted and runs in Expo Go; Live needs a development build                                                                                                                                                                                    |
 | `docs/`                                    | VitePress site. `Demo.vue` runs the real core in the browser                                                                                                                                                                                                           |
 
+Whole-file examples in the docs live in `docs/snippets/`. Pages include them, `npm run typecheck`
+checks them, and `test/examples.test.tsx` runs them. Edit the file, not the page, and update the
+highlighted line numbers where it is included.
+
 ## Commands
 
 ```sh

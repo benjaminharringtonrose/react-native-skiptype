@@ -27,6 +27,7 @@ export default defineConfig({
     siteTitle: 'skiptype',
     nav: [
       { text: 'Guide', link: '/guide/introduction', activeMatch: '/guide/' },
+      { text: 'Examples', link: '/examples/', activeMatch: '/examples/' },
       { text: 'API', link: '/api/hook', activeMatch: '/api/' },
       { text: 'Try it', link: '/try' },
     ],
@@ -39,6 +40,18 @@ export default defineConfig({
           { text: 'Installation', link: '/guide/installation' },
           { text: 'How it works', link: '/guide/how-it-works' },
           { text: 'Try it', link: '/try' },
+        ],
+      },
+      {
+        text: 'Examples',
+        items: [
+          { text: 'All examples', link: '/examples/' },
+          { text: 'A complete app', link: '/examples/complete-app' },
+          { text: 'Form libraries', link: '/examples/form-libraries' },
+          { text: 'Custom interfaces', link: '/examples/custom-ui' },
+          { text: 'Recipes', link: '/examples/recipes' },
+          { text: 'Server', link: '/examples/server' },
+          { text: 'Testing a screen', link: '/examples/testing' },
         ],
       },
       {
