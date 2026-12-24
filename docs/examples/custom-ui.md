@@ -4,7 +4,7 @@ Each of these replaces part of what `<Skiptype>` draws. Mix them as you like.
 
 ## Review inside the form
 
-Shows each answer under its own field, with no sheet. It uses `<SkiptypeBar>` alone, and `useSuggestion` for each field.
+Shows each answer under its own field, with no sheet. It needs `review: true`, and uses `<SkiptypeBar>` alone, and `useSuggestion` for each field.
 
 <<< ../snippets/inline-review.tsx
 
@@ -12,7 +12,7 @@ Shows each answer under its own field, with no sheet. It uses `<SkiptypeBar>` al
 
 ## Hold to talk
 
-A button to hold while speaking, in place of the bar. The review sheet still opens afterwards.
+A button to hold while speaking, in place of the bar.
 
 <<< ../snippets/hold-to-talk.tsx
 
@@ -24,11 +24,13 @@ Holding a button is hard for some people. Offer the normal bar as well, or in a 
 
 ## Your own rows
 
-Keeps the bar and the sheet, but draws each answer your way.
+Keeps the bar and the [review sheet](/examples/review), but draws each answer your way.
 
 <<< ../snippets/custom-row.tsx
 
 ```tsx
+const skiptype = useSkiptype({ schema, form, review: true });
+
 <Skiptype controller={skiptype} renderSuggestion={renderRow} />
 ```
 
@@ -36,7 +38,7 @@ Show the quote and the flags in some form. They are how people notice a wrong an
 
 ## Say what's missing
 
-Lists required fields that are still empty, anywhere on your screen. The sheet already shows this at the end of its list.
+Lists required fields that are still empty, anywhere on your screen. The review sheet already shows this at the end of its list.
 
 <<< ../snippets/still-needed.tsx
 

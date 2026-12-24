@@ -1,7 +1,7 @@
 # react-native-skiptype
 
 Fills an app's existing form from speech, and only speech. An engine proposes values, Skiptype
-checks them, a person reviews, then they are written. TypeScript only, no native code.
+checks them, then they are written. With `review` on, a person checks them first. TypeScript only, no native code.
 
 ## Layout
 
@@ -36,8 +36,10 @@ The example, docs and size check read `dist/`, so run `npm run build` after chan
 
 ## Rules that are easy to break
 
-- **Nothing reaches the form without review.** `review: 'flagged'` is the only exception, and only
-  when no suggestion has a flag. Anything unverified gets a flag and starts unticked.
+- **Review is optional and off by default.** Examples show the default first, then the version with
+  `review: true`. Never open the sheet when it's off.
+- **Values nobody said, or that the schema refuses, are never written without a person agreeing.**
+  With no review they are left out and the bar names them. Asynchronous schemas must finish first.
 - **Drop, don't guess.** `coerce` returns `undefined` for a value that doesn't fit. It never
   rounds, clamps or picks the nearest option.
 - **Never show half a value.** `parsePartialJson` only returns finished ones. A property test cuts

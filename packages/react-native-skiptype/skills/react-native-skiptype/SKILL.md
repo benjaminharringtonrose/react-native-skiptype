@@ -32,6 +32,9 @@ const skiptype = useSkiptype({ schema, form, engine, voice });
 `form` is React Hook Form's `useForm()` result, or `fromFormik(formik)`, `fromTanStack(form)`,
 `fromState(values, setValues)`. `schema` is Zod 4.2+, ArkType, JSON Schema or a list of fields.
 
+Answers go straight into the form, and Undo puts the old ones back. Add `review: true` if people
+should check them first, such as for medical, safety or payment details.
+
 5. On the server:
 
 ```ts

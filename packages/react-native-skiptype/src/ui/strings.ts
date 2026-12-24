@@ -11,6 +11,7 @@ export interface SkiptypeStrings {
   found: (count: number) => string;
   nothingFound: string;
   applied: (count: number) => string;
+  skipped: (labels: string) => string;
   speak: string;
   stop: string;
   undo: string;
@@ -48,6 +49,7 @@ export const defaultStrings: SkiptypeStrings = {
   found: (count) => `${count} found`,
   nothingFound: 'Nothing matched this form. Try again.',
   applied: (count) => (count === 1 ? 'Filled 1 field' : `Filled ${count} fields`),
+  skipped: (labels) => `Not filled: ${labels}`,
   speak: 'Fill by voice',
   stop: 'Stop listening',
   undo: 'Undo',

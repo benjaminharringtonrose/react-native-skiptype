@@ -21,6 +21,7 @@ defineProps<{ shots: { src: string; alt: string; caption: string }[] }>();
   margin: 28px 0;
 }
 figure {
+  max-width: 300px;
   margin: 0;
 }
 img {

@@ -2,6 +2,7 @@ export { fromFormik, fromState, fromTanStack } from './core/adapters';
 export {
   createSkiptype,
   type ExtractInfo,
+  type ReviewMode,
   type SkiptypeController,
   type SkiptypeOptions,
 } from './core/controller';

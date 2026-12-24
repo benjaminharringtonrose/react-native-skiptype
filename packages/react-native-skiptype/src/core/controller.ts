@@ -27,6 +27,8 @@ export interface ExtractInfo {
   readonly suggestions: number;
 }
 
+export type ReviewMode = boolean | 'flagged';
+
 export interface SkiptypeOptions {
   /** Your form's schema: Zod 4.2+, ArkType, JSON Schema, or a list of fields. */
   schema: SchemaInput;
@@ -50,11 +52,17 @@ export interface SkiptypeOptions {
   /** Give up on an extraction after this many milliseconds. Default 30000. */
   timeout?: number;
   /**
-   * - `always` (default): nothing is written until `apply()`.
-   * - `flagged`: write at once when no suggestion needs attention. `undo()` still works.
+   * Whether someone checks the answers before they are written.
+   * - `false` (default): write them at once. `undo()` still works.
+   * - `true`: nothing is written until `apply()`.
+   * - `flagged`: write at once, unless a suggestion has a flag.
    */
-  review?: 'always' | 'flagged';
-  /** Which suggestions start ticked. By default, those without flags. */
+  review?: ReviewMode;
+  /**
+   * Which suggestions are written, or start ticked in a review. By default, a review
+   * ticks those without flags. Without one, only values that were never said or that
+   * the schema refuses are left out.
+   */
   include?: IncludePolicy;
   /** Options passed to the form's `setValue`. */
   setValueOptions?: unknown;
@@ -71,6 +79,8 @@ export interface SkiptypeController {
   /** Microphone level from 0 to 1. Kept out of state so it never causes a render. */
   onLevel(listener: (level: number) => void): () => void;
   getFields(): readonly Field[];
+  /** The current `review` option. */
+  getReview(): ReviewMode;
 
   /** Open the microphone. Safe to call from a press handler. */
   listen(): Promise<void>;
@@ -87,7 +97,7 @@ export interface SkiptypeController {
   apply(): Readonly<Record<string, FieldValue>>;
   /** Put back the values that `apply()` replaced, except where the user has typed since. */
   undo(): void;
-  /** Stop whatever is running, keeping suggestions that have already arrived. */
+  /** Stop whatever is running. A review keeps the suggestions that have already arrived. */
   cancel(): void;
   /** Forget everything and go back to `idle`. */
   reset(): void;
@@ -121,7 +131,10 @@ const INITIAL: SkiptypeState = {
 /** How long to wait for a final transcript after the microphone closes. */
 const FINAL_TRANSCRIPT_MS = 1500;
 
-const defaultInclude: IncludePolicy = (suggestion) => suggestion.flags.length === 0;
+const unflagged: IncludePolicy = ({ flags }) => flags.length === 0;
+/** With nobody checking, a guess or a correction is still what was said. These two are not. */
+const trustworthy: IncludePolicy = ({ flags }) =>
+  !flags.includes('ungrounded') && !flags.includes('invalid');
 const defaultSetValueOptions = { shouldDirty: true, shouldTouch: true, shouldValidate: true };
 
 /**
@@ -158,6 +171,8 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   let run: Run | null = null;
   let raw: RawExtraction = {};
   let validation = 0;
+  /** Settles when the latest asynchronous validation does. */
+  let checking: Promise<void> | null = null;
   const decisions = new Map<string, Decision>();
   let undoStack: Array<{ field: Field; before: unknown; written: FieldValue }> = [];
 
@@ -213,7 +228,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         values,
         decisions,
         previous: state.suggestions,
-        include: options.include ?? defaultInclude,
+        include: options.include ?? (options.review ? unflagged : trustworthy),
         issues,
       });
       const paths = Object.keys(suggestions);
@@ -237,11 +252,16 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       : undefined;
     if (issues instanceof Promise) {
       set({ ...patch, ...compute() });
-      issues.then(
-        (late) => ticket === validation && set(compute(late)),
-        () => {},
-      );
+      const check = issues.then((late) => {
+        if (ticket !== validation) return;
+        checking = null;
+        set(compute(late));
+      });
+      // `finish` reports a failure if it is waiting for this.
+      check.catch(() => {});
+      checking = check;
     } else {
+      checking = null;
       set({ ...patch, ...compute(issues) });
     }
   };
@@ -256,31 +276,47 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     target?.abort.abort();
   };
 
-  const finish = (done: Run): void => {
+  const finish = async (done: Run): Promise<void> => {
+    // Nothing may be written before the schema has had its say.
+    while (checking && options.review !== true) {
+      try {
+        await checking;
+      } catch (error) {
+        if (run !== done) return;
+        abandon(done);
+        checking = null;
+        return fail(error, 'engine-failed');
+      }
+      if (run !== done) return;
+    }
     options.onExtract?.({
       engine: options.engine?.name ?? 'unknown',
       duration: done.ended - done.started,
       wait: Math.max(0, done.ended - (done.waiting ?? done.ended)),
       suggestions: state.paths.length,
     });
-    set({ status: 'review' });
-    const clean = state.paths.every((path) => state.suggestions[path]?.included);
-    if (options.review === 'flagged' && clean) controller.apply();
+    const ticked = state.paths.filter((path) => state.suggestions[path]?.included).length;
+    const clean = ticked > 0 && ticked === state.paths.length;
+    if (options.review === true || (options.review && !clean)) set({ status: 'review' });
+    else if (ticked > 0) controller.apply();
+    // The round is over, even with nothing to write.
+    else set({ status: 'applied' });
   };
 
   /** Start the engine, or keep the current run if it is already working on this. */
   const extract = (inputs: readonly Input[], waiting: boolean): Promise<void> => {
     const key = keyOf(inputs);
-    if (run?.key === key) {
-      if (waiting && run.waiting === null) {
-        run.waiting = Date.now();
+    const same = run;
+    if (same?.key === key) {
+      if (waiting && same.waiting === null) {
+        same.waiting = Date.now();
         // A speculative run already has the answer, so there is nothing to wait for.
-        if (run.result) {
+        if (same.result) {
           refresh({ inputs });
-          finish(run);
+          void finish(same);
         } else refresh({ inputs, status: 'thinking' });
       }
-      return run.settled;
+      return same.settled;
     }
     abandon(run);
 
@@ -357,7 +393,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
           current.result = result;
           current.ended = Date.now();
           receive(result);
-          if (current.waiting !== null) finish(current);
+          if (current.waiting !== null) return finish(current);
         },
         (error) => {
           if (run !== current) return;
@@ -387,6 +423,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     decisions.clear();
     undoStack = [];
     validation++;
+    checking = null;
     state = INITIAL;
   };
 
@@ -400,7 +437,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
 
   /** Settle into whichever resting state matches what we have. */
   const rest = (): void => {
-    set({ status: state.paths.length > 0 ? 'review' : 'idle', error: null });
+    set({ status: options.review && state.paths.length > 0 ? 'review' : 'idle', error: null });
   };
 
   /** The microphone has closed: use what was heard. */
@@ -426,6 +463,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       return () => void levelListeners.delete(listener);
     },
     getFields: loadFields,
+    getReview: () => options.review ?? false,
 
     async listen() {
       if (voice) return;
@@ -529,6 +567,8 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
 
     apply() {
       const applied: Record<string, FieldValue> = {};
+      // Writing twice would make `undo()` restore what was just written.
+      if (state.status === 'applied') return applied;
       const included = state.paths
         .map((path) => state.suggestions[path] as Suggestion)
         .filter((suggestion) => suggestion.included);
@@ -560,12 +600,15 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         const current = fromFormValue(getPath(now, field.path), field);
         if (sameValue(current, written)) options.form.setValue(field.path, before, writeOptions);
       }
+      // Without a review there is nothing to go back to but the form.
+      if (!options.review) return controller.reset();
       undoStack = [];
       set({ status: 'review' });
     },
 
     cancel() {
       if (!voice && !run && state.status !== 'error') return;
+      if (!options.review && state.status !== 'applied') return controller.reset();
       const busy = state.status !== 'review' && state.status !== 'applied';
       epoch++;
       stopTimers();

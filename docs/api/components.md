@@ -2,7 +2,7 @@
 
 ## Skiptype
 
-The bar and the review sheet together.
+The bar, and the sheet that opens if `review` is on.
 
 | Prop               | Type                                      | Default  |                                                     |
 | ------------------ | ----------------------------------------- | -------- | --------------------------------------------------- |
@@ -19,7 +19,7 @@ Microphone and live status. Takes `controller`, `theme`, `strings` and `style`.
 
 ## SkiptypeSheet
 
-A sheet that opens when there is something to check. Takes everything `Skiptype` does except `style`.
+A sheet that opens when there is something to check. It needs `review`. Takes everything `Skiptype` does except `style`.
 
 ## SkiptypeReview
 

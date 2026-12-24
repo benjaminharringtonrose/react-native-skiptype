@@ -4,6 +4,7 @@ import {
   createSkiptype,
   type FieldValue,
   formatValue,
+  type SkiptypeOptions,
   type SkiptypeState,
   type VoiceSource,
 } from 'react-native-skiptype/core';
@@ -49,7 +50,9 @@ const voice: VoiceSource = {
   },
 };
 
-const skiptype = createSkiptype({
+const review = ref(false);
+const options = (): SkiptypeOptions => ({
+  review: review.value,
   schema,
   voice,
   engine: createKeywordEngine(),
@@ -61,6 +64,7 @@ const skiptype = createSkiptype({
   },
   fields: { work: { label: 'Work done' } },
 });
+const skiptype = createSkiptype(options());
 const fields = skiptype.getFields();
 const state = shallowRef<SkiptypeState>(skiptype.getState());
 const stop = skiptype.subscribe(() => {
@@ -84,6 +88,17 @@ function show(value: unknown, index: number): string {
   return value === undefined || !field ? '' : formatValue(value as FieldValue, field).replace('_', ' ');
 }
 
+function setReview(on: boolean) {
+  clear();
+  review.value = on;
+  skiptype.configure(options());
+}
+
+function clear() {
+  skiptype.reset();
+  for (const path of Object.keys(values)) delete values[path];
+}
+
 function play(index: number) {
   line = LINES[index] as string;
   skiptype.reset();
@@ -101,6 +116,12 @@ function submit() {
 <template>
   <div class="demo">
     <div class="say">
+      <div class="modes" role="radiogroup" aria-label="What happens after speaking">
+        <label v-for="on in [false, true]" :key="String(on)" :class="{ on: review === on }">
+          <input type="radio" name="review" :checked="review === on" @change="setReview(on)" />
+          {{ on ? 'Check first' : 'Fill at once' }}
+        </label>
+      </div>
       <div class="lines">
         <button v-for="(text, index) in LINES" :key="index" type="button" class="line" @click="play(index)">
           <span aria-hidden="true">▶</span> {{ text }}
@@ -112,7 +133,7 @@ function submit() {
       </form>
       <p class="live" aria-live="polite">
         <template v-if="state.status === 'listening'">{{ state.transcript || 'Listening…' }}</template>
-        <template v-else-if="state.status === 'review' && state.paths.length === 0">
+        <template v-else-if="(state.status === 'review' || state.status === 'applied') && state.paths.length === 0">
           Nothing matched this form. Name a field and its value, such as “hours 3”.
         </template>
         <template v-else-if="state.error">{{ state.error.message }}</template>
@@ -122,7 +143,7 @@ function submit() {
     <div class="form">
       <div v-for="(field, index) in fields" :key="field.path" class="row">
         <div class="label">{{ field.label }}</div>
-        <div v-if="state.status !== 'applied' && state.suggestions[field.path]" class="found">
+        <div v-if="review && state.status !== 'applied' && state.suggestions[field.path]" class="found">
           <label>
             <input
               type="checkbox"
@@ -136,14 +157,25 @@ function submit() {
             {{ (flag === 'invalid' && state.suggestions[field.path].issue) || FLAGS[flag] }}
           </span>
         </div>
-        <div v-else class="value">{{ show(values[field.path], index) }}</div>
+        <div v-else class="found">
+          <strong>{{ show(values[field.path], index) }}</strong>
+          <template v-if="!review && state.status === 'applied' && state.suggestions[field.path]">
+            <mark v-if="state.suggestions[field.path].included">“{{ state.suggestions[field.path].evidence?.quote }}”</mark>
+            <span v-else class="flag">Not filled. {{ state.suggestions[field.path].issue }}</span>
+          </template>
+        </div>
       </div>
       <div class="actions">
-        <template v-if="state.status === 'applied'">
-          <button type="button" class="solid" @click="skiptype.undo()">Undo</button>
-        </template>
         <button
-          v-else
+          v-if="state.status === 'applied' && state.paths.some((path) => state.suggestions[path].included)"
+          type="button"
+          class="solid"
+          @click="skiptype.undo()"
+        >
+          Undo
+        </button>
+        <button
+          v-else-if="review"
           type="button"
           class="solid"
           :disabled="!state.paths.some((path) => state.suggestions[path].included)"
@@ -151,7 +183,7 @@ function submit() {
         >
           Fill the form
         </button>
-        <button type="button" @click="skiptype.reset()">Clear</button>
+        <button type="button" @click="clear()">Clear</button>
       </div>
     </div>
   </div>
@@ -168,6 +200,34 @@ function submit() {
   background: var(--sk-sunken);
   font-size: 15px;
   line-height: 1.5;
+}
+.modes {
+  display: flex;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--sk-surface);
+}
+.modes label {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.modes .on {
+  background: var(--vp-c-brand-1);
+  color: var(--sk-on-accent);
+}
+.modes label:focus-within {
+  outline: 3px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+.modes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 .lines {
   display: grid;
@@ -261,6 +321,7 @@ form input {
   font-weight: 600;
 }
 .actions {
+  min-height: 60px;
   display: flex;
   gap: 8px;
   padding-top: 16px;

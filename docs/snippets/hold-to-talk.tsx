@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { type SkiptypeController, SkiptypeSheet, useSkiptypeState } from 'react-native-skiptype';
 
-/** Use it in place of `<Skiptype>`. The sheet still opens when there is something to check. */
+/** Use it in place of `<Skiptype>`. */
 export function HoldToTalk({ controller }: { controller: SkiptypeController }) {
   const status = useSkiptypeState(controller, (state) => state.status);
   const transcript = useSkiptypeState(controller, (state) => state.transcript);
@@ -13,7 +13,7 @@ export function HoldToTalk({ controller }: { controller: SkiptypeController }) {
     listening: 'Let go when you’re done',
     thinking: 'Filling in…',
     review: 'Hold to talk',
-    applied: 'Done. Hold to talk again',
+    applied: 'Hold to talk again',
     error: 'Hold to try again',
   }[status];
 
@@ -29,6 +29,7 @@ export function HoldToTalk({ controller }: { controller: SkiptypeController }) {
       >
         <Text>{label}</Text>
       </Pressable>
+      {/* Only opens with the `review` option. Leave it out if you don't use that. */}
       <SkiptypeSheet controller={controller} />
     </View>
   );

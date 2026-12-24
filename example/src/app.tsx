@@ -29,6 +29,7 @@ const demo = { engine: demoEngine, voice: demoVoice };
 
 export function App(): JSX.Element {
   const [live, setLive] = useState(false);
+  const [review, setReview] = useState(false);
   const theme = useColorScheme() === 'dark' ? darkTheme : lightTheme;
   const form = useForm<Visit>({
     defaultValues: { customer: '', make: '', model: '', serialNumber: '', work: [], notes: '' },
@@ -37,6 +38,7 @@ export function App(): JSX.Element {
   const skiptype = useSkiptype({
     schema: visitSchema,
     form,
+    review,
     ...(live ? loadLive().live : demo),
     fields: { work: { label: 'Work done', optionLabels: WORK_LABELS } },
     instructions: 'A heating engineer describes a visit to service a boiler.',
@@ -69,6 +71,36 @@ export function App(): JSX.Element {
           >
             <Text style={[styles.mode, { color: theme.accent }]}>{live ? 'Live' : 'Demo'}</Text>
           </Pressable>
+        </View>
+        <View
+          accessibilityRole="radiogroup"
+          style={[styles.modes, { backgroundColor: theme.surface }]}
+        >
+          {[false, true].map((option) => (
+            <Pressable
+              key={String(option)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: review === option }}
+              onPress={() => {
+                skiptype.reset();
+                form.reset();
+                setReview(option);
+              }}
+              style={[
+                styles.option,
+                { backgroundColor: review === option ? theme.accent : 'transparent' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: review === option ? theme.onAccent : theme.text },
+                ]}
+              >
+                {option ? 'Check first' : 'Fill at once'}
+              </Text>
+            </Pressable>
+          ))}
         </View>
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
           <Field name="customer" label="Customer" {...fields} />
@@ -207,6 +239,14 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 32, fontWeight: '700' },
   mode: { fontSize: 16, fontWeight: '600' },
+  modes: { flexDirection: 'row', borderRadius: 16, padding: 4 },
+  option: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
   card: { borderRadius: 20, paddingHorizontal: 16 },
   field: {
     flexDirection: 'row',

@@ -17,8 +17,8 @@ Connects a form. The controller stays the same object and never causes a render.
 | `fields`          | `FieldOverrides`          |                        | Labels, hints, or `false` to leave a field out                  |
 | `instructions`    | `string`                  |                        | Guidance for the engine about this form                         |
 | `locale`          | `string`                  | from the provider      | Language tag, such as `en-GB`                                   |
-| `review`          | `'always' \| 'flagged'`   | `'always'`             | `flagged` fills at once when nothing is flagged                 |
-| `include`         | `(suggestion) => boolean` | no flags               | Which suggestions start ticked                                  |
+| `review`          | `boolean \| 'flagged'`    | `false`                | [Check before filling](/guide/customize#check-before-filling)   |
+| `include`         | `(suggestion) => boolean` | see link               | [What is filled in](/guide/customize#what-is-filled-in), or starts ticked |
 | `speculative`     | `boolean`                 | the engine's           | Extract during pauses                                           |
 | `pause`           | `number`                  | `400`                  | How long a pause must last, in milliseconds                     |
 | `timeout`         | `number`                  | `30000`                | Give up after this many milliseconds                            |
@@ -37,7 +37,9 @@ Connects a form. The controller stays the same object and never causes a render.
 | `stopListening()`            | Close it and extract                                  |
 | `retry()`                    | Run the engine again on everything said so far          |
 
-### Review
+### Review and undo
+
+With `review` on, call `apply()` yourself. Otherwise it's called for you.
 
 | Method                     |                                                             |
 | -------------------------- | ----------------------------------------------------------- |
@@ -50,12 +52,13 @@ Connects a form. The controller stays the same object and never causes a render.
 
 | Method                |                                                           |
 | --------------------- | --------------------------------------------------------- |
-| `cancel()`            | Stop what is running, and keep what was found             |
+| `cancel()`            | Stop what is running. A review keeps what was found       |
 | `reset()`             | Forget everything                                         |
 | `getState()`          | The current [state](/api/types#skiptypestate)             |
 | `subscribe(listener)` | Called on every change. Returns a function that stops it. |
 | `onLevel(listener)`   | Microphone level from 0 to 1                              |
 | `getFields()`         | The fields the engine is told about                       |
+| `getReview()`         | The current `review` option                               |
 
 Methods don't use `this`, so you can pass them straight to `onPress`.
 

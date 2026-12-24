@@ -8,7 +8,7 @@ export interface SkiptypeProps extends SkiptypeSheetProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Everything in one component: the bar, and the review sheet it opens. */
+/** Everything in one component: the bar, and the sheet it opens if you ask for a review. */
 export function Skiptype({ style, ...shared }: SkiptypeProps): JSX.Element {
   const { controller, theme, strings } = shared;
   return (

@@ -6,12 +6,13 @@ Most of these are whole files you can copy. The library's own checks compile the
 | --- | --- |
 | Get something working now | [Quick start](/guide/quick-start) |
 | See a complete screen, with validation and saving | [A complete app](/examples/complete-app) |
+| Let people check the answers first | [Check before filling](/examples/review) |
 | Use Formik, TanStack Form or `useState` | [Form libraries](/examples/form-libraries) |
-| Show answers inside my form instead of in a sheet | [Review inside the form](/examples/custom-ui#review-inside-the-form) |
+| Check answers inside my form instead of in a sheet | [Review inside the form](/examples/custom-ui#review-inside-the-form) |
 | Hold a button to talk | [Hold to talk](/examples/custom-ui#hold-to-talk) |
 | Change how each answer looks | [Your own rows](/examples/custom-ui#your-own-rows) |
 | Fill a form that has several steps | [Several steps](/examples/custom-ui#several-steps) |
-| Save as soon as the answers are confirmed | [Save straight away](/examples/recipes#save-straight-away) |
+| Save as soon as the form is filled | [Save straight away](/examples/recipes#save-straight-away) |
 | Translate everything | [Another language](/examples/recipes#another-language) |
 | Keep everything on the phone | [Nothing leaves the phone](/examples/recipes#nothing-leaves-the-phone) |
 | Set up a server, with sign-in and limits | [Server](/examples/server) |

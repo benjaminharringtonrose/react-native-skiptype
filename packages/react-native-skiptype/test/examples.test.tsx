@@ -8,6 +8,7 @@ import { HoldToTalk } from '../../../docs/snippets/hold-to-talk';
 import { InlineReviewScreen } from '../../../docs/snippets/inline-review';
 import { ollama } from '../../../docs/snippets/ollama';
 import QuickStart from '../../../docs/snippets/quick-start';
+import ReviewScreen from '../../../docs/snippets/review-screen';
 import { emptyVisit, type Visit, visitSchema } from '../../../docs/snippets/schema';
 import { StateScreen } from '../../../docs/snippets/state-screen';
 import { StepsScreen } from '../../../docs/snippets/steps';
@@ -57,10 +58,19 @@ async function show(children: ReactNode, engine = createMockEngine(REPLY)) {
   return { user, say };
 }
 
-it('quick start: works as pasted, with the sentence it suggests', async () => {
-  const { user, say } = await show(<QuickStart />);
+it('with a check: fills nothing until the person agrees', async () => {
+  const { user, say } = await show(<ReviewScreen />);
   await say('Customer is Mrs Okafor, it took 90 minutes, safe to use');
-  await user.press(await screen.findByText('Fill 3 fields'));
+  expect(await screen.findByText('Fill 3 fields')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Customer').props.value).toBe('');
+  await user.press(screen.getByText('Fill 3 fields'));
+  expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
+});
+
+it('quick start: works as pasted, with the sentence it suggests', async () => {
+  const { say } = await show(<QuickStart />);
+  await say('Customer is Mrs Okafor, it took 90 minutes, safe to use');
+  expect(await screen.findByText('Filled 3 fields')).toBeOnTheScreen();
   expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
   expect(screen.getByLabelText('Minutes').props.value).toBe('90');
   expect(screen.getByLabelText('Safe to use').props.value).toBe(true);
@@ -74,11 +84,12 @@ it.each([
   const onSave = jest.fn(async () => {});
   const { user, say } = await show(<Screen onSave={onSave} />);
   await say();
-  await user.press(await screen.findByText('Fill 4 fields'));
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
   await user.press(screen.getByText('Undo'));
   expect(screen.getByLabelText('Customer').props.value).toBe('');
-  await user.press(await screen.findByText('Fill 4 fields'));
+  await say();
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await user.press(screen.getByText('Save'));
   await act(async () => {});
   expect(onSave.mock.calls[0]?.at(0 as never)).toEqual(VISIT);
@@ -103,7 +114,7 @@ it('inline review: shows answers under the fields, and skips one', async () => {
 it('steps: one sentence fills both steps', async () => {
   const { user, say } = await show(<StepsScreen />);
   await say();
-  await user.press(await screen.findByText('Fill 4 fields'));
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await user.press(screen.getByText('Next'));
   expect(screen.getByLabelText('Hours').props.value).toBe('2');
 });
@@ -111,7 +122,7 @@ it('steps: one sentence fills both steps', async () => {
 it('hold to talk, with custom rows and what is still needed', async () => {
   const form = createMockForm({ ...emptyVisit });
   function Screen() {
-    const controller = useSkiptype({ schema: visitSchema, form });
+    const controller = useSkiptype({ schema: visitSchema, form, review: true });
     return (
       <>
         <HoldToTalk controller={controller} />
@@ -143,16 +154,20 @@ it('recipe: saves as soon as the answers are filled in', async () => {
     });
     return <Skiptype controller={controller} />;
   }
-  const { user, say } = await show(<Screen />);
+  const { say } = await show(<Screen />);
   await say();
-  await user.press(await screen.findByText('Fill 4 fields'));
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await act(async () => {});
   expect(onSave).toHaveBeenCalledWith(VISIT);
 });
 
 it('custom rows show the value, the quote and the switch', async () => {
   function Screen() {
-    const controller = useSkiptype({ schema: visitSchema, form: createMockForm() });
+    const controller = useSkiptype({
+      schema: visitSchema,
+      form: createMockForm(),
+      review: true,
+    });
     return <Skiptype controller={controller} renderSuggestion={renderRow} />;
   }
   const { say } = await show(<Screen />, createMockEngine({ hours: { value: 2, quote: 'nine' } }));

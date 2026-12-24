@@ -26,11 +26,21 @@ Then make a development build with `npx expo run:ios` or `npx expo run:android`.
 
 <<< ../snippets/quick-start.tsx{3-4,14-15,19,44}
 
-Tap the microphone and say "Customer is Mrs Okafor, it took 90 minutes, safe to use". Tap stop, check the three answers, and fill the form.
+Tap the microphone and say "Customer is Mrs Okafor, it took 90 minutes, safe to use". Tap stop, and the form fills in. Undo is in the same place.
 
-Three lines do the work: `useSkiptype` connects the form, `fromState` lets it read and write your state, and `<Skiptype>` draws the microphone and the review sheet.
+Three lines do the work: `useSkiptype` connects the form, `fromState` lets it read and write your state, and `<Skiptype>` draws the microphone.
 
-## 4. Use a real model
+## 4. Check first, if you want
+
+To let people check the answers before they reach the form, add one option:
+
+```tsx
+useSkiptype({ schema, form, engine, voice, review: true });
+```
+
+Now a sheet opens with each answer and the words it came from. See [the whole file](/examples/review).
+
+## 5. Use a real model
 
 The keyword engine needs no setup, but it only understands simple phrases. For real use, call a model from [your server](/guide/server):
 

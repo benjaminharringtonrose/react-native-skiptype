@@ -1,5 +1,5 @@
 <template>
-  <div class="flow" role="img" aria-label="Speech goes to an engine. Skiptype checks each value against the source, the schema and the form. The user reviews, and the values are written to the form.">
+  <div class="flow" role="img" aria-label="Speech goes to an engine. Skiptype checks each value against the source, the schema and the form. The values are written to the form, after a person has checked them if you ask for that.">
     <div class="col">
       <b>Voice</b>
       <span>The phone's recognizer</span><span>Your own</span>
@@ -16,8 +16,8 @@
     </div>
     <i aria-hidden="true">→</i>
     <div class="col">
-      <b>Person</b>
-      <span>Reviews</span><span>Edits</span><span>Fills the form</span>
+      <b>Your form</b>
+      <span>Filled at once</span><span>Or checked first</span><span>Undo in one tap</span>
     </div>
   </div>
 </template>

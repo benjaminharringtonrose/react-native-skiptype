@@ -20,8 +20,8 @@ it('fills in the hours by voice', async () => {
   await user.press(screen.getByLabelText('Fill by voice'));
   await act(async () => voice.say('It took two hours'));
   await user.press(screen.getByLabelText('Stop listening'));
-  await user.press(await screen.findByText('Fill 1 field'));
 
+  expect(await screen.findByText('Filled 1 field')).toBeOnTheScreen();
   expect(screen.getByLabelText('Hours').props.value).toBe('2');
 });
 ```
@@ -46,7 +46,6 @@ for (const { said, expected } of examples) {
   const voice = createMockVoice();
   const skiptype = createSkiptype({ schema, form, engine, voice });
   await speak(skiptype, voice, said);
-  skiptype.apply();
   expect(form.values).toEqual(expected);
 }
 ```

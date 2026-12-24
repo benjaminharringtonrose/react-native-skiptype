@@ -11,7 +11,7 @@ Screenshots are real, and come from the example app's demo mode, which gives the
    simulator. Use one you created, not one that is already in use.
 2. Fix the clock: `xcrun simctl status_bar <id> override --time 9:41 --batteryLevel 100`.
 3. Go through a round and capture each step with `xcrun simctl io <id> screenshot`:
-   `listening`, `review`, `filled` and `dark`
+   `listening` and `filled` with "Fill at once", then `review` and `dark` with "Check first"
    (`xcrun simctl ui <id> appearance dark`).
 4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`.
 5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the

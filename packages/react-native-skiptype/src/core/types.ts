@@ -189,7 +189,7 @@ export type Status =
   | 'thinking'
   /** Suggestions are waiting for a decision. */
   | 'review'
-  /** Values were written and can still be undone. */
+  /** The round is over. Included values were written, if there were any, and can be undone. */
   | 'applied'
   | 'error';
 

@@ -31,7 +31,7 @@ it('fills in and saves what was said', async () => {
     }),
   );
   await say(SPEECH);
-  await user.press(await screen.findByText('Fill 3 fields'));
+  expect(await screen.findByText('Filled 3 fields')).toBeOnTheScreen();
   await user.press(screen.getByText('Save'));
 
   expect(onSave.mock.calls[0]).toMatchObject([
@@ -40,15 +40,15 @@ it('fills in and saves what was said', async () => {
 });
 
 it('leaves out an answer nobody gave', async () => {
-  const { user, say } = await setup(
+  const { say } = await setup(
     createMockEngine({
       customer: { value: 'Mrs Okafor', quote: 'Mrs Okafor' },
       hours: { value: 5, quote: 'five hours' },
     }),
   );
   await say(SPEECH);
-  await user.press(await screen.findByText('Fill 1 field'));
 
+  expect(await screen.findByText('Not filled: Hours')).toBeOnTheScreen();
   expect(screen.getByLabelText('Hours').props.value).toBe('');
 });
 
