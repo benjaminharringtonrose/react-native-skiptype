@@ -19,8 +19,9 @@ time. Copy `scripted-speech.ts` from this folder over `example/src/speech.ts` fi
    Glass needs iOS 26 and something colorful under it.
 4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`,
    and the bars to 786.
-5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the
-   screenshots. Keep it to one sentence and its answers: no slogans, no phones.
-   The docs' home page has its own, `docs/.vitepress/theme/Hero.vue`, with the same answers.
+5. `node scripts/hero.mjs` draws the hero for the README and for shared links. It needs Google
+   Chrome, not the screenshots. The docs' home page draws the same one with
+   `docs/.vitepress/theme/Hero.vue`. Both take the wave and answers from `hero.json` beside it.
+   Keep it to that: no slogans, no phones.
 6. `node scripts/icons.mjs` draws the app icons and the site's logo. Only run it if the icon changes.
 7. Look at every image before committing. Check for banners, a keyboard, or cut-off text.
