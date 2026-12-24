@@ -178,7 +178,11 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   let run: Run | null = null;
   let raw: RawExtraction = {};
   /** What `cancel()` goes back to: everything from before the latest recording. */
-  let earlier: { raw: RawExtraction; inputs: readonly Input[] } = { raw: {}, inputs: NONE };
+  let earlier: Pick<SkiptypeState, 'inputs' | 'paths'> & { raw: RawExtraction } = {
+    raw: {},
+    inputs: NONE,
+    paths: [],
+  };
   /** Whether what was said before the latest recording still has no answer. */
   let unanswered = false;
   /** What the form held when the latest recording began. */
@@ -451,7 +455,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     closeMicrophone();
     abandon(run);
     raw = {};
-    earlier = { raw: {}, inputs: NONE };
+    earlier = { raw: {}, inputs: NONE, paths: [] };
     unanswered = false;
     started = new Map();
     decisions.clear();
@@ -481,11 +485,19 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     set({ status: options.review && state.paths.length > 0 ? 'review' : 'idle', error: null });
   };
 
-  /** Go back to what was there before the latest recording. */
-  const forgetLatest = (): void => {
+  /** Go back to before the latest recording, and what people did to its answers. */
+  const takeBack = (patch: Partial<SkiptypeState> = {}): void => {
     abandon(run);
     raw = earlier.raw;
-    refresh({ inputs: earlier.inputs, transcript: '' });
+    for (const path of decisions.keys()) {
+      if (!earlier.paths.includes(path)) decisions.delete(path);
+    }
+    refresh({ ...patch, inputs: earlier.inputs });
+  };
+
+  /** Go back to what was there before the latest recording. */
+  const forgetLatest = (): void => {
+    takeBack({ transcript: '' });
     rest();
   };
 
@@ -524,7 +536,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       unanswered =
         state.status === 'thinking' ||
         (state.error !== null && (unanswered || !MICROPHONE.has(state.error.code)));
-      earlier = { raw, inputs: state.inputs };
+      earlier = { raw, inputs: state.inputs, paths: state.paths };
       const ticket = ++epoch;
       const mine = {
         session: null as VoiceSession | null,
@@ -571,10 +583,8 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
               if (state.transcript.trim() && !denied) return finishListening();
               stopTimers();
               voice = null;
-              abandon(run);
               // Nothing was heard after all, so answers from a pause don't count either.
-              raw = earlier.raw;
-              refresh({ inputs: earlier.inputs });
+              takeBack();
               fail(error, 'voice-failed');
             },
           },
@@ -597,9 +607,13 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       voice.stopping = true;
       clearTimeout(pauseTimer);
       set({ status: 'thinking' });
+      // Some recognizers never confirm that they have stopped. Others do it before `stop` returns.
+      finalTimer = setTimeout(() => {
+        // Let go of the microphone, or the next recording has to wait for it.
+        voice?.session?.abort();
+        finishListening();
+      }, FINAL_TRANSCRIPT_MS);
       voice.session?.stop();
-      // Some recognizers never confirm that they have stopped.
-      finalTimer = setTimeout(finishListening, FINAL_TRANSCRIPT_MS);
     },
 
     async retry() {

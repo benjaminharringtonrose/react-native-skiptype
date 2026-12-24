@@ -1,10 +1,8 @@
-import { createContext, type JSX, type ReactNode, useContext, useState } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   type KeyboardTypeOptions,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -12,15 +10,14 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skiptype, type SkiptypeController, type SkiptypeProps } from 'react-native-skiptype';
 import { usePalette } from '../theme';
 
 const WEB = Platform.OS === 'web';
-const IOS = Platform.OS === 'ios';
-
-/** How tall the header above the page is. */
-export const HeaderHeight = createContext(0);
+/** Between the bar and the keyboard. */
+const GAP = 12;
 
 /** The page around a form: something to say, the form, and the bar at the bottom. */
 export function Screen({
@@ -48,63 +45,57 @@ export function Screen({
   const { bottom } = useSafeAreaInsets();
   const inset = Math.max(bottom, 16);
   const [height, setHeight] = useState(0);
-  // The keyboard is measured from the top of the window, and the header is above this.
-  const header = useContext(HeaderHeight);
   return (
-    <KeyboardAvoidingView
-      keyboardVerticalOffset={header}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { backgroundColor: theme.sunken }]}
-    >
-      {/* The keyboard makes this view shorter, which also moves a floating bar up. */}
-      <View style={styles.screen}>
-        <ScrollView
-          // iOS keeps the field being typed in clear of this, and not of padding.
-          contentInset={{ bottom: floating && IOS ? height : 0 }}
-          contentContainerStyle={[
-            styles.content,
-            floating && { paddingBottom: IOS ? 16 : height + 16 },
-          ]}
-          scrollIndicatorInsets={{ bottom: floating ? height : 0 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.intro}>
-            <Text style={[styles.about, { color: theme.muted }]}>{about}</Text>
-            <Text style={[styles.try, { color: theme.text }]}>Try saying</Text>
-            {say.map((sentence) => (
-              <Text key={sentence} style={[styles.about, { color: theme.text }]}>
-                “{sentence}”
-              </Text>
-            ))}
-          </View>
-          {children}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              controller.reset();
-              onClear();
-            }}
-            style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Text style={[styles.chipText, { color: theme.muted }]}>Clear the form</Text>
-          </Pressable>
-        </ScrollView>
-        <View
-          pointerEvents="box-none"
-          onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-          style={[styles.bar, { paddingBottom: inset }, floating && styles.floating]}
-        >
-          {bar ?? (
-            <Skiptype
-              controller={controller}
-              bottomInset={inset}
-              style={floating && styles.floatingBar}
-              {...look}
-            />
-          )}
+    <View style={[styles.screen, { backgroundColor: theme.sunken }]}>
+      <KeyboardAwareScrollView
+        // Keeps the field being typed in above the bar, and not only above the keyboard.
+        bottomOffset={height - inset + 2 * GAP}
+        contentContainerStyle={[styles.content, floating && { paddingBottom: height + 16 }]}
+        scrollIndicatorInsets={{ bottom: floating ? height : 0 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.intro}>
+          <Text style={[styles.about, { color: theme.muted }]}>{about}</Text>
+          <Text style={[styles.try, { color: theme.text }]}>Try saying</Text>
+          {say.map((sentence) => (
+            <Text key={sentence} style={[styles.about, { color: theme.text }]}>
+              “{sentence}”
+            </Text>
+          ))}
         </View>
-      </View>
-    </KeyboardAvoidingView>
+        {children}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            controller.reset();
+            onClear();
+          }}
+          style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Text style={[styles.chipText, { color: theme.muted }]}>Clear the form</Text>
+        </Pressable>
+      </KeyboardAwareScrollView>
+      {/* Moves in step with the keyboard, and ends up just above it. */}
+      <KeyboardStickyView
+        offset={{ opened: inset - GAP }}
+        pointerEvents="box-none"
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+        style={[
+          styles.bar,
+          { paddingBottom: inset },
+          floating ? styles.floating : { backgroundColor: theme.sunken },
+        ]}
+      >
+        {bar ?? (
+          <Skiptype
+            controller={controller}
+            bottomInset={inset}
+            style={floating && styles.floatingBar}
+            {...look}
+          />
+        )}
+      </KeyboardStickyView>
+    </View>
   );
 }
 

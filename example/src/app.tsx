@@ -5,7 +5,7 @@ import {
 } from '@react-navigation/drawer';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { type JSX, type ReactNode, useState } from 'react';
+import type { JSX, ReactNode } from 'react';
 import {
   Linking,
   Pressable,
@@ -17,12 +17,12 @@ import {
   View,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { ExpenseScreen } from './examples/expense';
 import { JobScreen } from './examples/job';
-import { HeaderHeight } from './examples/parts';
 import { PizzaScreen } from './examples/pizza';
 import { ProfileScreen } from './examples/profile';
 import { TableScreen } from './examples/table';
@@ -93,44 +93,46 @@ export function App(): JSX.Element {
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
-        <NavigationContainer
-          theme={{ ...base, colors: { ...base.colors, background: theme.surface } }}
-        >
-          <Drawer.Navigator
-            drawerContent={(props) => <Menu {...props} />}
-            screenOptions={{
-              headerShown: false,
-              // The menu lies still, and the page moves aside to show it.
-              drawerType: wide ? 'permanent' : 'back',
-              drawerStyle: {
-                width: Math.min(width * 0.78, 320),
-                backgroundColor: theme.surface,
-                borderRightWidth: 0,
-              },
-              overlayColor: 'transparent',
-              overlayAccessibilityLabel: 'Close menu',
-              swipeEdgeWidth: 40,
-            }}
+        <KeyboardProvider>
+          <StatusBar style="auto" />
+          <NavigationContainer
+            theme={{ ...base, colors: { ...base.colors, background: theme.surface } }}
           >
-            {Object.entries(EXAMPLES).map(([name, Example]) => (
-              <Drawer.Screen key={name} name={name}>
+            <Drawer.Navigator
+              drawerContent={(props) => <Menu {...props} />}
+              screenOptions={{
+                headerShown: false,
+                // The menu lies still, and the page moves aside to show it.
+                drawerType: wide ? 'permanent' : 'back',
+                drawerStyle: {
+                  width: Math.min(width * 0.78, 320),
+                  backgroundColor: theme.surface,
+                  borderRightWidth: 0,
+                },
+                overlayColor: 'transparent',
+                overlayAccessibilityLabel: 'Close menu',
+                swipeEdgeWidth: 40,
+              }}
+            >
+              {Object.entries(EXAMPLES).map(([name, Example]) => (
+                <Drawer.Screen key={name} name={name}>
+                  {({ navigation }) => (
+                    <Page name={name} onMenu={navigation.openDrawer}>
+                      <Example />
+                    </Page>
+                  )}
+                </Drawer.Screen>
+              ))}
+              <Drawer.Screen name="HowItWorks">
                 {({ navigation }) => (
-                  <Page name={name} onMenu={navigation.openDrawer}>
-                    <Example />
+                  <Page name="HowItWorks" onMenu={navigation.openDrawer}>
+                    <HowItWorks onSpeak={() => navigation.navigate('Profile')} />
                   </Page>
                 )}
               </Drawer.Screen>
-            ))}
-            <Drawer.Screen name="HowItWorks">
-              {({ navigation }) => (
-                <Page name="HowItWorks" onMenu={navigation.openDrawer}>
-                  <HowItWorks onSpeak={() => navigation.navigate('Profile')} />
-                </Page>
-              )}
-            </Drawer.Screen>
-          </Drawer.Navigator>
-        </NavigationContainer>
+            </Drawer.Navigator>
+          </NavigationContainer>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -148,7 +150,6 @@ function Page({
 }): JSX.Element {
   const theme = usePalette();
   const { top } = useSafeAreaInsets();
-  const [height, setHeight] = useState(0);
   const progress = useDrawerProgress();
   const wide = useWindowDimensions().width >= WIDE;
   const still = useReducedMotion() || wide;
@@ -158,10 +159,7 @@ function Page({
   }));
   return (
     <Animated.View style={[styles.fill, styles.card, { backgroundColor: theme.sunken }, card]}>
-      <View
-        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-        style={[styles.header, { paddingTop: top + (wide ? 20 : 6) }]}
-      >
+      <View style={[styles.header, { paddingTop: top + (wide ? 20 : 6) }]}>
         {!wide && (
           <Pressable
             accessibilityRole="button"
@@ -180,9 +178,7 @@ function Page({
           {PAGES[name]?.title}
         </Text>
       </View>
-      <HeaderHeight value={height}>
-        <View style={styles.fill}>{children}</View>
-      </HeaderHeight>
+      <View style={styles.fill}>{children}</View>
     </Animated.View>
   );
 }

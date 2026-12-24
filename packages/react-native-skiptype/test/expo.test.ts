@@ -217,6 +217,65 @@ describe('expoVoice in a browser', () => {
   });
 });
 
+/** Listeners the way `expo-speech-recognition` keeps them in a browser. */
+describe('expoVoice, twice in a browser', () => {
+  type Recognizer = Map<string, Set<Listener>>;
+  const recognizers: Recognizer[] = [];
+  const send = (index: number, name: string, event: unknown = null) => {
+    for (const listener of [...(recognizers[index]?.get(name) ?? [])]) listener(event);
+  };
+  beforeEach(() => {
+    recognizers.length = 0;
+    jest.replaceProperty(Platform, 'OS', 'web' as 'ios');
+    const waiting = new Map<string, Set<Listener>>();
+    const add = (to: Recognizer, name: string, listener: Listener) =>
+      to.set(name, (to.get(name) ?? new Set()).add(listener));
+    jest.spyOn(mockSpeech, 'addListener').mockImplementation((name, listener) => {
+      // It goes to the latest recognizer, and is never taken off it again.
+      const latest = recognizers.at(-1);
+      if (latest) add(latest, name, listener);
+      add(waiting, name, listener);
+      return { remove: () => waiting.get(name)?.delete(listener) ?? false };
+    });
+    mockSpeech.start.mockImplementation(() => {
+      const next: Recognizer = new Map();
+      for (const [name, list] of waiting) for (const listener of list) add(next, name, listener);
+      recognizers.push(next);
+    });
+  });
+  afterEach(() => {
+    mockSpeech.start.mockReset();
+    jest.restoreAllMocks();
+  });
+
+  it('is not ended by the recording before it', async () => {
+    const [first, second] = [handlers(), handlers()];
+    await expoVoice().start(first, { vocabulary: [] });
+    send(0, 'start');
+    mockSpeech.abort.mockClear();
+    // The first one is still closing when the second one begins.
+    const session = await expoVoice().start(second, { vocabulary: [] });
+    expect(mockSpeech.abort).toHaveBeenCalledTimes(1);
+    send(0, 'error', { error: 'aborted', message: '' });
+    send(0, 'result', result('too late'));
+    send(0, 'end');
+    send(1, 'start');
+    expect(second.onEnd).not.toHaveBeenCalled();
+    expect(second.onError).not.toHaveBeenCalled();
+    send(1, 'result', result('hello again'));
+    expect(second.onTranscript.mock.calls).toEqual([['hello again']]);
+    session.stop();
+    send(1, 'end');
+    expect(second.onEnd).toHaveBeenCalledTimes(1);
+    expect(first.onEnd).toHaveBeenCalledTimes(1);
+    // The next one has nothing left over to trip on.
+    const third = handlers();
+    await expoVoice().start(third, { vocabulary: [] });
+    send(2, 'end');
+    expect(third.onEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('createOnDeviceEngine', () => {
   const request: ExtractRequest = {
     fields: [

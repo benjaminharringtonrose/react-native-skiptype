@@ -65,7 +65,8 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
       const abort = () => {
         if (ended) return;
         close();
-        ending = true;
+        // In a browser, each recording has listeners of its own.
+        ending = !web;
         Speech.abort();
       };
       const replace = () => {
@@ -74,41 +75,54 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
       };
       active = replace;
 
-      subscriptions.push(
-        Speech.addListener('start', () => {
-          ending = false;
-        }),
-        Speech.addListener('result', (event) => {
-          const text = event.results[0]?.transcript.trim() ?? '';
-          if (!text) return;
-          ending = false;
-          const whole =
-            settled && !plain(text).startsWith(plain(settled)) ? `${settled} ${text}` : text;
-          if (event.isFinal) settled = whole;
-          handlers.onTranscript(whole);
-        }),
-        // Reported between about -2 and 10.
-        Speech.addListener('volumechange', (event) => handlers.onLevel?.((event.value + 2) / 12)),
-        Speech.addListener('error', (event) => {
-          // Silence is not a failure. `end` follows and closes the session normally.
-          if (ending && event.error === 'aborted') return;
-          if (event.error === 'no-speech' || event.error === 'speech-timeout') return;
-          close();
-          const denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
-          handlers.onError(
-            new SkiptypeError(denied ? 'permission-denied' : 'voice-failed', event.message, event),
-          );
-        }),
-        Speech.addListener('end', () => {
-          if (ending) {
+      const subscribe = () => {
+        subscriptions.push(
+          Speech.addListener('start', () => {
             ending = false;
-            return;
-          }
-          close();
-          handlers.onEnd();
-        }),
-      );
+          }),
+          Speech.addListener('result', (event) => {
+            if (ended) return;
+            const text = event.results[0]?.transcript.trim() ?? '';
+            if (!text) return;
+            ending = false;
+            const whole =
+              settled && !plain(text).startsWith(plain(settled)) ? `${settled} ${text}` : text;
+            if (event.isFinal) settled = whole;
+            handlers.onTranscript(whole);
+          }),
+          // Reported between about -2 and 10.
+          Speech.addListener('volumechange', (event) => handlers.onLevel?.((event.value + 2) / 12)),
+          Speech.addListener('error', (event) => {
+            // Browsers keep calling listeners that were removed.
+            if (ended) return;
+            // Silence is not a failure. `end` follows and closes the session normally.
+            if (ending && event.error === 'aborted') return;
+            if (event.error === 'no-speech' || event.error === 'speech-timeout') return;
+            close();
+            const denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
+            handlers.onError(
+              new SkiptypeError(
+                denied ? 'permission-denied' : 'voice-failed',
+                event.message,
+                event,
+              ),
+            );
+          }),
+          Speech.addListener('end', () => {
+            if (ended) return;
+            if (ending) {
+              ending = false;
+              return;
+            }
+            close();
+            handlers.onEnd();
+          }),
+        );
+      };
 
+      // Browsers have a recognizer for each recording, and a listener added before `start` would
+      // also hear the one before. Its late `end` would then end this recording as well.
+      if (!web) subscribe();
       try {
         Speech.start({
           interimResults: true,
@@ -122,6 +136,7 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
           ...((locale || web) && { lang: locale ?? navigator.language }),
           ...options.recognizer,
         });
+        if (web) subscribe();
       } catch (error) {
         close();
         throw error;

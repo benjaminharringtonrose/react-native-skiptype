@@ -3,7 +3,7 @@ import { findEvidence } from '../core/evidence';
 import type { ExtractRequest, Field, Input, RawExtraction, RawSuggestion } from '../core/types';
 import { coerce } from '../core/values';
 import { isProse } from './answers';
-import { findDates, findTimes } from './dates';
+import { findDates, findTimes, isAhead } from './dates';
 import { findNumbers } from './numbers';
 import { findMentions, listen } from './words';
 
@@ -96,7 +96,7 @@ export function checkAnswers(
         const speech = listen(quote);
         const spans = field.type === 'date' ? findDates(speech, today) : findTimes(speech);
         const span = spans.at(-1);
-        if (!span) return undefined;
+        if (!span || (span.next && !isAhead(field))) return undefined;
         const range = within(
           speech.tokens[span.from]?.start ?? 0,
           speech.tokens[span.to]?.end ?? quote.length,

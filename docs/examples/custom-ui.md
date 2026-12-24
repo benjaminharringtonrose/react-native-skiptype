@@ -12,17 +12,23 @@ Shows each answer under its own field, with no sheet. It needs `review: true`, a
 
 ## Floating bar
 
-A form that scrolls under the bar. The bar moves up with the keyboard, and the last field can still be scrolled clear of it.
+A form that scrolls under the bar. The bar moves in step with the keyboard, and the last field can still be scrolled clear of it.
+
+React Native's own `KeyboardAvoidingView` only follows once the keyboard is moving, so this uses [`react-native-keyboard-controller`](https://kirillzyusko.github.io/react-native-keyboard-controller/):
+
+```sh
+npx expo install react-native-keyboard-controller react-native-reanimated react-native-worklets
+```
+
+Build the app again after installing it, and put its `<KeyboardProvider>` around your app.
 
 <<< ../snippets/floating-form.tsx
 
 ```tsx
-<FloatingForm controller={skiptype} headerHeight={useHeaderHeight()}>
+<FloatingForm controller={skiptype}>
   <TextInput value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
 </FloatingForm>
 ```
-
-If your screen has a header, pass its height, or the keyboard covers part of the bar. `useHeaderHeight` comes from `@react-navigation/elements`.
 
 This is for the usual bar, restyled or not. To float [a bar of your own](#your-own-bar), pass `renderBar` as well.
 

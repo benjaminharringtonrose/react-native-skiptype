@@ -38,6 +38,10 @@ jest.mock('react-native-skiptype/expo', () => ({
   expoVoice: () => ({ start: (...args: [never, never]) => mockVoice.start(...args) }),
 }));
 
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);
+
 const SPEECH = 'I’m Maria Lopez, I’m 34, I like music, and send me the newsletter';
 const REPLY: RawExtraction = {
   name: { value: 'Maria Lopez', quote: 'Maria Lopez' },
@@ -91,8 +95,7 @@ it('floating bar: leaves room for as much bar as there is', async () => {
     nativeEvent: { layout: { height: 120 } },
   });
   const list = screen.getByText('Last field').parent?.parent;
-  expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 16 });
-  expect(list?.props.contentInset).toEqual({ bottom: 120 });
+  expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 136 });
   await say();
   expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
 });

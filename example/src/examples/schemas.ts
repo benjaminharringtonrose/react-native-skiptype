@@ -5,7 +5,8 @@ import { z } from 'zod';
 export const tableSchema = z.object({
   name: z.string().min(1, 'Whose name is it under?'),
   guests: z.int().min(1).max(12, 'We seat up to 12 people').optional(),
-  date: z.iso.date().optional(),
+  // The hint makes it a day ahead, so "April 3rd" needs no year.
+  date: z.iso.date().optional().describe('The day of the reservation'),
   time: z.iso.time({ precision: -1 }).optional(),
   seating: z.enum(['indoors', 'outdoors', 'bar']).optional(),
   occasion: z.enum(['birthday', 'anniversary', 'business']).optional(),

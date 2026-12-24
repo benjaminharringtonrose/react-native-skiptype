@@ -91,8 +91,10 @@ Plain rules, with no model. They're instant and good for demos, tests and as a l
 | Numbers | "1,250", "two and a half thousand", "5k", "23 dollars and 50 cents" | "10 to 12", "45 plus 5", "one fifty", "5 foot 11" |
 | Yes or no | "newsletter: no", "I don't want the newsletter" | "I'm not sure about the newsletter" |
 | Options | "music and travel, but not sport", "add food", "take off the ham" | "small or medium". An option two fields share, without either field's name |
-| Dates | "the day after tomorrow", "in two weeks", "March 4, 2026" | "March 4", "3/4/2026", "next Friday" |
+| Dates | "the day after tomorrow", "in two weeks", "March 4, 2026", "March 4 next year" | "3/4/2026", "next Friday", "March 4th or 5th" |
 | Times | "9:30 p.m.", "quarter past 5 pm", "noon" | "9 or 10 am" |
+
+A date without a year, such as "March 4th", becomes the next March 4th when the field is about something ahead. Its label or hint has to say so, with a word such as "departure", "due", "check-in", "appointment" or "reservation". A birthday, or a field just called "Date", is left out. The value counts as a guess, so a review flags it. Add a hint to help: `.describe('The day of the reservation')`.
 
 An answer ends at the end of the clause, or where the next field's name begins. Addresses and notes run to the end of the sentence.
 

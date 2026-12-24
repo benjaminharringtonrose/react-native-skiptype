@@ -636,3 +636,87 @@ describe('reading the form', () => {
     expect(asked.map((field) => field.path)).toEqual(['email', 'password']);
   });
 });
+
+describe('dates without a year', () => {
+  const fields = getFields(
+    z.object({
+      departure: z.iso.date().optional().meta({ title: 'Departure date' }),
+      returning: z.iso.date().optional().meta({ title: 'Return date' }),
+      dateOfBirth: z.iso.date().optional(),
+      guests: z.int().optional(),
+    }),
+  );
+  const read = async (text: string, only = fields, today = '2026-06-15') => {
+    const raw = await createKeywordEngine().extract(
+      { fields: only, inputs: [{ id: 's', text }], values: {}, today },
+      { signal: new AbortController().signal, onPartial() {} },
+    );
+    return Object.fromEntries(Object.entries(raw).map(([path, { value }]) => [path, value]));
+  };
+
+  it.each<[string, Record<string, unknown>]>([
+    ['Departure date is April 3rd', { departure: '2027-04-03' }],
+    ['Departure is September 3', { departure: '2026-09-03' }],
+    ['departure is the 3rd of september', { departure: '2026-09-03' }],
+    ['Departure is June 15th', { departure: '2026-06-15' }],
+    ['Departure date is April 3rd, 2028', { departure: '2028-04-03' }],
+    ['Departure date is July 3rd next year', { departure: '2027-07-03' }],
+    ['Departure is July 3rd, no, July 4th', { departure: '2026-07-04' }],
+    [
+      'Departure is July 3rd, and the return is July 10th',
+      { departure: '2026-07-03', returning: '2026-07-10' },
+    ],
+    ['Departure is July 3rd, 4 guests', { departure: '2026-07-03', guests: 4 }],
+    ['Departure is July 3rd, 26', {}],
+    ['Departure is July 3rd at 7 pm', { departure: '2026-07-03' }],
+    // Birthdays are in the past, and nobody said which year.
+    ['Date of birth is April 3rd', {}],
+    ['My date of birth is April 3rd 1990', { dateOfBirth: '1990-04-03' }],
+    // Not one certain day.
+    ['Departure is July 3rd or 4th', {}],
+    ['Departure is the 3rd or 4th of July', {}],
+    ['Departure is July 3rd to 10th', {}],
+    ['Departure is July 3-10', {}],
+    ['Departure is after July 3rd', {}],
+    ['Departure is not July 3rd', {}],
+    ['Departure is June 31st', {}],
+    ['Departure is February 29th', {}],
+    ['The departure was April 3rd', {}],
+    ['Departure is 3/4', {}],
+  ])('%s', async (said, expected) => {
+    expect(await read(said)).toEqual(expected);
+  });
+
+  it.each<[label: string, hint: string | undefined, filled: boolean]>([
+    ['Start date', undefined, true],
+    ['Check-in', undefined, true],
+    ['Date', 'The day of the reservation', true],
+    ['Next visit', undefined, true],
+    ['Expiry date', undefined, true],
+    ['Date', undefined, false],
+    ['Last visit', undefined, false],
+    ['Date of accident', undefined, false],
+    ['Purchase date', undefined, false],
+    ['Birthday', undefined, false],
+    ['Started on', undefined, false],
+  ])('%s (%s): %s', async (label, hint, filled) => {
+    const field = { path: 'when', type: 'date' as const, label, ...(hint && { hint }) };
+    const found = await read(`${label} is September 3rd`, [field]);
+    expect(found).toEqual(filled ? { when: '2026-09-03' } : {});
+    // With a year, it's certain for any field.
+    expect(await read(`${label} is September 3rd, 2025`, [field])).toEqual({ when: '2025-09-03' });
+  });
+
+  it('is marked as a guess, so that a review shows it', async () => {
+    const raw = await createKeywordEngine().extract(
+      {
+        fields,
+        inputs: [{ id: 's', text: 'Departure is July 3rd' }],
+        values: {},
+        today: '2026-06-15',
+      },
+      { signal: new AbortController().signal, onPartial() {} },
+    );
+    expect(raw.departure).toMatchObject({ quote: 'July 3rd', sure: false });
+  });
+});
