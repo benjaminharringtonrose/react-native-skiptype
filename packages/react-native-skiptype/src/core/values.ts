@@ -165,7 +165,7 @@ export function sameValue(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((item, index) => item === b[index]);
   }
-  return a === b;
+  return Object.is(a, b);
 }
 
 /** Text for a value, using option labels where there are any. */

@@ -54,7 +54,8 @@ const schema = [
 | `z.string()`                         | `string`            | `string`                   |
 | `z.email()`, `z.url()`               | `string`            | `'https://example.com'`    |
 | `z.number()`, `z.int()`              | `number`, `integer` | `number`                   |
-| `z.boolean()`                        | `boolean`           | `boolean`                  |
+| `z.literal([1, 2, 3])`               | `integer`           | `number`                   |
+| `z.boolean()`, `z.literal(true)`     | `boolean`           | `boolean`                  |
 | `z.enum([...])`, a union of literals | `enum`              | the option                 |
 | `z.iso.date()`                       | `date`              | `'2026-03-04'`             |
 | `z.date()`                           | `date`              | a `Date` at local midnight |
@@ -67,9 +68,13 @@ const schema = [
 `false` and `0` count as answers, so a new value counts as replacing one. With a [review](/guide/customize#check-before-filling), it's flagged and starts unticked. Start with `undefined` or `null`. Empty text and empty lists are fine.
 :::
 
-Nested objects work, and get paths such as `address.city`. `optional`, `nullable` and `default` are fine.
+Nested objects work, and get paths such as `address.city`. `optional`, `nullable`, `default` and `z.email().or(z.literal(''))` are fine.
 
 Anything else, such as a list of objects, is skipped, with a warning during development. Set the field to `false` to hide the warning.
+
+### Typing while speaking
+
+If someone fills a field by hand while they're speaking, their typing wins. The bar says that the field wasn't filled. With a review, the answer is there but starts unticked.
 
 ## Help the engine
 

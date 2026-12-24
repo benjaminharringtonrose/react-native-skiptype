@@ -100,6 +100,13 @@ describe('findEvidence', () => {
     ).toBe(true);
   });
 
+  it('prefers the exact letters, and ignores accents only if it must', () => {
+    const range = (text: string, quote: string) =>
+      findEvidence({ value: 1, quote }, [said(text)]).evidence?.range;
+    expect(range('À, a', 'À')).toEqual([0, 1]);
+    expect(range('Jose', 'José')).toEqual([0, 4]);
+  });
+
   it('always reports a range that contains the quoted words', async () => {
     const word = fc.stringMatching(/^[a-zA-ZÀ-ÖØ-öø-ž0-9]{1,8}$/);
     await fc.assert(

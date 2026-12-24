@@ -18,9 +18,13 @@ const DATE = new RegExp(
 );
 const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const TIME = new RegExp(
-  `\\b(?:(noon|midday|midnight)|(\\d{1,2}|${HOURS.join('|')})(?::([0-5]\\d))?(?: o['’]?clock)?(?:\\s*([ap])\\.?\\s?m\\b\\.?| (?:in the |at )(morning|afternoon|evening|night)\\b)|(\\d{1,2}):([0-5]\\d))`,
+  `\\b(?:(noon|midday|midnight)|(\\d{1,2}|${HOURS.join('|')})(?::([0-5]\\d)| ([0-5]\\d|fifteen|thirty|forty[ -]five)(?= ?[ap]\\.?\\s?m\\b))?(?: o['’]?clock)?(?:\\s*([ap])\\.?\\s?m\\b\\.?| (?:in the |at )(morning|afternoon|evening|night)\\b)|(\\d{1,2}):([0-5]\\d))`,
   'gi',
 );
+
+const SPOKEN_MINUTES: Record<string, string> = { fifte: '15', thirt: '30', forty: '45' };
+/** Ends in minutes, as in "ten to 5 pm". */
+const COUNTED = new RegExp(`\\b(?:\\d{1,2}|minutes?|${HOURS.join('|')}|twenty)\\s+to\\s$`, 'i');
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
@@ -56,9 +60,19 @@ const ranged = (text: string, index: number): boolean =>
 
 export function findTimes(speech: Speech): TextSpan[] {
   return [...speech.text.matchAll(TIME)].flatMap((match) => {
-    const [said, name, spoken = '', minutes, half, part, hours, exact] = match;
+    const [said, name, spoken = '', digits, words, half, part, hours, exact] = match;
     let hour: number;
     if (ranged(speech.text, match.index)) return [];
+    // "Quarter past 5 pm". Other minutes, and "after 5 pm", aren't read.
+    const lead = /(?:\b(half|quarter)\s)?\b(past|to|after|before)\s$/i.exec(
+      speech.text.slice(Math.max(0, match.index - 16), match.index),
+    );
+    const near = lead?.[2]?.toLowerCase();
+    const quarter = lead?.[1]?.toLowerCase();
+    // "9 am to 5 pm" and "from noon to 5 pm" are a start and an end.
+    const range = near === 'to' && !quarter && !COUNTED.test(speech.text.slice(0, match.index));
+    if (lead && !quarter && !range) return [];
+    if (quarter === 'half' && near !== 'past') return [];
     if (name) hour = name.toLowerCase() === 'midnight' ? 0 : 12;
     else if (hours) hour = Number(hours);
     else {
@@ -71,11 +85,22 @@ export function findTimes(speech: Speech): TextSpan[] {
       hour = (hour % 12) + (morning ? 0 : 12);
     }
     if (hour > 23) return [];
-    const value = `${pad(hour)}:${exact ?? minutes ?? '00'}`;
+    const number = words?.toLowerCase();
+    let minutes = exact ?? digits ?? (number && (SPOKEN_MINUTES[number.slice(0, 5)] ?? number));
+    if (quarter) {
+      minutes = quarter === 'half' ? '30' : near === 'to' ? '45' : '15';
+      if (near === 'to') hour = (hour + 23) % 24;
+    }
+    const value = `${pad(hour)}:${minutes ?? '00'}`;
     // "9:30" may well be in the evening.
     const guess = hours !== undefined && hour > 0 && hour < 13;
     return [
-      { ...locate(speech, match), value, quote: said, ...(guess && { sure: false as const }) },
+      {
+        ...locate(speech, match),
+        value,
+        quote: quarter ? `${lead?.[0]}${said}` : said,
+        ...(guess && { sure: false as const }),
+      },
     ];
   });
 }

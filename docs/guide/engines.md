@@ -69,12 +69,12 @@ Plain rules, with no model. They're instant and good for demos, tests and as a l
 
 | Kind | Understood | Left out, because it isn't certain |
 | --- | --- | --- |
-| Text | "city is Austin", "city is Austin, no, Boston", "last name is Smith, spelled S M Y T H" | "I live in Austin" |
+| Text | "city is Austin", "city is Austin, no, Boston", "last name is Smith, spelled S M Y T H", "my name is Ann Lee" | "I live in Austin", "my name is Mary Ann Lee" |
 | Numbers | "1,250", "two and a half thousand", "5k", "minus five" | "10 to 12", "one fifty", "5 foot 11" |
 | Yes or no | "newsletter: no", "I don't want the newsletter" | "I'm not sure about the newsletter" |
-| Options | "music and travel, but not sport" | An option two fields share, without either field's name |
+| Options | "music and travel, but not sport", "add food" | An option two fields share, without either field's name |
 | Dates | "tomorrow", "March 4, 2026", "2026-03-04" | "March 4", "3/4/2026", "next Friday" |
-| Times | "9:30 p.m.", "7 in the evening", "noon" | "9 or 10 am" |
+| Times | "9:30 p.m.", "quarter past 5 pm", "noon" | "9 or 10 am" |
 
 An answer ends at the end of the clause, or where the next field's name begins. Addresses and notes run to the end of the sentence.
 

@@ -1,5 +1,6 @@
 import { type JSX, memo, type ReactNode, useState } from 'react';
 import {
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -106,10 +107,8 @@ const Row = memo(function Row({ path, controller, theme, strings, render }: RowP
             suggestion={suggestion}
             theme={theme}
             strings={strings}
-            onDone={(next) => {
-              setEditing(false);
-              if (next !== undefined) controller.edit(path, next);
-            }}
+            onChange={(next) => controller.edit(path, next)}
+            onDone={() => setEditing(false)}
           />
         ) : (
           <Pressable
@@ -173,12 +172,15 @@ function Editor({
   suggestion,
   theme,
   strings,
+  onChange,
   onDone,
 }: {
   suggestion: Suggestion;
   theme: SkiptypeTheme;
   strings: SkiptypeStrings;
-  onDone: (value: unknown) => void;
+  /** Called with every change, because "Fill" can be pressed with the keyboard still open. */
+  onChange: (value: unknown) => void;
+  onDone: () => void;
 }): JSX.Element {
   const { field, value } = suggestion;
   const [draft, setDraft] = useState(() =>
@@ -201,8 +203,13 @@ function Editor({
                 accessibilityRole={many ? 'checkbox' : 'radio'}
                 accessibilityState={many ? { checked: selected } : { selected }}
                 onPress={() => {
-                  if (!many) return onDone(option);
-                  setChosen(selected ? chosen.filter((o) => o !== option) : [...chosen, option]);
+                  if (!many) {
+                    if (!selected) onChange(option);
+                    return onDone();
+                  }
+                  const next = selected ? chosen.filter((o) => o !== option) : [...chosen, option];
+                  setChosen(next);
+                  onChange(next);
                 }}
                 style={[
                   styles.option,
@@ -226,23 +233,34 @@ function Editor({
             );
           })}
         </View>
-        {many && <TextButton label={strings.done} onPress={() => onDone(chosen)} theme={theme} />}
+        {many && <TextButton label={strings.done} onPress={onDone} theme={theme} />}
       </View>
     );
   }
 
   const numeric = field.type === 'number' || field.type === 'integer';
-  const submit = () => onDone(field.type === 'string[]' ? draft.split(/\s*,\s*/) : draft);
+  const signed = field.minimum === undefined || field.minimum < 0;
+  // The decimal pad has no minus on either platform.
+  const keyboard = !signed
+    ? 'decimal-pad'
+    : Platform.OS === 'ios'
+      ? 'numbers-and-punctuation'
+      : 'numeric';
   return (
     <TextInput
       autoFocus
       accessibilityLabel={field.label}
       value={draft}
-      onChangeText={setDraft}
-      onBlur={submit}
+      onChangeText={(text) => {
+        setDraft(text);
+        if (field.type === 'string[]') return onChange(text.split(','));
+        // Many keyboards have a comma where others have a point.
+        onChange(numeric ? text.replace(/^([+-]?\d+),(\d{0,2})$/, '$1.$2') : text);
+      }}
+      onBlur={onDone}
       submitBehavior="blurAndSubmit"
       returnKeyType="done"
-      keyboardType={numeric ? 'decimal-pad' : 'default'}
+      keyboardType={numeric ? keyboard : 'default'}
       style={[
         styles.input,
         {

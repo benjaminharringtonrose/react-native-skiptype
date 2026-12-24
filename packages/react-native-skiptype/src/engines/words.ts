@@ -19,8 +19,16 @@ const FILLER = new Set(
 /** Too common to stand for a whole label such as "Safe to use" or "Get updates". */
 const COMMON = new Set('use get send have want need receive go take over under up'.split(' '));
 
-export const stem = (word: string): string =>
-  word.length > 3 ? word.replace(/(?:ies|es|s|ed|ing)$/, '') : word;
+/** "Service", "services" and "servicing" are one word. "Notes" and "not" aren't. */
+export function stem(word: string): string {
+  if (word.length < 4) return word;
+  return word
+    .replace(/ies$/, 'y')
+    .replace(/(ss|x|zz|ch|sh)es$/, '$1')
+    .replace(/([^s])s$/, '$1')
+    .replace(/(.{3})(?:ed|ing)$/, '$1')
+    .replace(/(.{5})e$/, '$1');
+}
 
 export function tokenize(text: string): Token[] {
   // An email address is one word, so that nothing is read from inside it.
@@ -141,7 +149,9 @@ export function align<S extends Span>(
     const gap = between(speech, from, to);
     // "Three hours. Pressure was 1.2" must not give a pressure of three.
     if (/[.;!?]\s/.test(gap)) return 0;
-    return 10 - (to - from) - (gap.includes(',') ? 0.5 : 0) + (first ? 0.1 : 0);
+    // "In 1990 age is 34": what comes after "is" is the answer, even if something else is nearer.
+    const linked = first && /^\s*(?:(?:is|was|are|were|about|around)\s+)+$/.test(gap);
+    return (linked ? 13 : 10) - (to - from) - (gap.includes(',') ? 0.5 : 0) + (first ? 0.1 : 0);
   };
 
   const best: number[][] = Array.from({ length: mentions.length + 1 }, () =>

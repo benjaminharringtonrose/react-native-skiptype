@@ -62,9 +62,9 @@ export function reconcile(options: ReconcileOptions): Record<string, Suggestion>
     if (!settled) continue;
     const { value, decision } = settled;
     const current = fromFormValue(getPath(values, path), field);
-    if (sameValue(current, value)) continue;
-
     const edited = decision?.value !== undefined;
+    // Keep the row while someone is typing in it, even if they pass through the old value.
+    if (!edited && isSame(current, value, field)) continue;
     const source = raw[path];
     const found = source ? findEvidence(source, inputs) : { grounded: true };
     const issue = issues?.get(path) ?? rangeIssue(value, field);
@@ -94,6 +94,17 @@ export function reconcile(options: ReconcileOptions): Record<string, Suggestion>
     next[path] = before && sameSuggestion(before, suggestion) ? before : suggestion;
   }
   return next;
+}
+
+/** Does the form hold this already? Text inputs store "34", and the order of choices is no news. */
+function isSame(current: unknown, value: FieldValue, field: Field): boolean {
+  if (field.type === 'enum[]' && Array.isArray(current) && Array.isArray(value)) {
+    return sameValue([...current].sort(), [...value].sort());
+  }
+  if (typeof value === 'number' && typeof current === 'string') {
+    return sameValue(coerce(current, field), value);
+  }
+  return sameValue(current, value);
 }
 
 function rangeIssue(value: FieldValue, field: Field): string | undefined {

@@ -578,7 +578,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             </P>
             <List
               items={[
-                'Every tap on the microphone, and every cancel, raises a counter. A microphone that opens with an old number is closed at once.',
+                'Every tap on the microphone, and every cancel, raises a counter. A microphone that opens with an old number is closed at once. Cancelling a second recording keeps the answers from the first.',
                 'Only one engine run is current. When it’s replaced it’s told to stop, and anything it still sends is ignored.',
                 'Checks are numbered too. A slow one is ignored if a newer one has started.',
                 'After 30 seconds without a full answer, the run is stopped and you see an error.',
@@ -625,7 +625,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 [
                   <C key="c">voice-failed</C>,
                   'The recognizer stopped, or there’s no microphone.',
-                  'Try again. Simulators often can’t do this.',
+                  'Try again. If words were already heard, they’re used and there’s no error.',
                 ],
                 [
                   <C key="c">engine-unavailable</C>,

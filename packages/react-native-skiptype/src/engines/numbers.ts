@@ -21,7 +21,7 @@ const SCALES = new Map([
 ]);
 const CORRECTION = /^(?:no|sorry|wait|mean|actually|rather|scratch)$/;
 const BETWEEN_NUMBERS =
-  /^(?:no|sorry|wait|i|mean|actually|rather|scratch|that|it's|it|was|make|not)$/;
+  /^(?:no|sorry|wait|i|mean|actually|rather|scratch|that|it's|it|is|was|make|not)$/;
 /** Larger and smaller units that are said together: "5 foot 11", "2 hours and 30 minutes". */
 const PAIRS: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^(?:foot|feet|ft)$/, /./],
@@ -169,6 +169,12 @@ export function findNumbers(speech: Speech): NumberSpan[] {
     if (/[\p{L}\d][-/]?$|\d[.,:'’]$/u.test(before) && digits(from) !== undefined) clear = false;
     if (/^(?:[/:]\d|\s?(?:[ap]\.?m\b)|(?:st|nd|rd|th)\b|[-–'’]\s?\d)/i.test(after)) clear = false;
     if (/^[MB]\b/.test(after)) clear = false;
+    // The field is probably in dollars. "18 or older" and "forty something" are more than one.
+    const [unit, more] = [word(to + 1), word(to + 2)];
+    if (/^(?:cents?|pence|something|ish)$/.test(unit)) clear = false;
+    if (unit === 'or' && /^(?:older|more|over|above|under|less|younger|fewer)$/.test(more)) {
+      clear = false;
+    }
     found.push({ value, from, to, clear });
     index = to;
   }
@@ -193,13 +199,15 @@ export function findNumbers(speech: Speech): NumberSpan[] {
     ) {
       unclear();
     } else if (
-      gap.some((said) => CORRECTION.test(said)) &&
+      (gap.some((said) => CORRECTION.test(said)) ||
+        (word(a.from - 1) === 'not' && gap.some((said) => /^it/.test(said)))) &&
       gap.every((s) => BETWEEN_NUMBERS.test(s))
     ) {
       // "34, no, 35": the second one, in the place of the first.
       found[index - 1] = { ...a, clear: false };
-      found[index] = { ...b, from: a.from };
+      found[index] = { ...b, from: word(a.from - 1) === 'not' ? a.from - 1 : a.from };
     }
   }
-  return found.filter((span) => span.clear);
+  // "3, not 4"
+  return found.filter((span) => span.clear && word(span.from - 1) !== 'not');
 }
