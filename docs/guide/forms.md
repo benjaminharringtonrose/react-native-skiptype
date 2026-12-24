@@ -76,6 +76,10 @@ Anything else, such as a list of objects, is skipped, with a warning during deve
 
 If someone fills a field by hand while they're speaking, their typing wins. The bar says that the field wasn't filled. With a review, the answer is there but starts unticked.
 
+### Changing a list
+
+"Add food" and "take off the ham" change what's in a list, and "music and travel" replaces it. Emptying a list completely has to be done by hand.
+
 ## Help the engine
 
 Labels and hints matter more than anything else for accuracy. Put them in the schema:

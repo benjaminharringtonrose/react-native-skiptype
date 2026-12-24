@@ -9,6 +9,7 @@ import type { JSX, ReactNode } from 'react';
 import {
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useColorScheme,
@@ -19,17 +20,56 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { ExpenseScreen } from './examples/expense';
+import { JobScreen } from './examples/job';
+import { PizzaScreen } from './examples/pizza';
+import { ProfileScreen } from './examples/profile';
+import { TableScreen } from './examples/table';
+import { VisitScreen } from './examples/visit';
 import { HowItWorks } from './how';
-import { ProfileScreen } from './profile-screen';
 import { usePalette } from './theme';
 
 const Drawer = createDrawerNavigator();
 
+const EXAMPLES: Record<string, () => JSX.Element> = {
+  Profile: ProfileScreen,
+  Table: TableScreen,
+  Pizza: PizzaScreen,
+  Expense: ExpenseScreen,
+  Visit: VisitScreen,
+  Job: JobScreen,
+};
+
 const PAGES: Record<string, { title: string; about: string; icon: string }> = {
   Profile: {
     title: 'Create your profile',
-    about: 'Fill a form by voice',
-    icon: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+    about: 'With or without a check',
+    icon: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 20a7 7 0 0 1 14 0',
+  },
+  Table: {
+    title: 'Book a table',
+    about: 'The smallest setup',
+    icon: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8 3v4M16 3v4',
+  },
+  Pizza: {
+    title: 'Order a pizza',
+    about: 'Add to a list, and take from it',
+    icon: 'M4 7c5-3 11-3 16 0L12 21ZM10 11h.01M14 11h.01M12 15h.01',
+  },
+  Expense: {
+    title: 'Add an expense',
+    about: 'Answers under their fields',
+    icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6',
+  },
+  Visit: {
+    title: 'See a doctor',
+    about: 'Asks only when unsure',
+    icon: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6Z',
+  },
+  Job: {
+    title: 'Apply for a job',
+    about: 'One form, three steps',
+    icon: 'M5 8h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 8ZM9 8V5h6v3M3.5 13h17',
   },
   HowItWorks: {
     title: 'How it works',
@@ -72,13 +112,15 @@ export function App(): JSX.Element {
               swipeEdgeWidth: 40,
             }}
           >
-            <Drawer.Screen name="Profile">
-              {({ navigation }) => (
-                <Page name="Profile" onMenu={navigation.openDrawer}>
-                  <ProfileScreen />
-                </Page>
-              )}
-            </Drawer.Screen>
+            {Object.entries(EXAMPLES).map(([name, Example]) => (
+              <Drawer.Screen key={name} name={name}>
+                {({ navigation }) => (
+                  <Page name={name} onMenu={navigation.openDrawer}>
+                    <Example />
+                  </Page>
+                )}
+              </Drawer.Screen>
+            ))}
             <Drawer.Screen name="HowItWorks">
               {({ navigation }) => (
                 <Page name="HowItWorks" onMenu={navigation.openDrawer}>
@@ -148,7 +190,7 @@ function Menu({ state, navigation }: DrawerContentComponentProps): JSX.Element {
         <Text style={[styles.about, { color: theme.muted }]}>Example app</Text>
       </View>
 
-      <View style={styles.items}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.items}>
         {state.routes.map((route, index) => {
           const page = PAGES[route.name];
           const on = index === state.index;
@@ -174,7 +216,7 @@ function Menu({ state, navigation }: DrawerContentComponentProps): JSX.Element {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={styles.links}>
         {[
@@ -241,15 +283,15 @@ const styles = StyleSheet.create({
   brand: { paddingHorizontal: 14, paddingBottom: 28 },
   name: { fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
   about: { fontSize: 14, lineHeight: 20 },
-  items: { flex: 1, gap: 6 },
+  items: { gap: 4, paddingBottom: 12 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 64,
+    minHeight: 60,
     borderRadius: 18,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   itemTitle: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
   links: { paddingHorizontal: 14 },

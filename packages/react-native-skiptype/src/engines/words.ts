@@ -19,10 +19,14 @@ const FILLER = new Set(
 /** Too common to stand for a whole label such as "Safe to use" or "Get updates". */
 const COMMON = new Set('use get send have want need receive go take over under up'.split(' '));
 
+/** These say little about a longer label: "30 years old" isn't "Years of experience". */
+const GENERIC = /^(?:years?|months?|work(?:s|ed|ing)?)$/;
+
 /** "Service", "services" and "servicing" are one word. "Notes" and "not" aren't. */
 export function stem(word: string): string {
   if (word.length < 4) return word;
   return word
+    .replace(/tely$/, 'te') // "Work remotely"
     .replace(/ies$/, 'y')
     .replace(/(ss|x|zz|ch|sh)es$/, '$1')
     .replace(/([^s])s$/, '$1')
@@ -112,7 +116,14 @@ export function findMentions(speech: Speech, fields: readonly Field[]): Mention[
         } else if (!FILLER.has(tokens[next]?.text ?? '')) break;
       }
       const words = tokens.slice(index, to + 1).map((token) => token.text);
-      if (!words.every((word) => COMMON.has(word) || FILLER.has(word) || /^\d/.test(word))) {
+      const last = runs.at(-1);
+      // "The smoke detector doesn't work" has named it already.
+      const named = last?.field === field && index - last.to < 4;
+      const vague = !named && seen.size < own.size && words.every((word) => GENERIC.test(word));
+      if (
+        !vague &&
+        !words.every((word) => COMMON.has(word) || FILLER.has(word) || /^\d/.test(word))
+      ) {
         runs.push({ field, from: index, to, size: seen.size, share: seen.size / own.size });
       }
       index = to;

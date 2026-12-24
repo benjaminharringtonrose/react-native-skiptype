@@ -223,7 +223,8 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
       label: resolved?.title ?? humanize(path),
       ...(resolved?.hint && { hint: resolved.hint }),
       ...kind,
-      ...(required && { required }),
+      // A list that may be empty has no answer missing.
+      ...(required && !(kind.type.endsWith('[]') && !schema?.minItems) && { required }),
       ...(bound(schema?.minimum) !== undefined && { minimum: bound(schema?.minimum) }),
       ...(bound(schema?.maximum) !== undefined && { maximum: bound(schema?.maximum) }),
       ...override,

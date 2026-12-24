@@ -19,9 +19,10 @@ const SCALES = new Map([
   ['million', 1e6],
   ['billion', 1e9],
 ]);
-const CORRECTION = /^(?:no|sorry|wait|mean|actually|rather|scratch)$/;
-const BETWEEN_NUMBERS =
-  /^(?:no|sorry|wait|i|mean|actually|rather|scratch|that|it's|it|is|was|make|not)$/;
+export const CORRECTION: RegExp = /^(?:no|sorry|wait|mean|actually|rather|scratch)$/;
+/** Words that can stand between a mistake and its correction. */
+export const BETWEEN: RegExp =
+  /^(?:dollars?|bucks|euros?|pounds?|years?|percent|no|sorry|wait|i|mean|actually|rather|scratch|that|it's|it|is|was|make|not)$/;
 /** Larger and smaller units that are said together: "5 foot 11", "2 hours and 30 minutes". */
 const PAIRS: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^(?:foot|feet|ft)$/, /./],
@@ -29,7 +30,6 @@ const PAIRS: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^(?:hours?|hrs?)$/, /^(?:minutes?|mins?)$/],
   [/^(?:pounds?|lbs?)$/, /^(?:ounces?|oz)$/],
   [/^years?$/, /^months?$/],
-  [/^(?:dollars?|bucks|euros?|pounds?)$/, /^(?:cents?|pence|p)$/],
 ];
 
 /**
@@ -167,7 +167,8 @@ export function findNumbers(speech: Speech): NumberSpan[] {
     const before = text.slice(Math.max(0, start - 4), start);
     const after = text.slice(tokens[to]?.end).slice(0, 8);
     if (/[\p{L}\d][-/]?$|\d[.,:'’]$/u.test(before) && digits(from) !== undefined) clear = false;
-    if (/^(?:[/:]\d|\s?(?:[ap]\.?m\b)|(?:st|nd|rd|th)\b|[-–'’]\s?\d)/i.test(after)) clear = false;
+    if (/^(?:[/:]\d|\s?(?:[ap]\.?m\b)|(?:st|nd|rd|th)\b|[-–'’]\s?\d|,\d)/i.test(after))
+      clear = false;
     if (/^[MB]\b/.test(after)) clear = false;
     // The field is probably in dollars. "18 or older" and "forty something" are more than one.
     const [unit, more] = [word(to + 1), word(to + 2)];
@@ -188,7 +189,17 @@ export function findNumbers(speech: Speech): NumberSpan[] {
       found[index - 1] = { ...a, clear: false };
       found[index] = { ...b, clear: false };
     };
-    if (/^(?:to|or|through|until)$/.test(gap.join(' '))) unclear();
+    // "23 dollars and 50 cents" and "23 dollars 50" are one amount.
+    const money = /^(?:dollars?|bucks|euros?|pounds?)(?: and)?$/.test(gap.join(' '));
+    const cents = /^(?:cents?|pence|p)$/.test(word(b.to + 1));
+    const last = b.to + 1 === tokens.length || /^\s*[.,;!?]/.test(text.slice(tokens[b.to]?.end));
+    if (money && (cents || (gap.length === 1 && last)) && b.value > 0 && b.value < 100) {
+      found[index - 1] = { ...a, clear: false };
+      const value = Number((a.value + b.value / 100).toFixed(2));
+      found[index] = { value, from: a.from, to: b.to + (cents ? 1 : 0), clear: a.clear };
+    } else if (/^(?:to|or|through|until)$/.test(gap.join(' '))) unclear();
+    // "45 plus 5" and "3 times 15" are sums.
+    else if (/^(?:\S+ )?(?:plus|minus|times|less)$/.test(gap.join(' '))) unclear();
     else if (gap.length === 0 && /^\s?[-–/'’]\s?$/.test(between(speech, a.to, b.from))) unclear();
     else if (word(a.from - 1) === 'between' && gap.join() === 'and') unclear();
     else if (
@@ -201,7 +212,7 @@ export function findNumbers(speech: Speech): NumberSpan[] {
     } else if (
       (gap.some((said) => CORRECTION.test(said)) ||
         (word(a.from - 1) === 'not' && gap.some((said) => /^it/.test(said)))) &&
-      gap.every((s) => BETWEEN_NUMBERS.test(s))
+      gap.every((s) => BETWEEN.test(s))
     ) {
       // "34, no, 35": the second one, in the place of the first.
       found[index - 1] = { ...a, clear: false };

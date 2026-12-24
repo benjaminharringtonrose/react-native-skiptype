@@ -6,5 +6,9 @@
     "noEmit": true,
     "types": ["node", "jest"]
   },
-  "include": ["snippets", "../packages/react-native-skiptype/test/examples.test.tsx"]
+  "include": [
+    "snippets",
+    "../packages/react-native-skiptype/test/examples.test.tsx",
+    "../packages/react-native-skiptype/test/example-app.test.ts"
+  ]
 }

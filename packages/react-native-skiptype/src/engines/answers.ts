@@ -27,7 +27,7 @@ const SPELLED =
 
 /** Fields whose answers have commas and several sentences' worth of words. */
 const LONG =
-  /\b(?:address|street|notes?|details?|description|comments?|message|about|bio|reason|summary|feedback|instructions?)\b/i;
+  /\b(?:address|street|notes?|details?|description|comments?|message|about|bio|reason|summary|feedback|requests?|instructions?)\b/i;
 const ADDRESS = /\b(?:address|street)\b/i;
 const PHONE = /\b(?:phone|mobile|cell|telephone|fax)\b/i;
 const CODE =
@@ -116,6 +116,7 @@ function endOfAnswer(
   clause: string,
   others: readonly Field[],
   punctuated: boolean,
+  prose = false,
 ): { value: string; sure: boolean } {
   const tokens = tokenize(clause);
   const stems = tokens.map((token) => stem(token.text.replace(/'s$/, '')));
@@ -125,7 +126,7 @@ function endOfAnswer(
     let last = index - 1;
     while (
       last >= 0 &&
-      /^(?:and|the|with|no|not|my|our|but|also)$/.test(tokens[last]?.text ?? '')
+      /^(?:and|the|for|with|no|not|my|our|but|also)$/.test(tokens[last]?.text ?? '')
     ) {
       last--;
     }
@@ -140,8 +141,19 @@ function endOfAnswer(
       : (field.options ?? []).flatMap((o) => [sequence(o), sequence(field.optionLabels?.[o] ?? o)]),
   }));
 
+  const dated = others.some((field) => field.type === 'date');
   for (let index = 1; index < tokens.length; index++) {
-    if (!punctuated && /^(?:i|i'm|i've|i'd|my|let's|leave|skip)$/.test(tokens[index]?.text ?? '')) {
+    if (
+      !punctuated &&
+      /^(?:i|i'm|i've|i'd|my|let's|leave|skip|add|remove)$/.test(tokens[index]?.text ?? '')
+    ) {
+      return { value: cut(index), sure: false };
+    }
+    if (
+      !punctuated &&
+      dated &&
+      /^(?:today|tonight|tomorrow|yesterday)$/.test(tokens[index]?.text ?? '')
+    ) {
       return { value: cut(index), sure: false };
     }
     for (const { field, label, options } of known) {
@@ -155,6 +167,12 @@ function endOfAnswer(
           findNumbers(following)[0]?.from === 0 ||
           tokens[next]?.text.includes('@');
         if (follows) return { value: cut(index), sure: true };
+        // "Lee for 4 guests", but not "iPhone 17 quantity is 1".
+        const amount = field.type === 'number' || field.type === 'integer';
+        const count = listen(tokens[index - 1]?.text ?? '');
+        if (amount && !prose && index > 1 && findNumbers(count).length > 0) {
+          return { value: cut(index - 1), sure: true };
+        }
       }
       if (options.some((option) => at(option, index))) {
         return { value: cut(index), sure: false };
@@ -179,14 +197,19 @@ function spell(answer: string, letters: string): string {
 /** What comes after "the city is", or `undefined` when that isn't an answer. */
 export function readAnswer(
   speech: Speech,
-  { field, to }: Mention,
+  { field, from, to }: Mention,
   fields: readonly Field[],
 ): Answer | undefined {
   const { text, tokens } = speech;
   const label = tokens[to];
   if (!label) return undefined;
   const rest = text.slice(label.end);
-  const link = LINK.exec(rest)?.[0] ?? (label.text.endsWith("'s") ? /^\s*/.exec(rest)?.[0] : null);
+  const before = text.slice(0, tokens[from]?.start).slice(-40);
+  const change = /\b(?:change|set|update|switch|correct)\s+(?:(?:the|my)\s+)?$/i.test(before);
+  const link =
+    LINK.exec(rest)?.[0] ??
+    (change ? /^\s+to\s+/i.exec(rest)?.[0] : undefined) ??
+    (label.text.endsWith("'s") ? /^\s*/.exec(rest)?.[0] : null);
   if (link === null || link === undefined) {
     // "Phone 555 010 0199" needs no "is".
     if (field.type !== 'string' || !matches(field, PHONE)) return undefined;
@@ -250,7 +273,7 @@ export function readAnswer(
   }
   if (/^(?:not|no longer)\s/i.test(tail) && !long) return undefined;
 
-  const { value, sure } = endOfAnswer(tail, others, punctuated || long);
+  const { value, sure } = endOfAnswer(tail, others, punctuated || long, long);
   let said = value;
   while (TRAILING.test(said)) said = said.replace(TRAILING, '');
   said = said.replace(/[\s,]{1,8}$/, '');

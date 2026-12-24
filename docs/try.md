@@ -4,11 +4,18 @@
 import { withBase } from 'vitepress';
 </script>
 
-This is the [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example), running in your browser with your own microphone. Tap the microphone, allow access, and say something like:
+This is the [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example), running in your browser with your own microphone. Tap the microphone, allow access, and read out one of the sentences under "Try saying". Tap stop, and the form fills in.
 
-> First name is Maria, last name is Lopez, age 34, city is Austin, I like music and travel, and send me the newsletter
+The menu has six forms, and each shows something different:
 
-Tap stop, and the form fills in.
+| Form | What to look at |
+| --- | --- |
+| [Create your profile](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/profile.tsx) | React Hook Form, with and without checking the answers first |
+| [Book a table](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/table.tsx) | The smallest setup, with plain React state |
+| [Order a pizza](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/pizza.tsx) | Adding to a list and taking from it, and an address inside the order |
+| [Add an expense](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/expense.tsx) | Answers to check under each field, instead of in a sheet |
+| [See a doctor](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/visit.tsx) | Asking for a check only when something looks off |
+| [Apply for a job](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example/src/examples/job.tsx) | One form over three steps |
 
 <iframe class="try" :src="withBase('/app/index.html')" title="The example app" allow="microphone"></iframe>
 
