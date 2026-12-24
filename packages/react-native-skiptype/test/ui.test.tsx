@@ -15,12 +15,7 @@ import {
   useSkiptype,
   useSuggestion,
 } from '../src';
-import {
-  createMockEngine,
-  createMockForm,
-  createMockPhotos,
-  createMockVoice,
-} from '../src/testing';
+import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
 
 const schema = z.object({
   make: z.string(),
@@ -54,7 +49,6 @@ async function setup(children?: (controller: SkiptypeController) => ReactNode) {
     <SkiptypeProvider
       engine={engine}
       voice={voice}
-      photos={createMockPhotos(null)}
       theme={(scheme) => ({ accent: scheme === 'dark' ? '#fff' : '#000' })}
       strings={{ prompt: 'Speak up' }}
     >
@@ -151,25 +145,17 @@ describe('<Skiptype>', () => {
     await press('Try again');
     expect(screen.getByText('Speak up')).toBeOnTheScreen();
   });
-
-  it('opens the camera, and hides its button on request', async () => {
-    await setup();
-    await press('Fill from a photo');
-    expect(screen.getByText('Speak up')).toBeOnTheScreen();
-    await setup((c) => <Skiptype controller={c} camera={false} />);
-    expect(screen.queryByRole('button', { name: 'Fill from a photo' })).toBeNull();
-  });
 });
 
 describe('customizing', () => {
   it('renders your own rows', async () => {
-    await setup((c) => (
+    const { voice } = await setup((c) => (
       <SkiptypeReview
         controller={c}
         renderSuggestion={(s) => <Text>{`${s.field.label}=${String(s.value)}`}</Text>}
       />
     ));
-    await act(() => controller.addText(SPEECH));
+    await act(() => speak(controller, voice, SPEECH));
     expect(screen.getByText('Make=Vaillant')).toBeOnTheScreen();
   });
 
@@ -180,13 +166,13 @@ describe('customizing', () => {
       renders.push(path);
       return <Text>{String(suggestion?.included)}</Text>;
     }
-    await setup(() => (
+    const { voice } = await setup(() => (
       <>
         <Probe path="make" />
         <Probe path="work" />
       </>
     ));
-    await act(() => controller.addText(SPEECH));
+    await act(() => speak(controller, voice, SPEECH));
     renders.length = 0;
     await act(async () => controller.include('make', false));
     expect(renders).toEqual(['make']);
@@ -195,11 +181,13 @@ describe('customizing', () => {
 
 describe('useSkiptype', () => {
   it('works with a React Hook Form form as it is', async () => {
+    const voice = createMockVoice();
+    const engine = createMockEngine(REPLY);
     const { result } = await renderHook(() => {
       const form = useForm<z.infer<typeof schema>>({ defaultValues: { make: 'Ideal' } });
-      return { form, skiptype: useSkiptype({ schema, form, engine: createMockEngine(REPLY) }) };
+      return { form, skiptype: useSkiptype({ schema, form, voice, engine }) };
     });
-    await act(() => result.current.skiptype.addText(SPEECH));
+    await act(() => speak(result.current.skiptype, voice, SPEECH));
     expect(result.current.skiptype.getState().suggestions.make?.flags).toEqual(['overwrites']);
     await act(async () => {
       result.current.skiptype.apply();

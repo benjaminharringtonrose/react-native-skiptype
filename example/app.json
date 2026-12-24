@@ -19,8 +19,6 @@
         {
           "microphonePermission": "Speak to fill in the form.",
           "speechRecognitionPermission": "Turn what you say into answers.",
-          "cameraPermission": "Photograph a label to fill in the form.",
-          "photosPermission": "Choose a photo to fill in the form.",
           "onDevice": true
         }
       ]

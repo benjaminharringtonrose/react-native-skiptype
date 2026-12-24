@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSkiptypeState } from '../react/hooks';
-import { SkiptypeBar, type SkiptypeBarProps, TextButton } from './bar';
+import { SkiptypeBar, TextButton } from './bar';
 import { NATIVE_DRIVER, useReduceMotion } from './motion';
 import { SkiptypeReview, type SkiptypeReviewProps } from './review';
 import { useStrings } from './strings';
@@ -22,8 +22,6 @@ import { useTheme } from './theme';
 export interface SkiptypeSheetProps extends Omit<SkiptypeReviewProps, 'style'> {
   /** Space below the buttons, for the home indicator. Pass your safe area inset. Default 24. */
   bottomInset?: number;
-  /** What the camera button opens, or `false` to hide it. Default `ask`. */
-  camera?: SkiptypeBarProps['camera'];
 }
 
 /** A bottom sheet that opens when there is something to check. */
@@ -33,7 +31,6 @@ export function SkiptypeSheet({
   theme: themeOverride,
   strings: stringsOverride,
   bottomInset = 24,
-  camera,
 }: SkiptypeSheetProps): JSX.Element {
   const theme = useTheme(themeOverride);
   const strings = useStrings(stringsOverride);
@@ -130,7 +127,6 @@ export function SkiptypeSheet({
           <View style={styles.footer}>
             <SkiptypeBar
               controller={controller}
-              camera={camera}
               theme={themeOverride}
               strings={{
                 ...stringsOverride,

@@ -6,9 +6,9 @@
 
 Skiptype turns your schema into a flat list of fields. Each has a path, a type, a label and maybe options or limits. That list tells the engine what to look for, and tells the speech recognizer which words to expect.
 
-## 2. Collect inputs
+## 2. Listen
 
-Speech, typed text and photos are all inputs. They add up: someone can describe a visit, photograph a label, then correct one detail. Every run sees all of them, and later ones win.
+Each time someone speaks, it becomes one input. Inputs add up: someone can describe a visit, then speak again to add or correct a detail. Every run sees all of them, and later ones win.
 
 ## 3. Extract
 

@@ -19,7 +19,7 @@ package checks.
 ```bash
 npm run build
 npm start -w skiptype-example     # demo mode, in Expo Go
-npm run ios -w skiptype-example   # development build, for the real microphone and camera
+npm run ios -w skiptype-example   # development build, for the real microphone
 ```
 
 Tap **Demo** at the top right to switch to live mode. To use Claude there, see the top of

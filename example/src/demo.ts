@@ -1,14 +1,7 @@
-import { Image } from 'react-native';
-import type {
-  Engine,
-  PhotoSource,
-  RawExtraction,
-  RawSuggestion,
-  VoiceSource,
-} from 'react-native-skiptype';
+import type { Engine, RawExtraction, RawSuggestion, VoiceSource } from 'react-native-skiptype';
 
 /**
- * A scripted microphone, camera and model, so the example works in a simulator
+ * A scripted microphone and model, so the example works in a simulator
  * with no API key. Everything between them and the form is the real library.
  */
 
@@ -28,12 +21,6 @@ const SPOKEN: RawExtraction = {
   hours: { value: 2, quote: 'about two hours', sure: false },
   safeToUse: { value: true, quote: 'safe to use' },
   nextVisit: { value: `${nextYear}-12-03`, quote: 'December third next year' },
-};
-
-const PRINTED: RawExtraction = {
-  make: { value: 'Halden', quote: 'HALDEN' },
-  model: { value: 'Comfort 30', quote: 'Comfort 30' },
-  serialNumber: { value: 'HC30-0092417', quote: 'S/N HC30-0092417' },
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -56,36 +43,21 @@ export const demoVoice: VoiceSource = {
   },
 };
 
-export const demoPhotos: PhotoSource = {
-  async capture() {
-    return { uri: DATA_PLATE, mimeType: 'image/png', width: 960, height: 640 };
-  },
-};
-
 export const demoEngine: Engine = {
   name: 'demo',
   speculative: true,
   async extract({ inputs }, { signal, onPartial }) {
-    const heard = inputs.map((input) => (input.kind === 'photo' ? '' : input.text)).join(' ');
-    const photo = inputs.find((input) => input.kind === 'photo');
+    const heard = inputs.map((input) => input.text).join(' ');
     const spoken = Object.entries(SPOKEN).filter(([, { quote }]) =>
       [quote ?? ''].flat().every((words) => heard.includes(words)),
     );
-    const printed = photo
-      ? Object.entries(PRINTED).map(
-          ([path, found]) => [path, { ...found, from: photo.id }] as const,
-        )
-      : [];
-
     const result: Record<string, RawSuggestion> = {};
-    for (const [path, found] of [...spoken, ...printed]) {
+    for (const [path, found] of spoken) {
       if (signal.aborted) break;
       await wait(70);
-      result[path] = found as RawSuggestion;
+      result[path] = found;
       onPartial({ ...result });
     }
     return result;
   },
 };
-
-const DATA_PLATE = Image.resolveAssetSource(require('../assets/plate.png'))?.uri ?? '';

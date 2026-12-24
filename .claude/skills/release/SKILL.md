@@ -12,8 +12,8 @@ yourself: publishing can't be undone, and a maintainer decides when.
    `.changeset/`. Add missing ones: `patch` for fixes, `minor` for features and, before 1.0, for
    breaking changes. Write for app developers, and say what to change for a breaking one.
 2. Run `npm run check` and `npm run docs:build`.
-3. If the voice, photo or on-device code, or `app.plugin.js`, changed, ask for a check on a real
-   phone. CI can't test a microphone or camera.
+3. If the voice or on-device code, or `app.plugin.js`, changed, ask for a check on a real
+   phone. CI can't test a microphone.
 4. If the prompt or reply format changed, ask someone with an API key to run the evals.
 5. Push. CI opens a "Version packages" pull request. Merging it publishes.
 

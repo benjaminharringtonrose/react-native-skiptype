@@ -139,7 +139,7 @@ function findTime(text: string): { value: string; quote: string } | null {
  * Matches options, numbers, dates and "label is value" phrases with plain rules.
  *
  * It is instant, free, works offline and needs no model. It also understands far
- * less than one: English only, no photos, and no paraphrasing. Use it for demos,
+ * less than one: English only, and no paraphrasing. Use it for demos,
  * tests, or as the last step of `createFallbackEngine`.
  */
 export function createKeywordEngine(): Engine {
@@ -147,15 +147,12 @@ export function createKeywordEngine(): Engine {
     name: 'keyword',
     speculative: true,
 
-    isAvailable: (request) => request.inputs.some((input) => input.kind !== 'photo'),
-
     async extract({ fields, inputs, today }) {
       const words = new Map(fields.map((field) => [field.path, keywords(field)]));
       const found: Record<string, RawSuggestion> = {};
       const count = (type: Field['type']) => fields.filter((field) => field.type === type).length;
 
       for (const input of inputs) {
-        if (input.kind === 'photo') continue;
         const { text, id } = input;
         const tokens = tokenize(text);
         const stems = tokens.map((token) => stem(token.text));

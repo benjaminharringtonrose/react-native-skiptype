@@ -14,7 +14,6 @@ Connects a form. The controller stays the same object and never causes a render.
 | `form`            | `FormAdapter`             | required               | `useForm()` from React Hook Form, or an [adapter](/guide/forms) |
 | `engine`          | `Engine`                  | from the provider      | Turns inputs into values                                        |
 | `voice`           | `VoiceSource`             | from the provider      | The microphone                                                  |
-| `photos`          | `PhotoSource`             | from the provider      | The camera and photo library                                    |
 | `fields`          | `FieldOverrides`          |                        | Labels, hints, or `false` to leave a field out                  |
 | `instructions`    | `string`                  |                        | Guidance for the engine about this form                         |
 | `locale`          | `string`                  | from the provider      | Language tag, such as `en-GB`                                   |
@@ -36,10 +35,7 @@ Connects a form. The controller stays the same object and never causes a render.
 | ---------------------------- | ----------------------------------------------------- |
 | `listen()`                   | Ask for permission if needed, and open the microphone |
 | `stopListening()`            | Close it and extract                                  |
-| `takePhoto()`, `pickPhoto()` | Open the camera or the photo library, then extract    |
-| `addText(text)`              | Extract from typed text                               |
-| `addPhoto(photo)`            | Extract from a photo you already have                 |
-| `retry()`                    | Run the engine again on everything collected          |
+| `retry()`                    | Run the engine again on everything said so far          |
 
 ### Review
 
@@ -60,7 +56,6 @@ Connects a form. The controller stays the same object and never causes a render.
 | `subscribe(listener)` | Called on every change. Returns a function that stops it. |
 | `onLevel(listener)`   | Microphone level from 0 to 1                              |
 | `getFields()`         | The fields the engine is told about                       |
-| `hasPhotos`           | Whether a photo source is set                             |
 
 Methods don't use `this`, so you can pass them straight to `onPress`.
 

@@ -17,7 +17,6 @@ export function useSkiptype(options: SkiptypeOptions): SkiptypeController {
     ...options,
     engine: options.engine ?? defaults.engine,
     voice: options.voice ?? defaults.voice,
-    photos: options.photos ?? defaults.photos,
     locale: options.locale ?? defaults.locale,
   };
   const [controller] = useState(() => createSkiptype(merged));

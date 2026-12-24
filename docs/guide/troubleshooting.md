@@ -6,7 +6,7 @@ You're running in Expo Go, or your build is older than the install. Speech recog
 
 ## Speech does nothing on Android
 
-Check that no plugin blocks the microphone. `"microphonePermission": false` on `expo-image-picker` blocks it for the whole app. Use the [Skiptype plugin](/guide/installation#config-plugin) in its place, and build again.
+Check that no plugin blocks the microphone. If your app uses `expo-image-picker`, `"microphonePermission": false` in its plugin options blocks the microphone for the whole app. Remove it, and build again.
 
 Some Android phones and most emulators have no speech service. Install or update the Google app.
 
@@ -41,11 +41,10 @@ Every error has a `code`. `onError` receives them, and `state.error` holds the l
 
 | Code                 | Meaning                                                                       |
 | -------------------- | ----------------------------------------------------------------------------- |
-| `permission-denied`  | Microphone, speech or camera access was refused. Only Settings can change it. |
+| `permission-denied`  | Microphone or speech access was refused. Only Settings can change it. |
 | `voice-failed`       | The recognizer stopped with an error                                          |
-| `photo-failed`       | The photo couldn't be taken or read                                           |
 | `engine-unavailable` | No engine can run on this phone                                               |
 | `engine-failed`      | The model or the connection failed                                            |
 | `bad-response`       | The reply was cut off or malformed                                            |
 | `timeout`            | No answer within `timeout`, 30 seconds by default                             |
-| `not-configured`     | An engine or source is missing                                                |
+| `not-configured`     | An engine or voice source is missing                                                |

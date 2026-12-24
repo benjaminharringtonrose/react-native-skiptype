@@ -1,11 +1,9 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import {
   type ExpoSpeechRecognitionOptions,
   ExpoSpeechRecognitionModule as Speech,
 } from 'expo-speech-recognition';
 import { Platform } from 'react-native';
-import { type PhotoSource, SkiptypeError, type VoiceSource } from './core/types';
+import { SkiptypeError, type VoiceSource } from './core/types';
 
 export interface ExpoVoiceOptions {
   /** Refuse to send audio to Apple or Google. Fails if the language is not on the phone. */
@@ -90,56 +88,6 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
           close();
           Speech.abort();
         },
-      };
-    },
-  };
-}
-
-export interface ExpoPhotosOptions {
-  /** Longest side in pixels after shrinking. Default 1280, which keeps small print readable. */
-  maxSize?: number;
-  /** JPEG quality from 0 to 1. Default 0.7. */
-  quality?: number;
-  /** Include base64 data. Default true. Set it to false if you only use on-device engines. */
-  base64?: boolean;
-}
-
-/**
- * The camera and photo library through `expo-image-picker`. Photos are shrunk on
- * the phone, which makes both the upload and the model faster.
- */
-export function expoPhotos(options: ExpoPhotosOptions = {}): PhotoSource {
-  const { maxSize = 1280, quality = 0.7, base64 = true } = options;
-  return {
-    async capture(from) {
-      if (from === 'camera') {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          throw new SkiptypeError('permission-denied', 'Camera access was refused.');
-        }
-      }
-      const launch =
-        from === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-      const picked = await launch({ mediaTypes: ['images'], quality: 1, exif: false });
-      const asset = picked.canceled ? undefined : picked.assets[0];
-      if (!asset) return null;
-
-      const context = ImageManipulator.manipulate(asset.uri);
-      if (Math.max(asset.width, asset.height) > maxSize) {
-        context.resize(asset.width >= asset.height ? { width: maxSize } : { height: maxSize });
-      }
-      const image = await context.renderAsync();
-      const saved = await image.saveAsync({
-        base64,
-        compress: quality,
-        format: SaveFormat.JPEG,
-      });
-      return {
-        uri: saved.uri,
-        width: saved.width,
-        height: saved.height,
-        mimeType: 'image/jpeg',
-        ...(saved.base64 && { base64: saved.base64 }),
       };
     },
   };

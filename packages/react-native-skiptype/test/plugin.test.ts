@@ -2,9 +2,10 @@ import { join } from 'node:path';
 import { compileModsAsync, type ExportedConfigWithProps } from 'expo/config-plugins';
 import withSkiptype from '../app.plugin.js';
 
-const example = join(__dirname, '../../../example');
+// Not the example: once it has been built, its own Info.plist would be read too.
+const root = join(__dirname, '..');
 
-async function build(options?: object, projectRoot = example) {
+async function build(options?: object, projectRoot = root) {
   const config = withSkiptype(
     { name: 'app', slug: 'app', _internal: { projectRoot } } as never,
     options as never,
@@ -22,17 +23,17 @@ async function build(options?: object, projectRoot = example) {
 }
 
 describe('config plugin', () => {
-  it('asks for everything speech and photos need, in your words', async () => {
-    const config = await build({ cameraPermission: 'Show us the label' });
+  it('asks for what speech needs, in your words, and nothing else', async () => {
+    const config = await build({ microphonePermission: 'Speak to us' });
     expect(config.ios?.infoPlist).toMatchObject({
-      NSMicrophoneUsageDescription: expect.stringContaining('microphone'),
+      NSMicrophoneUsageDescription: 'Speak to us',
       NSSpeechRecognitionUsageDescription: expect.stringContaining('answers'),
-      NSCameraUsageDescription: 'Show us the label',
-      NSPhotoLibraryUsageDescription: expect.any(String),
     });
+    expect(config.ios?.infoPlist).not.toHaveProperty('NSCameraUsageDescription');
+    expect(config.ios?.infoPlist).not.toHaveProperty('NSPhotoLibraryUsageDescription');
   });
 
-  it('never blocks the microphone on Android while speech is installed', async () => {
+  it('asks for the microphone on Android', async () => {
     const config = await build();
     expect(config.android?.permissions).toContain('android.permission.RECORD_AUDIO');
     const { manifest } = config._internal.modResults.android.manifest;

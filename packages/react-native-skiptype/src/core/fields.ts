@@ -118,7 +118,7 @@ function warn(message: string): void {
  * Read the fillable fields out of a schema.
  *
  * Nested objects become dotted paths. Anything that cannot be filled from a
- * sentence or a photo, such as an array of objects, is skipped with a
+ * sentence, such as an array of objects, is skipped with a
  * development warning. Pass `false` for a field to skip it silently.
  */
 export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): Field[] {

@@ -1,17 +1,16 @@
 # Quick start
 
-This adds voice and photos to a React Hook Form screen in an Expo app.
+This adds voice to a React Hook Form screen in an Expo app.
 
 ## 1. Install
 
 ```sh
-npx expo install react-native-skiptype zod react-hook-form \
-  expo-speech-recognition expo-image-picker expo-image-manipulator
+npx expo install react-native-skiptype zod react-hook-form expo-speech-recognition
 ```
 
 ## 2. Add the config plugin
 
-It sets up microphone, speech, camera and photo permissions for both platforms.
+It sets up microphone and speech permissions for both platforms.
 
 ```json
 {
@@ -28,7 +27,7 @@ Then make a development build with `npx expo run:ios` or `npx expo run:android`.
 ```tsx
 import { useForm } from 'react-hook-form';
 import { createKeywordEngine, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { expoPhotos, expoVoice } from 'react-native-skiptype/expo';
+import { expoVoice } from 'react-native-skiptype/expo';
 import { z } from 'zod';
 
 const visitSchema = z.object({
@@ -39,11 +38,10 @@ const visitSchema = z.object({
 
 const engine = createKeywordEngine();
 const voice = expoVoice();
-const photos = expoPhotos();
 
 export function VisitScreen() {
   const form = useForm<z.infer<typeof visitSchema>>();
-  const skiptype = useSkiptype({ schema: visitSchema, form, engine, voice, photos });
+  const skiptype = useSkiptype({ schema: visitSchema, form, engine, voice });
 
   return (
     <>
@@ -58,7 +56,7 @@ Tap the microphone and say "Customer is Mrs Okafor, it took two hours, safe to u
 
 ## 4. Use a real model
 
-The keyword engine needs no setup, but it only understands simple phrases and can't read photos. For real use, call a model from [your server](/guide/server):
+The keyword engine needs no setup, but it only understands simple phrases. For real use, call a model from [your server](/guide/server):
 
 ```tsx
 import { fetch } from 'expo/fetch';

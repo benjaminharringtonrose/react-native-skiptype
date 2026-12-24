@@ -1,6 +1,6 @@
 # react-native-skiptype
 
-Fills an app's existing form from speech, photos or text. An engine proposes values, Skiptype
+Fills an app's existing form from speech, and only speech. An engine proposes values, Skiptype
 checks them, a person reviews, then they are written. TypeScript only, no native code.
 
 ## Layout
@@ -12,7 +12,7 @@ checks them, a person reviews, then they are written. TypeScript only, no native
 | `.../src/react/`, `.../src/ui/`            | Hooks, provider, bar, sheet, review rows                                                                                                                                                                                                                               |
 | `.../src/expo.ts`, `on-device.ts`          | The only files that import Expo modules                                                                                                                                                                                                                                |
 | `.../src/server.ts`, `server/anthropic.ts` | Handler for the developer's server. Web standards only                                                                                                                                                                                                                 |
-| `.../app.plugin.js`                        | Expo config plugin: permissions for every optional module                                                                                                                                                                                                              |
+| `.../app.plugin.js`                        | Expo config plugin: speech permissions and on-device build settings                                                                                                                                                                                                              |
 | `.../test/`, `bench/`, `evals/`            | Tests, time budgets, accuracy against a real model                                                                                                                                                                                                                     |
 | `example/`                                 | Expo app. Demo mode is scripted and runs in Expo Go; Live needs a development build                                                                                                                                                                                    |
 | `docs/`                                    | VitePress site. `Demo.vue` runs the real core in the browser                                                                                                                                                                                                           |
@@ -49,8 +49,7 @@ The example, docs and size check read `dist/`, so run `npm run build` after chan
 - **Async work checks that it's still wanted** (`epoch`, `run === current`) before touching state.
 - **API keys never go in an app,** including examples and docs. `authorize` stays required.
 - **`await` every `fc.assert`.** It's asynchronous, and passes silently without it.
-- **`expo-image-picker` with `microphonePermission: false` breaks speech on Android.** The config
-  plugin exists partly to prevent that. Keep its test.
+- **Voice is the only input.** No photos, files or typed text. That was a deliberate choice.
 
 ## Style
 

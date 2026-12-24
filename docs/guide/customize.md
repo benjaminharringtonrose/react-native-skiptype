@@ -6,7 +6,6 @@
 <SkiptypeProvider
   engine={engine}
   voice={voice}
-  photos={photos}
   locale="en-GB"
   theme={{ accent: '#C2410C', radius: 16 }}
 >
@@ -40,13 +39,18 @@ const theme = (scheme) =>
 
 `lightTheme` and `darkTheme` are exported if you want to start from them.
 
+<Shots :shots="[
+  { src: '/shots/review.png', alt: 'The review sheet in the light theme', caption: 'Light' },
+  { src: '/shots/dark.png', alt: 'The review sheet in the dark theme', caption: 'Dark' },
+]" />
+
 ## Text and translation
 
 ```tsx
 <Skiptype
   controller={skiptype}
   strings={{
-    prompt: 'Dites-le ou montrez-le',
+    prompt: 'Touchez pour parler',
     apply: (count) => `Remplir ${count} champs`,
   }}
 />;

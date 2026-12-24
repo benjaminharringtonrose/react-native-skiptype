@@ -6,12 +6,7 @@ import {
   SkiptypeError,
   type SkiptypeOptions,
 } from '../src/core';
-import {
-  createMockEngine,
-  createMockForm,
-  createMockPhotos,
-  createMockVoice,
-} from '../src/testing';
+import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
 
 const schema = z.object({
   make: z.string(),
@@ -50,7 +45,7 @@ function manualEngine(speculative = false) {
       new Promise((resolve, reject) => {
         const last = request.inputs.at(-1);
         calls.push({
-          text: last && last.kind !== 'photo' ? last.text : '',
+          text: last?.text ?? '',
           signal,
           partial: onPartial,
           resolve,
@@ -89,7 +84,7 @@ describe('filling by voice', () => {
       value: 2,
       included: true,
       flags: [],
-      evidence: { quote: 'two hours', inputId: 'speech-1', kind: 'speech' },
+      evidence: { quote: 'two hours', inputId: 'speech-1' },
     });
     expect(form.values).toEqual({ make: '' });
 
@@ -122,7 +117,7 @@ describe('filling by voice', () => {
       locale: 'en-GB',
       instructions: 'Gas boilers only',
       values: { make: 'Ideal' },
-      inputs: [{ kind: 'speech', id: 'speech-1', text: 'hello' }],
+      inputs: [{ id: 'speech-1', text: 'hello' }],
     });
     expect(engine.requests[0]?.fields.map((field) => field.path)).toEqual([
       'make',
@@ -302,8 +297,9 @@ describe('speculative extraction', () => {
 describe('streaming', () => {
   it('shows suggestions as they arrive and keeps untouched rows identical', async () => {
     const { engine, calls } = manualEngine();
-    const { skiptype, state } = setup({ engine });
-    void skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine });
+    void speak(skiptype, voice, SPEECH);
+    await flush();
     calls[0]?.partial({ make: REPLY.make as never });
     expect(state()).toMatchObject({ status: 'thinking', paths: ['make'] });
     const make = state().suggestions.make;
@@ -318,8 +314,9 @@ describe('streaming', () => {
 
   it('ignores partials that arrive after a cancel', async () => {
     const { engine, calls } = manualEngine();
-    const { skiptype, state } = setup({ engine });
-    void skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine });
+    void speak(skiptype, voice, SPEECH);
+    await flush();
     skiptype.cancel();
     calls[0]?.partial(REPLY);
     calls[0]?.resolve(REPLY);
@@ -330,8 +327,8 @@ describe('streaming', () => {
 
 describe('trust', () => {
   const flagsFor = async (raw: RawExtraction, values = {}) => {
-    const { skiptype, state } = setup({ engine: createMockEngine(raw) }, values);
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine: createMockEngine(raw) }, values);
+    await speak(skiptype, voice, SPEECH);
     return state().suggestions;
   };
 
@@ -373,21 +370,21 @@ describe('trust', () => {
     const asyncSchema = z.object({
       make: z.string().refine(async (make) => make !== 'Vaillant', 'Discontinued'),
     });
-    const { skiptype, state } = setup({ schema: asyncSchema });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ schema: asyncSchema });
+    await speak(skiptype, voice, SPEECH);
     await flush();
     expect(state().suggestions.make).toMatchObject({ flags: ['invalid'], issue: 'Discontinued' });
   });
 
   it('lets the app decide what starts ticked', async () => {
-    const { skiptype, state } = setup({ include: () => false });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ include: () => false });
+    await speak(skiptype, voice, SPEECH);
     expect(state().suggestions.make?.included).toBe(false);
   });
 
   it('lists required fields that are still empty', async () => {
-    const { skiptype, state } = setup();
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup();
+    await speak(skiptype, voice, SPEECH);
     expect(state().missing.map((field) => field.path)).toEqual(['work']);
     skiptype.include('make', false);
     expect(state().missing.map((field) => field.path)).toEqual(['make', 'work']);
@@ -396,8 +393,8 @@ describe('trust', () => {
 
 describe('review', () => {
   it('writes only what is included, including edits', async () => {
-    const { form, skiptype, state } = setup();
-    await skiptype.addText(SPEECH);
+    const { voice, form, skiptype, state } = setup();
+    await speak(skiptype, voice, SPEECH);
     skiptype.include('make', false);
     skiptype.edit('hours', '2.5');
     expect(state().suggestions.hours).toMatchObject({ value: 2.5, edited: true, included: true });
@@ -407,17 +404,17 @@ describe('review', () => {
 
   it('keeps an edit when later speech is about something else', async () => {
     const engine = createMockEngine((request) => (request.inputs.length > 1 ? {} : REPLY));
-    const { skiptype, state } = setup({ engine });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine });
+    await speak(skiptype, voice, SPEECH);
     skiptype.edit('make', 'Worcester');
-    await skiptype.addText('It is safe');
+    await speak(skiptype, voice, 'It is safe');
     expect(state().paths).toEqual(['make']);
     expect(state().suggestions.make?.value).toBe('Worcester');
   });
 
   it('flags an edit the schema rejects, and unticks one that is emptied', async () => {
-    const { skiptype, state } = setup();
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup();
+    await speak(skiptype, voice, SPEECH);
     skiptype.edit('hours', 99);
     expect(state().suggestions.hours).toMatchObject({ flags: ['invalid'], included: false });
     skiptype.edit('make', '   ');
@@ -426,22 +423,22 @@ describe('review', () => {
 
   it('can skip review when nothing needs attention', async () => {
     const clean = setup({ review: 'flagged' });
-    await clean.skiptype.addText(SPEECH);
+    await speak(clean.skiptype, clean.voice, SPEECH);
     expect(clean.state().status).toBe('applied');
     expect(clean.form.values).toEqual({ make: 'Vaillant', hours: 2 });
 
     const flagged = setup({ review: 'flagged' }, { make: 'Ideal' });
-    await flagged.skiptype.addText(SPEECH);
+    await speak(flagged.skiptype, flagged.voice, SPEECH);
     expect(flagged.state().status).toBe('review');
     expect(flagged.form.values).toEqual({ make: 'Ideal' });
   });
 
   it('starts fresh after applying', async () => {
     const engine = createMockEngine(REPLY);
-    const { skiptype, state } = setup({ engine });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine });
+    await speak(skiptype, voice, SPEECH);
     skiptype.apply();
-    await skiptype.addText('Something else');
+    await speak(skiptype, voice, 'Something else');
     expect(engine.requests[1]?.inputs).toHaveLength(1);
     expect(state().paths).toEqual([]);
   });
@@ -459,50 +456,6 @@ describe('review', () => {
   });
 });
 
-describe('photos', () => {
-  const photo = { uri: 'file://label.jpg', base64: 'AAAA', width: 10, height: 10 };
-
-  it('extracts from a photo', async () => {
-    const engine = createMockEngine({ make: { value: 'Vaillant', quote: 'VAILLANT' } });
-    const { skiptype, state } = setup({ engine, photos: createMockPhotos(photo) });
-    await skiptype.takePhoto();
-    expect(state().suggestions.make).toMatchObject({
-      flags: [],
-      evidence: { kind: 'photo', quote: 'VAILLANT', inputId: 'photo-1' },
-    });
-  });
-
-  it('combines a photo with what was being said', async () => {
-    const engine = createMockEngine(REPLY);
-    const { voice, skiptype } = setup({ engine, photos: createMockPhotos(photo) });
-    await skiptype.listen();
-    voice.say(SPEECH);
-    await skiptype.takePhoto();
-    expect(voice.listening).toBe(false);
-    expect(engine.requests).toHaveLength(1);
-    expect(engine.requests[0]?.inputs.map((input) => input.kind)).toEqual(['speech', 'photo']);
-  });
-
-  it('still uses the speech if the user backs out of the camera', async () => {
-    const engine = createMockEngine(REPLY);
-    const { voice, skiptype, state } = setup({ engine, photos: createMockPhotos(null) });
-    await skiptype.listen();
-    voice.say(SPEECH);
-    await skiptype.pickPhoto();
-    expect(state().status).toBe('review');
-
-    const idle = setup({ photos: createMockPhotos(null) });
-    await idle.skiptype.takePhoto();
-    expect(idle.state().status).toBe('idle');
-  });
-
-  it('reports a broken camera', async () => {
-    const { skiptype, state } = setup({ photos: createMockPhotos(new Error('lens')) });
-    await skiptype.takePhoto();
-    expect(state().error).toMatchObject({ code: 'photo-failed', message: 'lens' });
-  });
-});
-
 describe('failures', () => {
   it('reports an engine error and recovers with retry', async () => {
     let healthy = false;
@@ -511,8 +464,8 @@ describe('failures', () => {
       return REPLY;
     });
     const onError = jest.fn();
-    const { skiptype, state } = setup({ engine, onError });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine, onError });
+    await speak(skiptype, voice, SPEECH);
     expect(state()).toMatchObject({ status: 'error', error: { code: 'engine-failed' } });
     expect(onError).toHaveBeenCalledWith(expect.any(SkiptypeError));
     healthy = true;
@@ -522,8 +475,9 @@ describe('failures', () => {
 
   it('gives up after the timeout and aborts the engine', async () => {
     const { engine, calls } = manualEngine();
-    const { skiptype, state } = setup({ engine, timeout: 1000 });
-    void skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine, timeout: 1000 });
+    void speak(skiptype, voice, SPEECH);
+    await flush();
     await jest.advanceTimersByTimeAsync(1000);
     expect(state().error?.code).toBe('timeout');
     expect(calls[0]?.signal.aborted).toBe(true);
@@ -554,14 +508,12 @@ describe('failures', () => {
       code: 'not-configured',
       message: expect.stringContaining('`engine`'),
     });
-    await skiptype.addText('hi');
-    expect(skiptype.getState().error?.code).toBe('not-configured');
   });
 
   it('reports an engine that is unavailable', async () => {
     const engine = { ...createMockEngine(REPLY), isAvailable: () => false };
-    const { skiptype, state } = setup({ engine });
-    await skiptype.addText(SPEECH);
+    const { voice, skiptype, state } = setup({ engine });
+    await speak(skiptype, voice, SPEECH);
     expect(state().error?.code).toBe('engine-unavailable');
   });
 
@@ -590,7 +542,7 @@ describe('options', () => {
 
   it('forgets everything on reset', async () => {
     const { voice, skiptype, state } = setup();
-    await skiptype.addText(SPEECH);
+    await speak(skiptype, voice, SPEECH);
     await skiptype.listen();
     skiptype.reset();
     expect(voice.listening).toBe(false);

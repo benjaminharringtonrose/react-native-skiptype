@@ -48,7 +48,7 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Str
 export function anthropic(
   options: AnthropicOptions,
 ): (request: GenerateRequest) => AsyncIterable<string> {
-  return async function* ({ system, prompt, photos, schema, signal }) {
+  return async function* ({ system, prompt, schema, signal }) {
     const send = options.fetch ?? fetch;
     const base = options.baseUrl ?? 'https://api.anthropic.com';
     const response = await send(`${base}/v1/messages`, {
@@ -68,21 +68,7 @@ export function anthropic(
           effort: options.effort ?? 'low',
           format: { type: 'json_schema', schema },
         },
-        messages: [
-          {
-            role: 'user',
-            content: [
-              ...photos.flatMap((photo) => [
-                { type: 'text', text: `${photo.id}:` },
-                {
-                  type: 'image',
-                  source: { type: 'base64', media_type: photo.mimeType, data: photo.base64 },
-                },
-              ]),
-              { type: 'text', text: prompt },
-            ],
-          },
-        ],
+        messages: [{ role: 'user', content: prompt }],
       }),
     });
     if (!response.ok || !response.body) {

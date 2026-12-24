@@ -1,7 +1,5 @@
 import type { JSX } from 'react';
 import {
-  Alert,
-  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -13,28 +11,21 @@ import {
 } from 'react-native';
 import type { SkiptypeController } from '../core/controller';
 import { useSkiptypeState } from '../react/hooks';
-import { CameraIcon, MicIcon, StopIcon } from './icons';
+import { MicIcon, StopIcon } from './icons';
 import { LevelRing, ThinkingDots } from './motion';
 import { type SkiptypeStrings, useStrings } from './strings';
 import { type SkiptypeTheme, useTheme } from './theme';
 
 export interface SkiptypeBarProps {
   controller: SkiptypeController;
-  /**
-   * What the camera button opens. `ask` (default) lets the user choose between
-   * the camera and their photos. `false` hides the button. It is also hidden
-   * when no photo source is configured.
-   */
-  camera?: 'ask' | 'camera' | 'library' | false;
   theme?: Partial<SkiptypeTheme>;
   strings?: Partial<SkiptypeStrings>;
   style?: StyleProp<ViewStyle>;
 }
 
-/** Microphone, camera and live status in one row. */
+/** Microphone and live status in one row. */
 export function SkiptypeBar({
   controller,
-  camera = 'ask',
   theme: themeOverride,
   strings: stringsOverride,
   style,
@@ -87,42 +78,8 @@ export function SkiptypeBar({
         <TextButton label={strings.retry} onPress={controller.retry} theme={theme} />
       ) : open || busy ? (
         <TextButton label={strings.cancel} onPress={controller.reset} theme={theme} />
-      ) : camera && controller.hasPhotos ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={strings.takePhoto}
-          hitSlop={8}
-          onPress={() => openCamera(controller, camera, strings)}
-          style={({ pressed }) => [
-            styles.round,
-            { backgroundColor: theme.sunken, opacity: pressed ? 0.7 : 1 },
-          ]}
-          testID="skiptype-camera"
-        >
-          <CameraIcon color={theme.text} />
-        </Pressable>
       ) : null}
     </View>
-  );
-}
-
-function openCamera(
-  controller: SkiptypeController,
-  camera: 'ask' | 'camera' | 'library',
-  strings: SkiptypeStrings,
-): void {
-  if (camera === 'camera') return void controller.takePhoto();
-  // Browsers have one file picker for both, and no `Alert`.
-  if (camera === 'library' || Platform.OS === 'web') return void controller.pickPhoto();
-  Alert.alert(
-    strings.takePhoto,
-    undefined,
-    [
-      { text: strings.useCamera, onPress: () => void controller.takePhoto() },
-      { text: strings.useLibrary, onPress: () => void controller.pickPhoto() },
-      { text: strings.cancel, style: 'cancel' },
-    ],
-    { cancelable: true },
   );
 }
 

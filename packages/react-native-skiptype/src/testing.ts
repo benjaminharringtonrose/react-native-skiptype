@@ -1,10 +1,9 @@
+import type { SkiptypeController } from './core/controller';
 import { getPath, setPath } from './core/paths';
 import type {
   Engine,
   ExtractRequest,
   FormAdapter,
-  Photo,
-  PhotoSource,
   RawExtraction,
   VoiceHandlers,
   VoiceOptions,
@@ -87,14 +86,23 @@ export function createMockVoice(): MockVoice {
   };
 }
 
-/** A camera that returns the given photo, or `null` to act as if the user backed out. */
-export function createMockPhotos(photo: Photo | null | Error): PhotoSource {
-  return {
-    async capture() {
-      if (photo instanceof Error) throw photo;
-      return photo;
-    },
-  };
+/** Say one thing from start to finish, and wait until the engine has answered. */
+export async function speak(
+  controller: SkiptypeController,
+  voice: MockVoice,
+  transcript: string,
+): Promise<void> {
+  await controller.listen();
+  voice.say(transcript);
+  voice.end();
+  if (controller.getState().status !== 'thinking') return;
+  await new Promise<void>((resolve) => {
+    const stop = controller.subscribe(() => {
+      if (controller.getState().status === 'thinking') return;
+      stop();
+      resolve();
+    });
+  });
 }
 
 export interface MockForm extends FormAdapter {

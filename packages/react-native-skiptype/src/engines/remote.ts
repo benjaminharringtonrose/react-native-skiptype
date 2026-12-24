@@ -69,26 +69,7 @@ export function createRemoteEngine(options: RemoteEngineOptions): Engine {
 
     async extract(request, { signal, onPartial }) {
       if (!send) throw new SkiptypeError('not-configured', 'No fetch implementation was found.');
-      const payload: WireRequest = {
-        v: 1,
-        ...request,
-        inputs: request.inputs.map((input) => {
-          if (input.kind !== 'photo') return input;
-          if (!input.base64) {
-            throw new SkiptypeError(
-              'not-configured',
-              'Remote engines need photos with `base64` data. `expoPhotos()` includes it.',
-            );
-          }
-          return {
-            kind: 'photo',
-            id: input.id,
-            base64: input.base64,
-            mimeType: input.mimeType ?? 'image/jpeg',
-          };
-        }),
-      };
-      const body = JSON.stringify(payload);
+      const body = JSON.stringify({ v: 1, ...request } satisfies WireRequest);
       const attempts = 1 + (options.retries ?? 1);
 
       let response: RemoteResponse | undefined;

@@ -32,7 +32,7 @@ const values = reactive<Record<string, unknown>>({});
 const typed = ref('');
 let line = LINES[0] as string;
 
-/** Plays a sentence back word by word, the way a recognizer reports speech. */
+/** Stands in for a microphone: reports a sentence word by word, as a recognizer does. */
 const voice: VoiceSource = {
   async start({ onTranscript, onEnd }) {
     const words = line.split(' ');
@@ -93,7 +93,8 @@ function play(index: number) {
 function submit() {
   const text = typed.value;
   typed.value = '';
-  void skiptype.addText(text);
+  line = text;
+  void skiptype.listen();
 }
 </script>
 
@@ -106,8 +107,8 @@ function submit() {
         </button>
       </div>
       <form @submit.prevent="submit">
-        <input v-model="typed" aria-label="Your own words" placeholder="Or type your own: customer is…" />
-        <button type="submit" class="solid" :disabled="!typed.trim()">Send</button>
+        <input v-model="typed" aria-label="Your own sentence" placeholder="Or type your own: customer is…" />
+        <button type="submit" class="solid" :disabled="!typed.trim() || state.status === 'listening'">Say it</button>
       </form>
       <p class="live" aria-live="polite">
         <template v-if="state.status === 'listening'">{{ state.transcript || 'Listening…' }}</template>

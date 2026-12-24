@@ -1,5 +1,5 @@
 import type { ExtractRequest } from '../src/core';
-import { expoPhotos, expoVoice } from '../src/expo';
+import { expoVoice } from '../src/expo';
 import { createOnDeviceEngine } from '../src/on-device';
 
 type Listener = (event: unknown) => void;
@@ -22,23 +22,6 @@ jest.mock('expo-speech-recognition', () => ({
   get ExpoSpeechRecognitionModule() {
     return mockSpeech;
   },
-}));
-
-const mockPicker = {
-  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  launchCameraAsync: jest.fn(),
-  launchImageLibraryAsync: jest.fn(),
-};
-jest.mock('expo-image-picker', () => ({
-  requestCameraPermissionsAsync: () => mockPicker.requestCameraPermissionsAsync(),
-  launchCameraAsync: (options: unknown) => mockPicker.launchCameraAsync(options),
-  launchImageLibraryAsync: (options: unknown) => mockPicker.launchImageLibraryAsync(options),
-}));
-
-const mockContext = { resize: jest.fn(), renderAsync: jest.fn() };
-jest.mock('expo-image-manipulator', () => ({
-  ImageManipulator: { manipulate: () => mockContext },
-  SaveFormat: { JPEG: 'jpeg' },
 }));
 
 const mockModel = {
@@ -161,60 +144,13 @@ describe('expoVoice', () => {
   });
 });
 
-describe('expoPhotos', () => {
-  const picked = (width: number, height: number) => ({
-    canceled: false,
-    assets: [{ uri: 'file://big.heic', width, height }],
-  });
-  const saveAsync = jest.fn(async () => ({
-    uri: 'file://s.jpg',
-    width: 1280,
-    height: 960,
-    base64: 'AA',
-  }));
-  beforeEach(() => mockContext.renderAsync.mockResolvedValue({ saveAsync }));
-
-  it('shrinks the longest side and returns a JPEG', async () => {
-    mockPicker.launchCameraAsync.mockResolvedValue(picked(4000, 3000));
-    await expect(expoPhotos().capture('camera')).resolves.toEqual({
-      uri: 'file://s.jpg',
-      width: 1280,
-      height: 960,
-      mimeType: 'image/jpeg',
-      base64: 'AA',
-    });
-    expect(mockContext.resize).toHaveBeenCalledWith({ width: 1280 });
-    expect(saveAsync).toHaveBeenCalledWith({ base64: true, compress: 0.7, format: 'jpeg' });
-  });
-
-  it('handles portrait photos and never enlarges small ones', async () => {
-    mockPicker.launchImageLibraryAsync.mockResolvedValue(picked(3000, 4000));
-    await expoPhotos({ maxSize: 800 }).capture('library');
-    expect(mockContext.resize).toHaveBeenCalledWith({ height: 800 });
-    mockContext.resize.mockClear();
-    mockPicker.launchImageLibraryAsync.mockResolvedValue(picked(600, 400));
-    await expoPhotos().capture('library');
-    expect(mockContext.resize).not.toHaveBeenCalled();
-    expect(mockPicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
-  });
-
-  it('returns null when the user backs out, and an error when access is refused', async () => {
-    mockPicker.launchCameraAsync.mockResolvedValue({ canceled: true, assets: null });
-    await expect(expoPhotos().capture('camera')).resolves.toBeNull();
-    mockPicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: false });
-    await expect(expoPhotos().capture('camera')).rejects.toMatchObject({
-      code: 'permission-denied',
-    });
-  });
-});
-
 describe('createOnDeviceEngine', () => {
   const request: ExtractRequest = {
     fields: [
       { path: 'customer.name', type: 'string', label: 'Name' },
       { path: 'customer_name', type: 'string', label: 'Other name' },
     ],
-    inputs: [{ kind: 'photo', id: 'photo-1', uri: 'file://x.jpg' }],
+    inputs: [{ id: 'speech-1', text: 'Bo, and also Cy' }],
     values: { 'customer.name': 'Ann' },
     today: '2026-01-31',
   };
@@ -241,19 +177,13 @@ describe('createOnDeviceEngine', () => {
       'customer.name',
       'customer_name',
     ]);
-    expect(options.images).toEqual([{ uri: 'file://x.jpg', label: 'photo-1' }]);
   });
 
   it('knows when it cannot help', async () => {
     const engine = createOnDeviceEngine();
-    const available = (images: string) => ({ status: 'available', capabilities: { images } });
     mockModel.getAvailabilityAsync.mockResolvedValueOnce({ status: 'unavailable', reason: 'old' });
     await expect(engine.isAvailable?.(request)).resolves.toBe(false);
-    mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('unsupported'));
-    await expect(engine.isAvailable?.(request)).resolves.toBe(false);
-    mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('unknown'));
-    await expect(engine.isAvailable?.(request)).resolves.toBe(false);
-    mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('supported'));
+    mockModel.getAvailabilityAsync.mockResolvedValueOnce({ status: 'available' });
     await expect(engine.isAvailable?.(request)).resolves.toBe(true);
   });
 

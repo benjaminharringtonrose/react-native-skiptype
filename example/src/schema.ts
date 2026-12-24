@@ -5,7 +5,7 @@ export const visitSchema = z.object({
   customer: z.string().min(1, 'Who is it for?'),
   make: z.string().min(1, 'Which make?'),
   model: z.string().optional(),
-  serialNumber: z.string().optional().describe('Printed on the data plate, often after "S/N"'),
+  serialNumber: z.string().optional().describe('Letters and digits, often spelled out'),
   work: z.array(z.enum(['service', 'repair', 'flue_check', 'part_replaced'])),
   pressure: z.number().min(0).max(4, 'Over 4 bar can’t be right').optional().describe('In bar'),
   hours: z.number().min(0).max(24).optional().describe('Time on site'),

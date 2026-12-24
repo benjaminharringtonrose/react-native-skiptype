@@ -22,7 +22,7 @@ export interface Field {
   readonly type: FieldType;
   /** Shown in the review UI and sent to the engine. */
   readonly label: string;
-  /** Extra guidance for the engine, such as "The 8-digit number under the barcode". */
+  /** Extra guidance for the engine, such as "In bar, usually between 1 and 2". */
   readonly hint?: string;
   /** Allowed values, for `enum` and `enum[]`. */
   readonly options?: readonly string[];
@@ -40,35 +40,18 @@ export type FieldOverride =
   false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type' | 'asDate'>>;
 // #endregion field
 
-export interface SpeechInput {
-  readonly kind: 'speech' | 'text';
+/** Something the user said, from opening the microphone to closing it. */
+export interface Input {
   /** Stable name for this input, such as `speech-1`. */
   readonly id: string;
   readonly text: string;
 }
 
-export interface Photo {
-  readonly uri: string;
-  /** Base64 data without a `data:` prefix. Required by remote engines. */
-  readonly base64?: string;
-  readonly mimeType?: string;
-  readonly width?: number;
-  readonly height?: number;
-}
-
-export interface PhotoInput extends Photo {
-  readonly kind: 'photo';
-  readonly id: string;
-}
-
-/** Something the user said, typed or photographed. */
-export type Input = SpeechInput | PhotoInput;
-
 // #region engine
 /** One field as reported by an engine, before Skiptype has checked it. */
 export interface RawSuggestion {
   readonly value: unknown;
-  /** The exact words or printed text the value came from. A list can have one per item. */
+  /** The exact words the value came from. A list can have one per item. */
   readonly quote?: string | readonly string[];
   /** The `id` of the input the quote came from. */
   readonly from?: string;
@@ -143,11 +126,6 @@ export interface VoiceSource {
   /** Ask for permission and start listening. */
   start(handlers: VoiceHandlers, options: VoiceOptions): Promise<VoiceSession>;
 }
-
-/** A camera or photo library. Resolve `null` if the user backs out. */
-export interface PhotoSource {
-  capture(from: 'camera' | 'library'): Promise<Photo | null>;
-}
 // #endregion sources
 
 // #region form
@@ -180,8 +158,7 @@ export interface Evidence {
   readonly quote: string;
   /** The input the quote came from, when it is known. */
   readonly inputId?: string;
-  readonly kind: 'speech' | 'text' | 'photo';
-  /** Position of the quote in the input's text, or of a list's first quote. Absent for photos. */
+  /** Position of the quote in the input's text, or of a list's first quote. Absent when it is not there. */
   readonly range?: readonly [start: number, end: number];
 }
 
@@ -234,7 +211,6 @@ export interface SkiptypeState {
 export type SkiptypeErrorCode =
   | 'permission-denied'
   | 'voice-failed'
-  | 'photo-failed'
   | 'engine-unavailable'
   | 'engine-failed'
   | 'bad-response'

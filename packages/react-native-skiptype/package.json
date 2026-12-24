@@ -1,7 +1,7 @@
 {
   "name": "react-native-skiptype",
   "version": "0.0.0",
-  "description": "Skip the typing. Fill any React Native form by voice or photo.",
+  "description": "Skip the typing. Fill any React Native form by voice.",
   "keywords": [
     "react-native",
     "expo",
@@ -12,9 +12,6 @@
     "autofill",
     "voice",
     "speech",
-    "camera",
-    "photo",
-    "ocr",
     "ai",
     "llm",
     "on-device",
@@ -128,20 +125,12 @@
   },
   "peerDependencies": {
     "expo-ai": ">=0.3.0",
-    "expo-image-manipulator": ">=14",
-    "expo-image-picker": ">=17",
     "expo-speech-recognition": ">=3",
     "react": ">=19",
     "react-native": ">=0.81"
   },
   "peerDependenciesMeta": {
     "expo-ai": {
-      "optional": true
-    },
-    "expo-image-manipulator": {
-      "optional": true
-    },
-    "expo-image-picker": {
       "optional": true
     },
     "expo-speech-recognition": {
@@ -158,8 +147,6 @@
     "@types/react": "~19.3.0",
     "expo": "~58.1.5",
     "expo-ai": "^0.3.0",
-    "expo-image-manipulator": "^58.0.16",
-    "expo-image-picker": "^58.0.10",
     "expo-speech-recognition": "^58.2.0",
     "fast-check": "^5.0.1",
     "jest": "^29.7.0",

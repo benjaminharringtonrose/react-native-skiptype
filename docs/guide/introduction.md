@@ -2,7 +2,7 @@
 
 Forms on phones are slow. Someone standing next to a boiler with cold hands would rather say what they did than type it into ten fields.
 
-Skiptype lets them. They speak, or photograph a label, and your existing form fills in.
+Skiptype lets them. They speak, and your existing form fills in.
 
 <Shots :shots="[
   { src: '/shots/listening.png', alt: 'The bar at the bottom of a form, showing live speech', caption: 'Say it. Answers are found while you talk.' },
@@ -27,15 +27,15 @@ Flagged values start unticked. Nothing reaches your form until the person taps t
 ## What you get
 
 - **A hook and a component** that attach to the form you already have.
-- **Voice, camera, photos and text** as sources, together or alone.
+- **Voice input** through the phone's own speech recognizer, or one you bring.
 - **Engines** for on-device models, your own server and plain rules, plus a small interface for anything else.
 - **A server handler** with validation, limits and required authorization.
 - **Headless parts** if you want to draw everything yourself.
 
-It is written in TypeScript and has no native code or runtime dependencies of its own. Speech, camera and on-device models come from optional Expo modules.
+It is written in TypeScript and has no native code or runtime dependencies of its own. Speech recognition and on-device models come from optional Expo modules.
 
 ## What it isn't
 
 - It isn't a chatbot. There is no conversation, only a form getting filled in.
 - It doesn't fill lists of objects, such as order lines. Those fields are [skipped](/guide/forms#what-can-be-filled).
-- It can't check a photo the way it checks speech. It shows the photo next to the value instead.
+- It only listens. There is no photo or document scanning.

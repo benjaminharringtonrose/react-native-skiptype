@@ -9,7 +9,7 @@ import {
   parsePartialJson,
   type RawExtraction,
 } from '../src/core';
-import { createMockEngine, createMockForm } from '../src/testing';
+import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
 
 // A large but realistic form: 40 fields and two minutes of speech.
 const COUNT = 40;
@@ -33,13 +33,19 @@ const half = json.slice(0, json.length / 2);
 const fields = getFields(schema);
 const request: ExtractRequest = {
   fields,
-  inputs: [{ kind: 'speech', id: 'speech-1', text: speech }],
+  inputs: [{ id: 'speech-1', text: speech }],
   values: {},
   today: '2026-01-31',
 };
 
-const ready = createSkiptype({ schema, form: createMockForm(), engine: createMockEngine(raw) });
-await ready.addText(speech);
+const voice = createMockVoice();
+const ready = createSkiptype({
+  schema,
+  form: createMockForm(),
+  voice,
+  engine: createMockEngine(raw),
+});
+await speak(ready, voice, speech);
 let included = true;
 
 /** Budgets in milliseconds. A 60 fps frame lasts 16.7 ms, and phones are slower than this. */
@@ -61,9 +67,10 @@ bench
     const skiptype = createSkiptype({
       schema,
       form: createMockForm(),
+      voice,
       engine: createMockEngine(raw),
     });
-    await skiptype.addText(speech);
+    await speak(skiptype, voice, speech);
   })
   .add('tick one suggestion', () => {
     included = !included;

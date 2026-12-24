@@ -37,7 +37,7 @@ function normalize(source: string): Normalized {
 
 const cache = new WeakMap<Input, Normalized>();
 
-function normalizeInput(input: Input & { text: string }): Normalized {
+function normalizeInput(input: Input): Normalized {
   let normalized = cache.get(input);
   if (!normalized) {
     normalized = normalize(input.text);
@@ -47,7 +47,7 @@ function normalizeInput(input: Input & { text: string }): Normalized {
 }
 
 /** Where a quote appears in a text, ignoring case and punctuation. */
-function findRange(input: Input & { text: string }, needle: string): [number, number] | null {
+function findRange(input: Input, needle: string): [number, number] | null {
   const { text, map } = normalizeInput(input);
   const at = text.lastIndexOf(needle);
   if (at < 0) return null;
@@ -60,8 +60,7 @@ function findRange(input: Input & { text: string }, needle: string): [number, nu
  * Match a suggestion to the words it came from.
  *
  * `grounded` is `false` when a quote should be in the transcript but is not,
- * which is the clearest sign of an invented value. Photos cannot be checked this
- * way, so a quote from a photo is taken at its word.
+ * which is the clearest sign of an invented value.
  */
 export function findEvidence(
   raw: RawSuggestion,
@@ -81,25 +80,14 @@ export function findEvidence(
   if (needle.length < 2) return { grounded: false };
 
   const claimed = inputs.find((input) => input.id === raw.from);
-  if (claimed?.kind === 'photo') {
-    return { evidence: { quote, inputId: claimed.id, kind: 'photo' }, grounded: true };
-  }
-
   // Later inputs win, because people correct themselves.
   const reversed = [...inputs].reverse();
   const candidates = claimed ? [claimed, ...reversed] : reversed;
   for (const input of candidates) {
-    if (input.kind === 'photo') continue;
     const range = findRange(input, needle);
     if (range) {
-      return { evidence: { quote, inputId: input.id, kind: input.kind, range }, grounded: true };
+      return { evidence: { quote, inputId: input.id, range }, grounded: true };
     }
   }
-
-  const photos = inputs.filter((input) => input.kind === 'photo');
-  if (photos.length > 0 && !claimed) {
-    const only = photos.length === 1 ? photos[0]?.id : undefined;
-    return { evidence: { quote, inputId: only, kind: 'photo' }, grounded: true };
-  }
-  return { evidence: { quote, kind: claimed?.kind ?? 'speech' }, grounded: false };
+  return { evidence: { quote }, grounded: false };
 }

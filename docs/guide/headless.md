@@ -54,10 +54,11 @@ const missing = useSkiptypeState(controller, (state) => state.missing);
 ```ts
 import { createSkiptype } from 'react-native-skiptype/core';
 
-const skiptype = createSkiptype({ schema, form, engine });
+const skiptype = createSkiptype({ schema, form, engine, voice });
 const stop = skiptype.subscribe(() => console.log(skiptype.getState().status));
-await skiptype.addText('Two hours on site');
-skiptype.apply();
+await skiptype.listen();
+// …
+skiptype.stopListening(); // extracts, then waits for review
 ```
 
 `react-native-skiptype/core` doesn't import React or React Native. The [demo on this site](/try) uses it with Vue.

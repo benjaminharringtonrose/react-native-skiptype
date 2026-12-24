@@ -3,15 +3,10 @@ import { withPlugins } from 'expo/config-plugins';
 
 const MIC = 'Allow $(PRODUCT_NAME) to use the microphone, so you can fill in forms by speaking.';
 const SPEECH = 'Allow $(PRODUCT_NAME) to turn what you say into answers.';
-const CAMERA = 'Allow $(PRODUCT_NAME) to use the camera, so you can fill in forms from a photo.';
-const PHOTOS = 'Allow $(PRODUCT_NAME) to open the photos you choose.';
 
 /**
- * Sets up permissions for whichever of Skiptype's optional modules are installed.
- *
- * Use this instead of listing `expo-speech-recognition` and `expo-image-picker`
- * yourself. Turning the microphone off in one of them blocks it for both on
- * Android, which breaks speech without an error.
+ * Sets up the microphone and speech recognition, and Android's build settings
+ * for on-device models. Use it instead of listing `expo-speech-recognition`.
  *
  * @type {import('expo/config-plugins').ConfigPlugin<import('./app.plugin').SkiptypePluginOptions | undefined>}
  */
@@ -19,8 +14,6 @@ export default function withSkiptype(config, options) {
   const {
     microphonePermission = MIC,
     speechRecognitionPermission = SPEECH,
-    cameraPermission = CAMERA,
-    photosPermission = PHOTOS,
     onDevice = false,
   } = options ?? {};
 
@@ -34,23 +27,11 @@ export default function withSkiptype(config, options) {
     }
   };
 
-  const speech = has('expo-speech-recognition');
   const plugins = [];
-  if (speech) {
+  if (has('expo-speech-recognition')) {
     plugins.push([
       'expo-speech-recognition',
       { microphonePermission, speechRecognitionPermission },
-    ]);
-  }
-  if (has('expo-image-picker')) {
-    plugins.push([
-      'expo-image-picker',
-      {
-        cameraPermission,
-        photosPermission,
-        // Only photos are taken, so without speech there is no need for a microphone.
-        microphonePermission: speech ? microphonePermission : false,
-      },
     ]);
   }
   if (onDevice) {

@@ -9,8 +9,6 @@ import {
   type FieldValue,
   type FormAdapter,
   type Input,
-  type Photo,
-  type PhotoSource,
   type RawExtraction,
   SkiptypeError,
   type SkiptypeState,
@@ -35,7 +33,6 @@ export interface SkiptypeOptions {
   form: FormAdapter;
   engine?: Engine;
   voice?: VoiceSource;
-  photos?: PhotoSource;
   /** Relabel fields, add hints, or set a field to `false` to keep it away from the engine. */
   fields?: FieldOverrides;
   /** Extra guidance for the engine, such as "Prices are in pounds". */
@@ -74,18 +71,12 @@ export interface SkiptypeController {
   /** Microphone level from 0 to 1. Kept out of state so it never causes a render. */
   onLevel(listener: (level: number) => void): () => void;
   getFields(): readonly Field[];
-  /** Whether a photo source is configured. */
-  readonly hasPhotos: boolean;
 
   /** Open the microphone. Safe to call from a press handler. */
   listen(): Promise<void>;
   /** Close the microphone and extract from what was said. */
   stopListening(): void;
-  takePhoto(): Promise<void>;
-  pickPhoto(): Promise<void>;
-  addText(text: string): Promise<void>;
-  addPhoto(photo: Photo): Promise<void>;
-  /** Run the engine again on everything collected so far. */
+  /** Run the engine again on everything said so far. */
   retry(): Promise<void>;
 
   /** Choose whether `apply()` writes this suggestion. */
@@ -141,12 +132,10 @@ const defaultSetValueOptions = { shouldDirty: true, shouldTouch: true, shouldVal
 function keyOf(inputs: readonly Input[]): string {
   return JSON.stringify(
     inputs.map((input) =>
-      input.kind === 'photo'
-        ? input.id
-        : `${input.text} `
-            .toLowerCase()
-            .replace(/[.,!?;:]*\s+/g, ' ')
-            .trim(),
+      `${input.text} `
+        .toLowerCase()
+        .replace(/[.,!?;:]*\s+/g, ' ')
+        .trim(),
     ),
   );
 }
@@ -201,9 +190,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     options.onError?.(known);
   };
 
-  const need = <K extends 'engine' | 'voice' | 'photos'>(
-    name: K,
-  ): NonNullable<SkiptypeOptions[K]> => {
+  const need = <K extends 'engine' | 'voice'>(name: K): NonNullable<SkiptypeOptions[K]> => {
     const value = options[name];
     if (!value) {
       throw new SkiptypeError(
@@ -408,7 +395,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   const withSpeech = (): readonly Input[] => {
     const text = state.transcript.trim();
     const base = committed();
-    return voice && text ? [...base, { kind: 'speech', id: voice.id, text }] : base;
+    return voice && text ? [...base, { id: voice.id, text }] : base;
   };
 
   /** Settle into whichever resting state matches what we have. */
@@ -428,35 +415,6 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     else rest();
   };
 
-  const nextId = (kind: string): string => `${kind}-${++sequence}`;
-
-  const add = (input: Input): Promise<void> => extract([...state.inputs, input], true);
-
-  const capture = async (from: 'camera' | 'library'): Promise<void> => {
-    beginRound();
-    // Keep what was said before the camera opened, and combine it with the photo.
-    if (voice) {
-      const inputs = withSpeech();
-      stopTimers();
-      voice.session?.abort();
-      voice = null;
-      abandon(run);
-      set({ inputs });
-      rest();
-    }
-    const ticket = ++epoch;
-    let photo: Photo | null;
-    try {
-      photo = await need('photos').capture(from);
-    } catch (error) {
-      if (ticket === epoch) fail(error, 'photo-failed');
-      return;
-    }
-    if (ticket !== epoch) return;
-    if (photo) await controller.addPhoto(photo);
-    else if (state.inputs.length > 0 && !run) await extract(state.inputs, true);
-  };
-
   const controller: SkiptypeController = {
     getState: () => state,
     subscribe(listener) {
@@ -468,16 +426,17 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       return () => void levelListeners.delete(listener);
     },
     getFields: loadFields,
-    get hasPhotos() {
-      return options.photos !== undefined;
-    },
 
     async listen() {
       if (voice) return;
       beginRound();
       abandon(run);
       const ticket = ++epoch;
-      const mine = { session: null as VoiceSession | null, id: nextId('speech'), stopping: false };
+      const mine = {
+        session: null as VoiceSession | null,
+        id: `speech-${++sequence}`,
+        stopping: false,
+      };
       const live = () => ticket === epoch && voice === mine;
       voice = mine;
       set({ status: 'starting', transcript: '', error: null });
@@ -541,19 +500,6 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       voice.session?.stop();
       // Some recognizers never confirm that they have stopped.
       finalTimer = setTimeout(finishListening, FINAL_TRANSCRIPT_MS);
-    },
-
-    takePhoto: () => capture('camera'),
-    pickPhoto: () => capture('library'),
-
-    async addText(text) {
-      beginRound();
-      if (text.trim()) await add({ kind: 'text', id: nextId('text'), text: text.trim() });
-    },
-
-    async addPhoto(photo) {
-      beginRound();
-      await add({ ...photo, kind: 'photo', id: nextId('photo') });
     },
 
     async retry() {

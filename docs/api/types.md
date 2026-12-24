@@ -18,7 +18,7 @@ Everything here is exported from `react-native-skiptype`, and written out from t
 
 <<< ../../packages/react-native-skiptype/src/core/types.ts#engine
 
-## Sources
+## VoiceSource
 
 <<< ../../packages/react-native-skiptype/src/core/types.ts#sources
 

@@ -1,12 +1,12 @@
 # Choosing an engine
 
-An engine turns words and photos into values.
+An engine turns words into values.
 
-|                                 | Cost        | Works offline | Understands                                  | Photos      |
-| ------------------------------- | ----------- | ------------- | -------------------------------------------- | ----------- |
-| [Your server](#your-server)     | Per request | No            | Natural speech, any language the model knows | Yes         |
-| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech                               | Some phones |
-| [Keyword rules](#keyword-rules) | Free        | Yes           | Simple English phrases                       | No          |
+|                                 | Cost| Works offline | Understands |
+| --- | --- | --- | --- |
+| [Your server](#your-server)     | Per request | No            | Natural speech, any language the model knows |
+| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech |
+| [Keyword rules](#keyword-rules) | Free        | Yes           | Simple English phrases |
 
 **Most apps should start with their server**, then add the phone's model in front of it.
 
@@ -57,7 +57,7 @@ const engine = createFallbackEngine([
 
 The first available engine runs. If it fails, the next one takes over.
 
-If a remote engine is in the list, words and photos can leave the phone. Make sure [your users know](/guide/privacy).
+If a remote engine is in the list, words can leave the phone. Make sure [your users know](/guide/privacy).
 
 ## Keyword rules
 
@@ -65,7 +65,7 @@ If a remote engine is in the list, words and photos can leave the phone. Make su
 const engine = createKeywordEngine();
 ```
 
-Plain rules that find options, numbers, dates and phrases like "the make is Halden". It's instant and good for demos, tests and as a last resort. It only knows English and can't read photos.
+Plain rules that find options, numbers, dates and phrases like "the make is Halden". It's instant and good for demos, tests and as a last resort. It only knows English.
 
 ## Your own
 

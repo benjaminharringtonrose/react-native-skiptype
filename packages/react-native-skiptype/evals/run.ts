@@ -47,7 +47,7 @@ async function main(): Promise<void> {
     cases.map(async ({ said, values = {}, expected }) => {
       const started = performance.now();
       const raw = await engine.extract(
-        { fields, values, today: '2026-01-31', inputs: [{ kind: 'speech', id: 's', text: said }] },
+        { fields, values, today: '2026-01-31', inputs: [{ id: 's', text: said }] },
         { signal: AbortSignal.timeout(60_000), onPartial() {} },
       );
       return { said, expected, raw, ms: Math.round(performance.now() - started) };

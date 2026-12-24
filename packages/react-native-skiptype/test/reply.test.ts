@@ -8,7 +8,7 @@ import {
   type RawExtraction,
 } from '../src/core';
 import { coerce } from '../src/core/values';
-import { createMockEngine, createMockForm } from '../src/testing';
+import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
 
 const fields: Field[] = [
   { path: 'make', type: 'string', label: 'Make' },
@@ -20,6 +20,8 @@ const entry = (path: string, value: string, extra = {}) => ({
   value,
   ...extra,
 });
+
+const voice = createMockVoice();
 
 describe('parseReply', () => {
   it('collects list items and lets the last word win elsewhere', () => {
@@ -107,8 +109,8 @@ describe('z.date()', () => {
     const old = new Date(2026, 0, 2);
     const form = createMockForm({ due: old });
     const engine = createMockEngine(raw);
-    const skiptype = createSkiptype({ schema, form, engine, fields: { extra: false } });
-    await skiptype.addText('Due the fourth of March');
+    const skiptype = createSkiptype({ schema, form, voice, engine, fields: { extra: false } });
+    await speak(skiptype, voice, 'Due the fourth of March');
 
     expect(engine.requests[0]?.values).toMatchObject({ due: '2026-01-02' });
     expect(skiptype.getState().suggestions.due).toMatchObject({
@@ -129,12 +131,13 @@ describe('undo', () => {
     const skiptype = createSkiptype({
       schema: z.object({ make: z.string(), model: z.string() }),
       form,
+      voice,
       engine: createMockEngine({
         make: { value: 'Ideal', quote: 'Ideal' },
         model: { value: 'Logic', quote: 'Logic' },
       }),
     });
-    await skiptype.addText('Ideal Logic');
+    await speak(skiptype, voice, 'Ideal Logic');
     skiptype.apply();
     form.setValue('model', 'Logic Max');
     skiptype.undo();
@@ -146,11 +149,12 @@ it('flags a list when any of its quotes was never said', async () => {
   const skiptype = createSkiptype({
     schema: fields,
     form: createMockForm(),
+    voice,
     engine: createMockEngine({
       work: { value: ['repair', 'flue_clean'], quote: ['a repair', 'flue clean'] },
     }),
   });
-  await skiptype.addText('It was a repair');
+  await speak(skiptype, voice, 'It was a repair');
   expect(skiptype.getState().suggestions.work).toMatchObject({
     flags: ['ungrounded'],
     evidence: { quote: 'a repair … flue clean' },

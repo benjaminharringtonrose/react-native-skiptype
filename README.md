@@ -1,11 +1,14 @@
-![react-native-skiptype: say it or show it, and the form fills itself in. A phone shows answers to check, each with the words it came from.](.github/hero.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-light.png" alt="“Repair for Mrs Okafor, took two hours, safe to use” becomes Customer: Mrs Okafor, Hours: 2, Safe to use: Yes.">
+</picture>
 
 # react-native-skiptype
 
 [![npm](https://img.shields.io/npm/v/react-native-skiptype)](https://www.npmjs.com/package/react-native-skiptype)
 [![CI](https://github.com/benjaminharringtonrose/react-native-skiptype/actions/workflows/ci.yml/badge.svg)](https://github.com/benjaminharringtonrose/react-native-skiptype/actions/workflows/ci.yml)
 
-Fill the React Native form you already have by voice or photo. Every answer shows where it came from, and nothing is written until it's checked.
+Fill the React Native form you already have by voice. Every answer shows where it came from, and nothing is written until it's checked.
 
 ```sh
 npx expo install react-native-skiptype
@@ -13,7 +16,7 @@ npx expo install react-native-skiptype
 
 ```tsx
 const form = useForm<Visit>();
-const skiptype = useSkiptype({ schema, form, engine, voice, photos });
+const skiptype = useSkiptype({ schema, form, engine, voice });
 
 <Skiptype controller={skiptype} />;
 ```

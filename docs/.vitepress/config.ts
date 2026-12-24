@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress';
 
 const repo = 'https://github.com/benjaminharringtonrose/react-native-skiptype';
 const site = 'https://benjaminharringtonrose.github.io/react-native-skiptype';
-const description = 'Fill any React Native form by voice or photo, and check every answer first.';
+const description = 'Fill any React Native form by voice, and check every answer first.';
 
 export default defineConfig({
   title: 'react-native-skiptype',
@@ -48,7 +48,6 @@ export default defineConfig({
           { text: 'Choosing an engine', link: '/guide/engines' },
           { text: 'Your server', link: '/guide/server' },
           { text: 'Voice', link: '/guide/voice' },
-          { text: 'Photos', link: '/guide/photos' },
           { text: 'Look and language', link: '/guide/customize' },
           { text: 'Build your own UI', link: '/guide/headless' },
           { text: 'Testing', link: '/guide/testing' },

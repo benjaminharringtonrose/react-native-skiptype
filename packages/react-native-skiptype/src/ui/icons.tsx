@@ -45,37 +45,6 @@ export function StopIcon({ color }: IconProps): JSX.Element {
   return <View style={{ width: 15, height: 15, borderRadius: 4, backgroundColor: color }} />;
 }
 
-export function CameraIcon({ color }: IconProps): JSX.Element {
-  return (
-    <View style={{ width: 24, height: 20, alignItems: 'center' }}>
-      <View
-        style={{
-          width: 9,
-          height: 4,
-          borderTopLeftRadius: 2,
-          borderTopRightRadius: 2,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          width: 24,
-          height: 16,
-          borderRadius: 5,
-          borderWidth: 2,
-          borderColor: color,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View
-          style={{ width: 7, height: 7, borderRadius: 4, borderWidth: 2, borderColor: color }}
-        />
-      </View>
-    </View>
-  );
-}
-
 export function CheckIcon({ color }: IconProps): JSX.Element {
   return (
     <View

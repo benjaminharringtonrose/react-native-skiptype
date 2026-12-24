@@ -4,14 +4,14 @@
     "path": "dist/index.js",
     "import": "*",
     "ignore": ["react", "react-native", "react/jsx-runtime"],
-    "limit": "15 kB"
+    "limit": "14 kB"
   },
   {
     "name": "hook and components",
     "path": "dist/index.js",
     "import": "{ useSkiptype, Skiptype, SkiptypeProvider, createRemoteEngine }",
     "ignore": ["react", "react-native", "react/jsx-runtime"],
-    "limit": "12 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "core without UI",

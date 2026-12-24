@@ -13,9 +13,6 @@ export interface SkiptypeStrings {
   applied: (count: number) => string;
   speak: string;
   stop: string;
-  takePhoto: string;
-  useCamera: string;
-  useLibrary: string;
   undo: string;
   retry: string;
   cancel: string;
@@ -27,16 +24,14 @@ export interface SkiptypeStrings {
   done: string;
   yes: string;
   no: string;
-  fromPhoto: string;
   missing: (labels: string) => string;
   flags: Record<Flag, string>;
   error: (error: SkiptypeError) => string;
 }
 
 const ERRORS: Record<SkiptypeError['code'], string> = {
-  'permission-denied': 'Allow microphone and camera access in Settings, then try again.',
+  'permission-denied': 'Allow microphone access in Settings, then try again.',
   'voice-failed': 'Couldn’t hear you. Try again.',
-  'photo-failed': 'Couldn’t read that photo. Try again.',
   'engine-unavailable': 'This isn’t available on your phone right now.',
   'engine-failed': 'Couldn’t reach the service. Try again.',
   'bad-response': 'Something went wrong. Try again.',
@@ -46,7 +41,7 @@ const ERRORS: Record<SkiptypeError['code'], string> = {
 
 // #region defaults
 export const defaultStrings: SkiptypeStrings = {
-  prompt: 'Say it or show it',
+  prompt: 'Tap to speak',
   starting: 'One moment…',
   listening: 'Listening…',
   thinking: 'Filling in…',
@@ -55,9 +50,6 @@ export const defaultStrings: SkiptypeStrings = {
   applied: (count) => (count === 1 ? 'Filled 1 field' : `Filled ${count} fields`),
   speak: 'Fill by voice',
   stop: 'Stop listening',
-  takePhoto: 'Fill from a photo',
-  useCamera: 'Take a photo',
-  useLibrary: 'Choose a photo',
   undo: 'Undo',
   retry: 'Try again',
   cancel: 'Cancel',
@@ -69,7 +61,6 @@ export const defaultStrings: SkiptypeStrings = {
   done: 'Done',
   yes: 'Yes',
   no: 'No',
-  fromPhoto: 'From photo',
   missing: (labels) => `Still needed: ${labels}`,
   flags: {
     unsure: 'Not sure',

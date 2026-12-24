@@ -1,11 +1,5 @@
 import { generateAsync, getAvailabilityAsync, type ModelSchema, prepareAsync } from 'expo-ai';
-import {
-  buildOutputSchema,
-  buildPrompt,
-  getPhotos,
-  parseReply,
-  SYSTEM_PROMPT,
-} from './core/prompt';
+import { buildOutputSchema, buildPrompt, parseReply, SYSTEM_PROMPT } from './core/prompt';
 import type { Engine } from './core/types';
 
 export interface OnDeviceEngineOptions {
@@ -27,13 +21,9 @@ export function createOnDeviceEngine(options: OnDeviceEngineOptions = {}): Engin
     name: 'on-device',
     speculative: options.speculative ?? true,
 
-    async isAvailable(request) {
-      const needsImages = getPhotos(request).length > 0;
+    async isAvailable() {
       const availability = await getAvailabilityAsync();
-      if (availability.status !== 'available') return false;
-      // Some models ignore images without saying so, and then invent answers.
-      // Android reports `unknown` for those, so only a clear yes counts.
-      return !needsImages || availability.capabilities.images === 'supported';
+      return availability.status === 'available';
     },
 
     async warmup() {
@@ -41,7 +31,6 @@ export function createOnDeviceEngine(options: OnDeviceEngineOptions = {}): Engin
     },
 
     async extract(request, { signal, onPartial }) {
-      const photos = getPhotos(request);
       const result = await generateAsync(buildPrompt(request), {
         instructions: SYSTEM_PROMPT,
         schema: buildOutputSchema(request) as ModelSchema,
@@ -50,9 +39,6 @@ export function createOnDeviceEngine(options: OnDeviceEngineOptions = {}): Engin
           const partial = parseReply(text, request.fields);
           if (partial) onPartial(partial);
         },
-        ...(photos.length > 0 && {
-          images: photos.map((photo) => ({ uri: photo.uri, label: photo.id })),
-        }),
       });
       return parseReply(JSON.stringify(result.value), request.fields) ?? {};
     },

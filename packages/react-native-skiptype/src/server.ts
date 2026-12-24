@@ -1,17 +1,15 @@
 export { type AnthropicOptions, anthropic } from './server/anthropic';
 
 import { buildOutputSchema, buildPrompt, SYSTEM_PROMPT } from './core/prompt';
-import type { WirePhoto, WireRequest } from './core/protocol';
+import type { WireRequest } from './core/protocol';
 import type { JsonSchema } from './core/standard';
-import type { ExtractRequest, Field, FieldType, Input } from './core/types';
+import type { ExtractRequest, Field, FieldType } from './core/types';
 import { isDate } from './core/values';
 
 export interface GenerateRequest {
   /** Constant between calls. Mark it as cacheable if your provider supports that. */
   readonly system: string;
   readonly prompt: string;
-  /** Photos in the order the prompt names them. */
-  readonly photos: readonly WirePhoto[];
   /** JSON Schema of the reply, for providers with constrained output. */
   readonly schema: JsonSchema;
   /** Aborts when the user cancels or keeps talking. Pass it on, so you stop paying. */
@@ -23,9 +21,7 @@ export interface Limits {
   text: number;
   /** Default 100. */
   fields: number;
-  /** Default 4. */
-  photos: number;
-  /** Bytes in the whole request body. Default 10 MB. */
+  /** Bytes in the whole request body. Default 1 MB. */
   body: number;
 }
 
@@ -48,7 +44,7 @@ export interface SkiptypeHandlerOptions {
 
 export type TextResult = string | AsyncIterable<string>;
 
-const LIMITS: Limits = { text: 20_000, fields: 100, photos: 4, body: 10_000_000 };
+const LIMITS: Limits = { text: 20_000, fields: 100, body: 1_000_000 };
 const TYPES = new Set<FieldType>([
   'string',
   'number',
@@ -61,7 +57,6 @@ const TYPES = new Set<FieldType>([
   'string[]',
   'enum[]',
 ]);
-const MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
 class BadRequest extends Error {
   readonly status: number;
@@ -102,15 +97,12 @@ export function createSkiptypeHandler(
       throw error;
     }
 
-    const photos = parsed.inputs.filter((input): input is WirePhoto => input.kind === 'photo');
     const { instructions = parsed.instructions } = options;
     const extract: ExtractRequest = {
       fields: parsed.fields,
       values: parsed.values,
       today: parsed.today,
-      inputs: parsed.inputs.map(
-        (input): Input => (input.kind === 'photo' ? { ...input, uri: '' } : input),
-      ),
+      inputs: parsed.inputs,
       ...(instructions && { instructions }),
       ...(parsed.locale && { locale: parsed.locale }),
     };
@@ -123,7 +115,6 @@ export function createSkiptypeHandler(
       const result = await options.generate({
         system: SYSTEM_PROMPT,
         prompt: buildPrompt(extract),
-        photos,
         schema: buildOutputSchema(extract),
         signal: abort.signal,
       });
@@ -234,12 +225,7 @@ function isField(value: unknown): value is Field {
 function isInput(value: unknown): value is WireRequest['inputs'][number] {
   // Ids are written into the prompt, so keep them to a harmless alphabet.
   if (!isObject(value) || !isText(value.id, 40) || !/^[\w-]+$/.test(value.id)) return false;
-  if (value.kind === 'photo') {
-    return (
-      typeof value.base64 === 'string' && value.base64 !== '' && MIME.has(value.mimeType as string)
-    );
-  }
-  return (value.kind === 'speech' || value.kind === 'text') && typeof value.text === 'string';
+  return typeof value.text === 'string';
 }
 
 function parseRequest(
@@ -258,9 +244,7 @@ function parseRequest(
   if (!Array.isArray(inputs) || inputs.length === 0 || !inputs.every(isInput)) {
     throw new BadRequest('`inputs` is invalid.');
   }
-  const photos = inputs.filter((input) => input.kind === 'photo').length;
-  if (photos > limits.photos) throw new BadRequest('There are too many photos.', 413);
-  const length = inputs.reduce((sum, i) => sum + (i.kind === 'photo' ? 0 : i.text.length), 0);
+  const length = inputs.reduce((sum, input) => sum + input.text.length, 0);
   if (length > limits.text) throw new BadRequest('There is too much text.', 413);
   if (!isObject(values) || JSON.stringify(values).length > limits.text) {
     throw new BadRequest('`values` is invalid.');

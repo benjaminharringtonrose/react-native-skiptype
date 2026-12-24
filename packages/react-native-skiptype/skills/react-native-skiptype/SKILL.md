@@ -1,6 +1,6 @@
 ---
 name: react-native-skiptype
-description: Add voice and photo filling to a React Native form with react-native-skiptype, or fix an integration. Use when a project depends on react-native-skiptype, or someone wants a form filled by speech, camera or AI in React Native or Expo.
+description: Add voice filling to a React Native form with react-native-skiptype, or fix an integration. Use when a project depends on react-native-skiptype, or someone wants a form filled by speech in React Native or Expo.
 ---
 
 # react-native-skiptype
@@ -9,24 +9,23 @@ Docs: https://benjaminharringtonrose.github.io/react-native-skiptype/
 
 ## Add it to a form
 
-1. `npx expo install react-native-skiptype expo-speech-recognition expo-image-picker expo-image-manipulator`
-2. Add `"react-native-skiptype"` to `plugins` in `app.json`. Remove separate entries for
-   `expo-speech-recognition` and `expo-image-picker` unless something else needs them. Never set the
-   picker's `microphonePermission` to `false`: it blocks speech on Android.
+1. `npx expo install react-native-skiptype expo-speech-recognition`
+2. Add `"react-native-skiptype"` to `plugins` in `app.json`. Remove a separate entry for
+   `expo-speech-recognition`. If the app uses `expo-image-picker`, its `microphonePermission` must not
+   be `false`: that blocks speech on Android.
 3. Make a new development build. Expo Go has no speech recognition.
 4. In the screen that owns the form:
 
 ```tsx
 import { fetch } from 'expo/fetch'; // React Native's own fetch can't stream
 import { createRemoteEngine, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { expoPhotos, expoVoice } from 'react-native-skiptype/expo';
+import { expoVoice } from 'react-native-skiptype/expo';
 
 // Outside the component, so they stay the same between renders.
 const engine = createRemoteEngine({ url: 'https://your.app/api/skiptype', fetch });
 const voice = expoVoice();
-const photos = expoPhotos();
 
-const skiptype = useSkiptype({ schema, form, engine, voice, photos });
+const skiptype = useSkiptype({ schema, form, engine, voice });
 <Skiptype controller={skiptype} />;
 ```
 

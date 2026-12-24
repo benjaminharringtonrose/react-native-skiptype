@@ -88,12 +88,11 @@ Requests over these limits are refused before any model is called.
 
 | Limit    | Default           |
 | -------- | ----------------- |
-| `body`   | 10 MB             |
+| `body`| 1 MB |
 | `text`   | 20,000 characters |
 | `fields` | 100               |
-| `photos` | 4                 |
 
-Change them with `limits`. Some hosts have a lower body limit of their own.
+Change them with `limits`.
 
 ## Claude
 
@@ -110,8 +109,8 @@ anthropic({ apiKey, model: 'claude-sonnet-5-6', effort: 'medium' });
 ```ts
 createSkiptypeHandler({
   authorize,
-  async *generate({ system, prompt, photos, schema, signal }) {
-    const stream = await yourModel.stream({ system, prompt, photos, schema, signal });
+  async *generate({ system, prompt, schema, signal }) {
+    const stream = await yourModel.stream({ system, prompt, schema, signal });
     for await (const chunk of stream) yield chunk.text;
   },
 });

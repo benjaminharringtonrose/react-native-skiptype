@@ -1,6 +1,5 @@
 import { type JSX, memo, type ReactNode, useState } from 'react';
 import {
-  Image,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -73,11 +72,6 @@ interface RowProps {
 const Row = memo(function Row({ path, controller, theme, strings, render }: RowProps): ReactNode {
   const suggestion = useSuggestion(controller, path);
   const [editing, setEditing] = useState(false);
-  const source = suggestion?.evidence?.inputId;
-  const photo = useSkiptypeState(controller, (state) => {
-    const input = state.inputs.find(({ id }) => id === source);
-    return input?.kind === 'photo' ? input.uri : undefined;
-  });
   if (!suggestion) return null;
   if (render) return render(suggestion, controller);
 
@@ -136,31 +130,18 @@ const Row = memo(function Row({ path, controller, theme, strings, render }: RowP
         )}
 
         {evidence && !suggestion.edited && (
-          <View style={styles.evidence}>
-            {photo && (
-              <Image
-                accessibilityIgnoresInvertColors
-                accessible={false}
-                source={{ uri: photo }}
-                style={[styles.thumbnail, { backgroundColor: theme.sunken }]}
-              />
-            )}
-            <Text style={[styles.quote, { color: theme.text, fontFamily: theme.fontFamily }]}>
-              {evidence.kind === 'photo' && (
-                <Text style={{ color: theme.muted }}>{strings.fromPhoto}: </Text>
-              )}
-              {/* The marker only covers words that were really there. */}
-              <Text
-                style={
-                  flags.includes('ungrounded')
-                    ? { color: theme.muted }
-                    : { backgroundColor: theme.highlight }
-                }
-              >
-                “{evidence.quote}”
-              </Text>
+          <Text style={[styles.quote, { color: theme.text, fontFamily: theme.fontFamily }]}>
+            {/* The marker only covers words that were really there. */}
+            <Text
+              style={
+                flags.includes('ungrounded')
+                  ? { color: theme.muted }
+                  : { backgroundColor: theme.highlight }
+              }
+            >
+              “{evidence.quote}”
             </Text>
-          </View>
+          </Text>
         )}
         {warnings.length > 0 && (
           <View style={styles.flags}>
@@ -294,9 +275,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   label: { fontSize: 14, lineHeight: 19 },
   value: { fontSize: 18, lineHeight: 25, fontWeight: '600' },
-  evidence: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  thumbnail: { width: 32, height: 32, borderRadius: 6 },
-  quote: { flexShrink: 1, fontSize: 14, lineHeight: 21 },
+  quote: { fontSize: 14, lineHeight: 21, marginTop: 4 },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   flag: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   flagText: { fontSize: 13, fontWeight: '600' },

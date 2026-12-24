@@ -52,8 +52,7 @@ describe('coerce', () => {
 });
 
 describe('findEvidence', () => {
-  const said = (text: string, id = 'speech-1'): Input => ({ kind: 'speech', id, text });
-  const photo: Input = { kind: 'photo', id: 'photo-2', uri: 'file://x.jpg' };
+  const said = (text: string, id = 'speech-1'): Input => ({ id, text });
 
   it('finds the quote whatever the case and punctuation', () => {
     const text = 'Right — I didn’t finish. It took TWO hours, roughly.';
@@ -82,16 +81,14 @@ describe('findEvidence', () => {
     );
   });
 
-  it('trusts quotes from photos, but not photo claims about speech', () => {
-    const inputs = [said('two hours'), photo];
-    expect(findEvidence({ value: 'x', quote: 'SN 123', from: 'photo-2' }, inputs)).toEqual({
-      grounded: true,
-      evidence: { quote: 'SN 123', inputId: 'photo-2', kind: 'photo' },
-    });
-    expect(findEvidence({ value: 'x', quote: 'SN 123', from: 'speech-1' }, inputs).grounded).toBe(
-      false,
+  it('finds a quote even when the engine names the wrong input', () => {
+    const inputs = [said('two hours', 'speech-1'), said('a repair', 'speech-2')];
+    const { evidence, grounded } = findEvidence(
+      { value: 2, quote: 'two hours', from: 'speech-2' },
+      inputs,
     );
-    expect(findEvidence({ value: 'x', quote: 'SN 123' }, inputs).evidence?.kind).toBe('photo');
+    expect(grounded).toBe(true);
+    expect(evidence?.inputId).toBe('speech-1');
   });
 
   it('works in other scripts', () => {

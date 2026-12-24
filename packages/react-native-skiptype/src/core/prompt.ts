@@ -1,21 +1,21 @@
 import { parsePartialJson } from './partial-json';
 import { isEmpty } from './paths';
 import type { JsonSchema } from './standard';
-import type { ExtractRequest, Field, PhotoInput, RawExtraction, RawSuggestion } from './types';
+import type { ExtractRequest, Field, RawExtraction, RawSuggestion } from './types';
 
 /**
  * Constant, so providers that cache prompt prefixes only process it once.
  * Every output token adds latency, so optional keys are left out when they
  * would say nothing.
  */
-export const SYSTEM_PROMPT = `You fill in form fields from what a person said, typed or photographed.
+export const SYSTEM_PROMPT = `You fill in form fields from what a person said.
 
 Reply with one JSON object and nothing else: {"entries": [...]}. Add one entry for each value you find, with these keys, in this order:
 - "path": the field's name.
-- "quote": the shortest exact words the value came from. Copy them character for character from the text, or from the print in the photo. Never paraphrase.
+- "quote": the shortest exact words the value came from. Copy them character for character. Never paraphrase.
 - "value": the field's value as text, in the form the field asks for. For a list field, add one entry per item and repeat the path.
 - "from": the name of the input containing the quote. Include it only when there is more than one input.
-- "sure": false. Include it only when the words are ambiguous, partly unreadable, or you had to guess.
+- "sure": false. Include it only when the words are ambiguous or you had to guess.
 
 Rules:
 - Leave out every field the inputs do not mention. Never invent, assume or use a default.
@@ -41,7 +41,7 @@ function describe(field: Field, value: unknown): string {
   return line;
 }
 
-/** The variable half of the prompt: fields first, then what the user provided. */
+/** The variable half of the prompt: fields first, then what the user said. */
 export function buildPrompt(request: ExtractRequest): string {
   const sections = [
     `Fields:\n${request.fields.map((f) => describe(f, request.values[f.path])).join('\n')}`,
@@ -52,18 +52,10 @@ export function buildPrompt(request: ExtractRequest): string {
   );
   sections.push(
     `Inputs, oldest first:\n${request.inputs
-      .map((input) =>
-        input.kind === 'photo'
-          ? `<input name="${input.id}">attached photo</input>`
-          : `<input name="${input.id}">${input.text}</input>`,
-      )
+      .map((input) => `<input name="${input.id}">${input.text}</input>`)
       .join('\n')}`,
   );
   return sections.join('\n\n');
-}
-
-export function getPhotos(request: ExtractRequest): PhotoInput[] {
-  return request.inputs.filter((input) => input.kind === 'photo');
 }
 
 /**

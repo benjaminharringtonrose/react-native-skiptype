@@ -25,7 +25,7 @@ const FIELDS: Field[] = [
 
 const request = (...texts: string[]): ExtractRequest => ({
   fields: FIELDS,
-  inputs: texts.map((text, index) => ({ kind: 'speech', id: `speech-${index + 1}`, text })),
+  inputs: texts.map((text, index) => ({ id: `speech-${index + 1}`, text })),
   values: {},
   today: '2026-01-31',
 });
@@ -62,11 +62,6 @@ describe('keyword engine', () => {
     const raw = await createKeywordEngine().extract(request(text), context);
     for (const { quote } of Object.values(raw)) expect(text).toContain(quote);
     expect(Object.keys(raw)).toHaveLength(3);
-  });
-
-  it('leaves photos to other engines', () => {
-    const inputs = [{ kind: 'photo', id: 'photo-1', uri: 'x' }] as const;
-    expect(createKeywordEngine().isAvailable?.({ ...request(), inputs })).toBe(false);
   });
 });
 

@@ -11,8 +11,9 @@ Screenshots are real, and come from the example app's demo mode, which gives the
    simulator. Use one you created, not one that is already in use.
 2. Fix the clock: `xcrun simctl status_bar <id> override --time 9:41 --batteryLevel 100`.
 3. Go through a round and capture each step with `xcrun simctl io <id> screenshot`:
-   `listening`, `review`, `filled`, `photo` (after adding the photo) and `dark`
+   `listening`, `review`, `filled` and `dark`
    (`xcrun simctl ui <id> appearance dark`).
 4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`.
-5. `node scripts/hero.mjs` draws the hero from `review.png`. It needs Google Chrome.
+5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the
+   screenshots. Keep it to one sentence and its answers: no slogans, no phones.
 6. Look at every image before committing. Check for banners, a keyboard, or cut-off text.

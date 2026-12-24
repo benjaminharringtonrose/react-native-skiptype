@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { darkTheme, lightTheme, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { demoEngine, demoPhotos, demoVoice } from './demo';
+import { demoEngine, demoVoice } from './demo';
 import { type Visit, visitSchema, WORK_LABELS } from './schema';
 
 /**
@@ -25,7 +25,7 @@ import { type Visit, visitSchema, WORK_LABELS } from './schema';
  */
 const loadLive = (): typeof import('./live') => require('./live');
 
-const demo = { engine: demoEngine, voice: demoVoice, photos: demoPhotos };
+const demo = { engine: demoEngine, voice: demoVoice };
 
 export function App(): JSX.Element {
   const [live, setLive] = useState(false);

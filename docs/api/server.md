@@ -23,7 +23,6 @@ function createSkiptypeHandler(options): (request: Request) => Promise<Response>
 | -------- | ------------------------------------- |
 | `system` | The rules, the same for every request |
 | `prompt` | The fields and inputs                 |
-| `photos` | `{ id, base64, mimeType }[]`          |
 | `schema` | JSON Schema for the reply             |
 | `signal` | Aborts when the app hangs up          |
 

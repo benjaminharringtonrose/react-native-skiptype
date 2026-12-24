@@ -25,5 +25,5 @@ body:
     attributes:
       label: Before you send
       options:
-        - label: I removed personal data from transcripts and photos.
+        - label: I removed personal data from transcripts.
           required: true

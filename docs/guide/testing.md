@@ -30,7 +30,7 @@ it('fills in the hours by voice', async () => {
 | ------------------------- | ----------------------------------------------------------------------------- |
 | `createMockEngine(reply)` | Returns `reply`, calls it, or throws it if it's an error. Records `requests`. |
 | `createMockVoice()`       | A microphone you drive with `say`, `level`, `end` and `fail`.                 |
-| `createMockPhotos(photo)` | Returns the photo. Use `null` for someone who backs out.                      |
+| `speak(controller, voice, text)` | Says one thing from start to finish, and waits for the engine. |
 | `createMockForm(values)`  | A form in memory, for testing engines.                                        |
 
 ## Test your engine's accuracy
@@ -39,12 +39,13 @@ Fakes test your app, not the model. Keep a list of real sentences and what they 
 
 ```ts
 import { createSkiptype } from 'react-native-skiptype/core';
-import { createMockForm } from 'react-native-skiptype/testing';
+import { createMockForm, createMockVoice, speak } from 'react-native-skiptype/testing';
 
 for (const { said, expected } of examples) {
   const form = createMockForm();
-  const skiptype = createSkiptype({ schema, form, engine });
-  await skiptype.addText(said);
+  const voice = createMockVoice();
+  const skiptype = createSkiptype({ schema, form, engine, voice });
+  await speak(skiptype, voice, said);
   skiptype.apply();
   expect(form.values).toEqual(expected);
 }
