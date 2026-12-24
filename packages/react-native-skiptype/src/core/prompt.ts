@@ -58,7 +58,10 @@ export function buildPrompt(request: ExtractRequest): string {
   );
   sections.push(
     `Inputs, oldest first:\n${request.inputs
-      .map((input) => `<input name="${input.id}">${input.text}</input>`)
+      // Nothing in the text may close the tag and pose as the rest of the prompt.
+      .map(
+        ({ id, text }) => `<input name="${id}">${text.replace(/<(?=\/?input\b)/gi, '< ')}</input>`,
+      )
       .join('\n')}`,
   );
   return sections.join('\n\n');

@@ -7,7 +7,7 @@ import {
   visitSchema,
 } from '../../../example/src/examples/schemas';
 import { FIELD_OVERRIDES, profileSchema } from '../../../example/src/schema';
-import { createKeywordEngine, createSkiptype, type SkiptypeOptions } from '../src/core';
+import { createKeywordEngine, createSkiptype, getFields, type SkiptypeOptions } from '../src/core';
 import { toIsoDate } from '../src/core/values';
 import { createMockForm, createMockVoice, speak } from '../src/testing';
 
@@ -105,6 +105,14 @@ const EXAMPLES: Record<keyof typeof TRY, Example> = {
     ],
   },
 };
+
+it('never fills in the card number of the pizza form', () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const paths = getFields(pizzaSchema as never).map(({ path }) => path);
+  warn.mockRestore();
+  expect(paths).toContain('payment');
+  expect(paths).not.toContain('cardNumber');
+});
 
 describe.each(Object.entries(EXAMPLES))('the example app: %s', (name, example) => {
   const { schema, empty, after, review } = example;

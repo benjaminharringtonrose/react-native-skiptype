@@ -14,13 +14,25 @@ Skiptype has no server and no analytics of its own. It sends nothing anywhere, e
 
 For a form that must never leave the phone, use `expoVoice({ onDevice: true })` with `createOnDeviceEngine()`, and no remote engine in the fallback list.
 
-**Current form values are sent too**, so that "I'm a year older than that" can work. Leave out private fields with `fields: { ssn: false }`. The engine then never sees the field or its value.
+**Current form values are sent too**, so that "I'm a year older than that" can work. [Passwords, card numbers and the like](/guide/forms#passwords-and-card-numbers) are left out by default. Leave out other private fields with `fields: { diagnosis: false }`. The engine then never sees the field or its value.
+
+This protects fields, not speech. If someone reads out a card number anyway, the recognizer and the engine hear it like anything else.
+
+**Names of fields and options go to the recognizer**, so that it expects those words. Don't use options that are private themselves, such as a list of patients.
+
+## What not to fill by voice
+
+Anyone nearby can speak, and so can a television. Set these to `false`, or use `review: true`:
+
+- consent, such as accepting terms
+- anything that pays, signs, sends or deletes
 
 ## Protect your server
 
 - API keys stay on the server, never in the app.
 - `authorize` is required. Add rate limits per user.
-- [Pin your fields](/guide/server#keep-clients-to-your-form), so that your endpoint can't be used for anything else.
+- Use `https`. The words and your session token travel in every request.
+- [Pin your fields](/guide/server#keep-clients-to-your-form), so that your endpoint can't be used for anything else. Instructions from the client are then ignored too.
 
 ## Text that tries to give orders
 

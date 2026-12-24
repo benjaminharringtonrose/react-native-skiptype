@@ -258,7 +258,13 @@ describe('Ollama', () => {
 it('API route: needs a session, limits each person, and pins the fields', async () => {
   const { POST } = jest.requireActual('../../../docs/snippets/api-route');
   const ask = (headers = {}) =>
-    POST(new Request('http://app.test', { method: 'POST', headers, body: '{}' }));
+    POST(
+      new Request('http://app.test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: '{}',
+      }),
+    );
   expect((await ask()).status).toBe(401);
   const mine = { authorization: 'Bearer ann' };
   // Allowed through, then refused because the body is empty.

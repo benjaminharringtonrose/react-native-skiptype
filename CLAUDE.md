@@ -53,6 +53,8 @@ The example, docs and size check read `dist/`, so run `npm run build` after chan
 - **`useSkiptype` must not cause renders.** Live data goes through selectors, and `reconcile`
   returns the same object for a suggestion that hasn't changed.
 - **Async work checks that it's still wanted** (`epoch`, `run === current`) before touching state.
+- **Private fields are left out by default.** `SECRET` in `fields.ts` matches passwords, card and account
+  numbers. Never put what someone said, or a model's reply, in an error: errors end up in logs.
 - **API keys never go in an app,** including examples and docs. `authorize` stays required.
 - **`await` every `fc.assert`.** It's asynchronous, and passes silently without it.
 - **Voice is the only input.** No photos, files or typed text. That was a deliberate choice.

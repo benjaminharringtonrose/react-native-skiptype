@@ -17,12 +17,12 @@
     "name": "core without UI",
     "path": "dist/core.js",
     "import": "{ createSkiptype, createRemoteEngine }",
-    "limit": "10.5 kB"
+    "limit": "10.75 kB"
   },
   {
     "name": "server",
     "path": "dist/server.js",
     "import": "*",
-    "limit": "3.5 kB"
+    "limit": "3.75 kB"
   }
 ]

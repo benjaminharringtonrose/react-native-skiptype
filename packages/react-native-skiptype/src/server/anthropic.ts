@@ -48,6 +48,9 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Str
 export function anthropic(
   options: AnthropicOptions,
 ): (request: GenerateRequest) => AsyncIterable<string> {
+  if (globalThis.navigator?.product === 'ReactNative') {
+    throw new Error('anthropic() runs on your server. In an app, anyone could take the API key.');
+  }
   return async function* ({ system, prompt, schema, signal }) {
     const send = options.fetch ?? fetch;
     const base = options.baseUrl ?? 'https://api.anthropic.com';
