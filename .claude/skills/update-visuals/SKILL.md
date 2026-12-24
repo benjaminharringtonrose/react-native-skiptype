@@ -21,5 +21,6 @@ time. Copy `scripted-speech.ts` from this folder over `example/src/speech.ts` fi
    and the bars to 786.
 5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the
    screenshots. Keep it to one sentence and its answers: no slogans, no phones.
+   The docs' home page has its own, `docs/.vitepress/theme/Hero.vue`, with the same answers.
 6. `node scripts/icons.mjs` draws the app icons and the site's logo. Only run it if the icon changes.
 7. Look at every image before committing. Check for banners, a keyboard, or cut-off text.
