@@ -141,6 +141,9 @@ function findTime(text: string): { value: string; quote: string } | null {
   };
 }
 
+const asksForEmail = (field: Field): boolean =>
+  field.type === 'string' && /\be-?mail(?: address)?$/i.test(field.label);
+
 const sequence = (text: string): string[] =>
   tokenize(text.replace(/[_-]/g, ' ')).map((token) => stem(token.text));
 
@@ -174,7 +177,10 @@ function endOfAnswer(
       if (at(label, index)) {
         const rest = clause.slice(tokens[index + label.length - 1]?.end);
         const follows =
-          field.type === 'boolean' || LINK.test(rest) || numberAt(tokens, index + label.length);
+          field.type === 'boolean' ||
+          LINK.test(rest) ||
+          numberAt(tokens, index + label.length) ||
+          tokens[index + label.length]?.text.includes('@');
         if (follows) return { value: cut(index), sure: true };
       }
       const options = (field.options ?? []).flatMap((o) => [o, field.optionLabels?.[o] ?? o]);
@@ -308,6 +314,13 @@ export function createKeywordEngine(): Engine {
 
             case 'string':
             case 'string[]': {
+              // An address can only be the answer to the one field that asks for it.
+              const address = tokens.findLastIndex((token) => token.text.includes('@'));
+              if (address >= 0 && asksForEmail(field) && fields.filter(asksForEmail).length === 1) {
+                const said = quote(address, address);
+                add(field, said, said);
+                break;
+              }
               const label = tokenize(field.label).map((token) => stem(token.text));
               const at = stems.findLastIndex((_, i) => label.every((w, n) => stems[i + n] === w));
               if (at < 0) break;

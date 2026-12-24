@@ -100,3 +100,16 @@ Labels default to the field's name, so `firstName` becomes "First name".
 People can say "Notes, let's leave it empty" or "skip the phone number". The field is left alone. Every engine is told this, and Skiptype also drops an English answer that only says to leave something empty.
 
 This doesn't clear a field that already has a value. Undo does, or people can clear it by hand.
+
+## Names and email addresses
+
+Many people have their name in their email address, and recognizers often write the address as separate words. Skiptype puts it back together before any engine reads it:
+
+| Heard | Read as |
+| --- | --- |
+| my email is ann lee morris@example.com | my email is annleemorris@example.com |
+| my email is ann dot lee at example dot com | my email is ann.lee@example.com |
+
+So the email field gets a valid address, and the name fields only get a name that was said as one.
+
+This needs a few English words before the address, such as "my email is" or "email me at". Without them, or when it isn't clear where the address starts, the words stay as they were and the engine decides.

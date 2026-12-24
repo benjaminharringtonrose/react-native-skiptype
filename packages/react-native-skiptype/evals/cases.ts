@@ -81,6 +81,10 @@ export const cases: readonly Case[] = [
     said: 'Customer is Rosa Bright, email is rosa.bright.service@example.com.',
     expected: { customer: 'Rosa Bright', email: 'rosa.bright.service@example.com' },
   },
+  {
+    said: 'Customer is Rosa Bright, email is rosa bright at example dot com.',
+    expected: { customer: 'Rosa Bright', email: 'rosabright@example.com' },
+  },
   // Nobody said the name. It's only in the address.
   {
     said: 'The email is rosabright at example dot com.',

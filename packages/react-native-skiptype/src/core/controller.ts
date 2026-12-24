@@ -1,3 +1,4 @@
+import { joinAddresses } from './address';
 import { type FieldOverrides, getFields, isStandard, type SchemaInput } from './fields';
 import { getPath, isEmpty } from './paths';
 import { type Decision, type IncludePolicy, reconcile, validate } from './reconcile';
@@ -430,7 +431,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   const committed = (): readonly Input[] => state.inputs.filter((input) => input.id !== voice?.id);
 
   const withSpeech = (): readonly Input[] => {
-    const text = state.transcript.trim();
+    const text = joinAddresses(state.transcript.trim());
     const base = committed();
     return voice && text ? [...base, { id: voice.id, text }] : base;
   };

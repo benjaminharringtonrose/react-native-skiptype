@@ -440,6 +440,10 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               an email address don’t count, so a name in your address isn’t taken for your name.
             </P>
             <P>
+              Phones often write an address as separate words, such as “ann lee at example dot com”.
+              Skiptype puts it back together as “annlee@example.com” before anything reads it.
+            </P>
+            <P>
               “Let’s leave it empty” says what to do with a field. It isn’t an answer, so it’s never
               written into one.
             </P>
