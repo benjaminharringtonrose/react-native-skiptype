@@ -11,11 +11,10 @@ import { noteSkipped, startRun } from './trace';
 
 const url = process.env.EXPO_PUBLIC_SKIPTYPE_URL;
 
-// Your server if there is one, then the phone's own model if you ask for it, then plain rules.
-// The phone's model is off because on an iPhone 17 it got more answers wrong than the rules do.
+// Your server if there is one, then the phone's own model, then plain rules.
 const chain = [
   ...(url ? [createRemoteEngine({ url, fetch })] : []),
-  ...(process.env.EXPO_PUBLIC_SKIPTYPE_ON_DEVICE ? [createOnDeviceEngine()] : []),
+  createOnDeviceEngine(),
   createKeywordEngine(),
 ];
 export const ENGINES = chain.map((engine) => engine.name);

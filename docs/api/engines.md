@@ -21,6 +21,7 @@ From `react-native-skiptype/on-device`. Experimental.
 | --------------- | --------- | ------- | ------------------------------ |
 | `allowDownload` | `boolean` | `false` | Let Android download the model |
 | `speculative`   | `boolean` | `true`  | Extract during pauses          |
+| `timeout` | `number` | `8000` | Milliseconds to wait for the model |
 
 ## createFallbackEngine
 

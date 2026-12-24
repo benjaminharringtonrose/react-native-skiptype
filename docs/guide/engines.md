@@ -5,10 +5,10 @@ An engine turns words into values.
 |                                 | Cost| Works offline | Understands |
 | --- | --- | --- | --- |
 | [Your server](#your-server)     | Per request | No            | Natural speech, any language the model knows |
-| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech, with more mistakes |
+| [On the phone](#on-the-phone)   | Free        | Yes           | Most natural speech, in English |
 | [Keyword rules](#keyword-rules) | Free        | Yes           | Simple English phrases |
 
-**Most apps should use their server**, with the keyword rules behind it for when there's no signal.
+**Most apps should use their server**, with the phone's model and the keyword rules behind it for when there's no signal.
 
 ## Your server
 
@@ -43,16 +43,23 @@ This uses Apple Foundation Models on iOS 26 and newer, and Gemini Nano on suppor
 
 Set `onDevice: true` in the [config plugin](/guide/installation#config-plugin). Many phones have no such model, so combine it with a fallback.
 
-**Try it with your own form before relying on it.** These models are small. On an iPhone 17, we ran the 25 sentences in the library's `evals` folder and counted what would be written to the form:
+These models are small, and by themselves they fill in fields nobody mentioned. So this engine works in three steps:
+
+1. The [keyword rules](#keyword-rules) answer what they are sure of.
+2. The model looks for the rest, such as "it's under Patel" for a name, or "lunch" for the category "meals".
+3. Every answer from the model is checked against what was said. If its quote wasn't said, answers something else, or doesn't have the value in it, the answer is dropped.
+
+This is what 61 sentences gave on an iPhone 17. Most of them are said the way people talk, without naming the field:
 
 | | Right | Missed | Wrong or invented |
 | --- | --- | --- | --- |
-| Apple's model | 25 | 9 | 10 |
-| Keyword rules | 32 | 5 | 1 |
+| Rules, then the model, with the check | 94 | 16 | 8 |
+| Rules only | 60 | 51 | 4 |
+| Rules, then the model, without the check | 96 | 10 | 83 |
 
-The keyword rules were written with these sentences in mind, so expect them to do less well on yours. If you use the phone's model, consider turning on [`review`](/examples/review).
+It takes one to three seconds. The model sometimes gets stuck repeating itself. It's stopped when that happens, or after 8 seconds, and what the rules found is used.
 
-The model sometimes gets stuck repeating itself. Skiptype notices, stops it, and moves on to the next engine.
+The rules and the check know English. In other languages, expect more answers to be left out.
 
 ## Several, in order
 
@@ -61,6 +68,7 @@ import { createFallbackEngine, createKeywordEngine } from 'react-native-skiptype
 
 const engine = createFallbackEngine([
   createRemoteEngine({ url, fetch }),
+  createOnDeviceEngine(),
   createKeywordEngine(),
 ]);
 ```

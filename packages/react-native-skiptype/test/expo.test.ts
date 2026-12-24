@@ -220,36 +220,58 @@ describe('expoVoice in a browser', () => {
 describe('createOnDeviceEngine', () => {
   const request: ExtractRequest = {
     fields: [
-      { path: 'customer.name', type: 'string', label: 'Name' },
-      { path: 'customer_name', type: 'string', label: 'Other name' },
+      { path: 'name', type: 'string', label: 'Name' },
+      { path: 'age', type: 'integer', label: 'Age' },
+      { path: 'seating', type: 'enum', label: 'Seating', options: ['indoors', 'outdoors'] },
+      { path: 'skills', type: 'string[]', label: 'Skills' },
+      { path: 'at', type: 'datetime', label: 'Moment' },
     ],
-    inputs: [{ id: 'speech-1', text: 'Bo, and also Cy' }],
-    values: { 'customer.name': 'Ann' },
+    inputs: [{ id: 'speech-1', text: 'Age is 34. We’d like to sit outside, it’s under Patel.' }],
+    values: { name: 'Ann' },
     today: '2026-01-31',
   };
-
-  it('streams and returns entries keyed by path', async () => {
-    const bo = { path: 'customer.name', quote: 'Bo', value: 'Bo' };
-    mockModel.generateAsync.mockImplementation(
-      async (_: string, options: { onUpdate(update: { text: string }): void }) => {
-        options.onUpdate({ text: `{"entries":[${JSON.stringify(bo)},{"path":"cust` });
-        options.onUpdate({ text: '' });
-        return { value: { entries: [bo, { path: 'customer_name', quote: 'Cy', value: 'Cy' }] } };
-      },
-    );
+  const age = { age: { value: 34, quote: 'Age is 34', from: 'speech-1' } };
+  const run = (given = request, signal = new AbortController().signal, options = {}) => {
     const onPartial = jest.fn();
-    const signal = new AbortController().signal;
-    await expect(createOnDeviceEngine().extract(request, { signal, onPartial })).resolves.toEqual({
-      'customer.name': { quote: 'Bo', value: 'Bo' },
-      customer_name: { quote: 'Cy', value: 'Cy' },
+    const answer = createOnDeviceEngine(options).extract(given, { signal, onPartial });
+    return { answer, onPartial };
+  };
+  /** Nothing the rules can read. */
+  const free = { ...request, inputs: [{ id: 'speech-1', text: 'It’s under Patel.' }] };
+
+  it('asks the model only for what the rules left, and checks its answers', async () => {
+    mockModel.generateAsync.mockResolvedValueOnce({
+      value: {
+        name: { quote: 'under Patel', value: 'Patel' },
+        seating: { quote: 'sit outside', value: 'outdoors' },
+        skills: { quote: 'music', value: ['music'] },
+      },
     });
-    expect(onPartial.mock.calls).toEqual([[{ 'customer.name': { quote: 'Bo', value: 'Bo' } }]]);
-    const [prompt, options] = mockModel.generateAsync.mock.calls[0];
+    const { answer, onPartial } = run();
+    await expect(answer).resolves.toEqual({
+      ...age,
+      name: { quote: 'Patel', value: 'Patel', from: 'speech-1' },
+      seating: { quote: 'sit outside', value: 'outdoors', from: 'speech-1' },
+    });
+    // The model's own answers aren't shown until they are checked.
+    expect(onPartial.mock.calls).toEqual([[age]]);
+    const [prompt, { schema }] = mockModel.generateAsync.mock.calls[0];
     expect(prompt).toContain('Current value: "Ann"');
-    expect(options.schema.properties.entries.items.properties.path.enum).toEqual([
-      'customer.name',
-      'customer_name',
-    ]);
+    expect(Object.keys(schema.properties)).toEqual(['name', 'seating', 'skills']);
+    expect(schema.properties.seating.properties.value).toEqual({
+      type: 'string',
+      enum: ['indoors', 'outdoors'],
+    });
+    expect(schema.properties.skills.properties.value).toEqual({
+      type: 'array',
+      items: { type: 'string' },
+    });
+  });
+
+  it('leaves the model alone when the rules found everything', async () => {
+    const { answer } = run({ ...request, fields: request.fields.slice(1, 2) });
+    await expect(answer).resolves.toEqual(age);
+    expect(mockModel.generateAsync).not.toHaveBeenCalled();
   });
 
   // Both came from a real iPhone, which kept going for 30 seconds.
@@ -258,56 +280,55 @@ describe('createOnDeviceEngine', () => {
     ['a phrase', 'Bo', ', it was Bo, sorry, not Cy'],
   ])('stops a model that repeats %s for ever', async (_, start, again) => {
     let updates = 0;
-    mockModel.generateAsync.mockImplementation(
-      async (
-        _prompt: string,
-        { onUpdate, signal }: { onUpdate(update: { text: string }): void; signal: AbortSignal },
-      ) => {
-        for (let value = start; updates < 1000; value += again) {
-          if (signal.aborted) throw new Error('cancelled');
-          updates++;
-          onUpdate({
-            text: JSON.stringify({ entries: [{ value, path: 'customer.name', quote: 'Bo' }] }),
-          });
-        }
-        return { value: { entries: [] } };
-      },
-    );
-    await expect(
-      createOnDeviceEngine().extract(request, {
-        signal: new AbortController().signal,
-        onPartial() {},
-      }),
-    ).rejects.toMatchObject({ code: 'bad-response' });
+    const forever = async (
+      _prompt: string,
+      { onUpdate, signal }: { onUpdate(update: { text: string }): void; signal: AbortSignal },
+    ) => {
+      for (let value = start; updates < 1000; value += again) {
+        if (signal.aborted) throw new Error('cancelled');
+        updates++;
+        onUpdate({ text: JSON.stringify({ name: { value, quote: 'Bo' } }) });
+      }
+      return { value: {} };
+    };
+    mockModel.generateAsync.mockImplementationOnce(forever);
+    // What the rules found is still good.
+    await expect(run().answer).resolves.toEqual(age);
     expect(updates).toBeLessThan(80);
+    mockModel.generateAsync.mockImplementationOnce(forever);
+    updates = 0;
+    await expect(run(free).answer).rejects.toMatchObject({ code: 'bad-response' });
   });
 
-  it('refuses a finished reply that is stuck, and passes on other failures', async () => {
-    const context = { signal: new AbortController().signal, onPartial() {} };
-    const value = '7'.repeat(80);
-    mockModel.generateAsync.mockResolvedValueOnce({
-      value: { entries: [{ path: 'customer.name', quote: 'Bo', value }] },
+  it('stops waiting for a model that never answers', async () => {
+    let given: AbortSignal | undefined;
+    mockModel.generateAsync.mockImplementation((_: string, options: { signal: AbortSignal }) => {
+      given = options.signal;
+      return new Promise(() => {});
     });
-    const engine = createOnDeviceEngine();
-    await expect(engine.extract(request, context)).rejects.toMatchObject({ code: 'bad-response' });
-    mockModel.generateAsync.mockRejectedValueOnce(new Error('busy'));
-    await expect(engine.extract(request, context)).rejects.toThrow('busy');
+    await expect(run(request, undefined, { timeout: 5 }).answer).resolves.toEqual(age);
+    expect(given?.aborted).toBe(true);
+    await expect(run(free, undefined, { timeout: 5 }).answer).rejects.toMatchObject({
+      code: 'timeout',
+    });
+  });
+
+  it('passes on other failures when there is nothing else to show', async () => {
+    mockModel.generateAsync.mockRejectedValue(new Error('busy'));
+    await expect(run(free).answer).rejects.toThrow('busy');
+    await expect(run().answer).resolves.toEqual(age);
   });
 
   it('stops the model when the run is cancelled', async () => {
     const abort = new AbortController();
     mockModel.generateAsync.mockImplementationOnce(
       (_: string, { signal }: { signal: AbortSignal }) =>
-        new Promise((_resolve, reject) =>
-          signal.addEventListener('abort', () => reject(new Error('cancelled'))),
-        ),
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('cancelled')));
+          setTimeout(() => abort.abort());
+        }),
     );
-    const answer = createOnDeviceEngine().extract(request, {
-      signal: abort.signal,
-      onPartial() {},
-    });
-    abort.abort();
-    await expect(answer).rejects.toThrow('cancelled');
+    await expect(run(request, abort.signal).answer).rejects.toThrow('cancelled');
   });
 
   it('knows when it cannot help', async () => {

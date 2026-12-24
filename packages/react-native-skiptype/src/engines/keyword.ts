@@ -32,7 +32,7 @@ interface Hit extends Span {
   readonly out: boolean;
 }
 
-const REMOVES = /\b(?:remove|delete|drop|take (?:off|out|away)|get rid of|swap|replace)\b/i;
+const REMOVES = /\b(?:remove|delete|drop|skip|take (?:off|out|away)|get rid of|swap|replace)\b/i;
 const INSTEAD = /\b(?:instead of|rather than)\b/i;
 
 /** Is this option on its way out? `listed` when the field has it now. */
