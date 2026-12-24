@@ -76,7 +76,7 @@ export function ProfileScreen(): JSX.Element {
           <SwitchRow label="Newsletter" {...props} />
         ))}
         {field('startDate', (props) => (
-          <TextRow label="Start date" placeholder="YYYY-MM-DD" {...props} />
+          <TextRow label="Start date" format="YYYY-MM-DD" {...props} />
         ))}
         {field('notes', (props) => (
           <TextRow label="Notes" {...props} />

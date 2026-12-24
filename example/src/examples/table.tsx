@@ -24,6 +24,8 @@ const RESTYLED: SkiptypeBarOptions = {
 
 const LOOKS: Record<string, Pick<SkiptypeProps, 'bar' | 'renderBar'>> = {
   usual: {},
+  floating: {},
+  glass: {},
   restyled: { bar: RESTYLED },
   own: {
     renderBar: (bar, controller: SkiptypeController) => (
@@ -32,7 +34,7 @@ const LOOKS: Record<string, Pick<SkiptypeProps, 'bar' | 'renderBar'>> = {
   },
 };
 
-/** Plain React state, filled at once, with three looks for the bar. */
+/** Plain React state, filled at once, with five looks for the bar. */
 export function TableScreen(): JSX.Element {
   const [booking, setBooking] = useState<Booking>({});
   const skiptype = useExample({ schema: tableSchema, form: fromState(booking, setBooking) });
@@ -46,10 +48,14 @@ export function TableScreen(): JSX.Element {
       say={TRY.table}
       onClear={() => setBooking({})}
       look={LOOKS[look]}
+      floating={look === 'floating' || look === 'glass'}
+      glass={look === 'glass'}
     >
       <Tabs
         options={[
-          ['usual', 'Usual bar'],
+          ['usual', 'Usual'],
+          ['floating', 'Floating'],
+          ['glass', 'Glass'],
           ['restyled', 'Restyled'],
           ['own', 'Your own'],
         ]}
@@ -69,13 +75,13 @@ export function TableScreen(): JSX.Element {
         />
         <TextRow
           label="Date"
-          placeholder="YYYY-MM-DD"
+          format="YYYY-MM-DD"
           value={booking.date}
           onChange={(date) => setBooking({ ...booking, date })}
         />
         <TextRow
           label="Time"
-          placeholder="HH:MM"
+          format="HH:MM"
           value={booking.time}
           onChange={(time) => setBooking({ ...booking, time })}
         />

@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "*",
     "ignore": ["react", "react-native", "react/jsx-runtime"],
-    "limit": "27 kB"
+    "limit": "27.75 kB"
   },
   {
     "name": "hook and components",

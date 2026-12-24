@@ -1,7 +1,7 @@
 import { leavesBlank } from '../core/blank';
 import type { Engine, Field, RawSuggestion } from '../core/types';
 import { asksForEmail, isProse, readAnswer } from './answers';
-import { findDates, findTimes, type TextSpan } from './dates';
+import { findDates, findTimes, isAhead, type TextSpan } from './dates';
 import { findNumbers } from './numbers';
 import {
   align,
@@ -352,15 +352,18 @@ export function createKeywordEngine(): Engine {
         const about = (list: readonly Field[]) =>
           spoken.filter((mention) => list.includes(mention.field));
 
-        const dates = findDates(speech, today).filter(free);
+        const dates = only('date').length > 0 ? findDates(speech, today).filter(free) : [];
         const times = findTimes(speech).filter(free);
         for (const [type, spans] of [
           ['date', dates],
           ['time', times],
         ] as const) {
           const list = only(type);
-          const put = (field: Field, span: TextSpan) =>
-            add(field, span.value, span.quote, span.sure !== false);
+          const put = (field: Field, span: TextSpan) => {
+            // "April 3rd" is this year's or next year's only when the date is still to come.
+            if (!span.next || isAhead(field))
+              add(field, span.value, span.quote, span.sure !== false);
+          };
           const pairs = align(speech, about(list), spans);
           for (const { mention, value } of pairs) put(mention.field, value);
           // With one date field, a date can only be for that.

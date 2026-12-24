@@ -360,7 +360,9 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 </>,
                 <>
                   <Text style={styles.bold}>Dates:</Text> knows today, tomorrow, yesterday,
-                  2026-01-31 and “January 31, 2026”. Without a year it doesn’t guess.
+                  2026-01-31 and “January 31, 2026”. Without a year, it takes the next such day if
+                  the field is about something ahead, such as a departure. Otherwise it leaves it
+                  out.
                 </>,
                 <>
                   <Text style={styles.bold}>Text:</Text> needs the label and a linking word, as in

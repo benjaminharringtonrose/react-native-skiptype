@@ -1,3 +1,4 @@
+import type { Field } from '../core/types';
 import { isDate } from '../core/values';
 import { BETWEEN, CORRECTION } from './numbers';
 import type { Span, Speech } from './words';
@@ -6,18 +7,49 @@ export interface TextSpan extends Span {
   readonly value: string;
   readonly quote: string;
   readonly sure?: false;
+  /** Said without a year. `value` is the next such day, which only suits a date ahead. */
+  readonly next?: true;
 }
 
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 const MONTH =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DAY = '(\\d{1,2})(?:st|nd|rd|th)?';
-// A date without a year, or "3/4/2026", could be two different days, so neither is read.
+// "3/4/2026" could be two different days, so it isn't read.
 const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const DATE = new RegExp(
   `\\b(?:(\\d{4}-\\d{2}-\\d{2})|(?:(in)\\s)?(\\d{1,3}|an?|${HOURS.join('|')}) (day|week)s?(?: (ago|from (?:now|today|tomorrow)))?|(day after tomorrow|day before yesterday|today|tonight|tomorrow|yesterday)|${MONTH} (?:the )?${DAY},? (\\d{4})|${DAY} (?:of )?${MONTH},? (\\d{4}))\\b`,
   'gi',
 );
+/** "April 3rd" and "the 3rd of April", maybe with "next year". */
+const NO_YEAR = new RegExp(
+  `\\b(?:${MONTH} (?:the )?${DAY}|${DAY} (?:of )?${MONTH})(?! ?[-–/:]?\\w*[/:-]\\d)\\b(?:,? (last|this|next) year\\b)?`,
+  'gi',
+);
+/** Then it's a range, one of two days, or a year said in a way that isn't read. */
+const OPEN_END =
+  /^(?:,? (?:['’]?\d\d(?=\s*(?:$|[.,;!?]))|years? old)|\s?[-–]\s?\d| (?:to|through|until|till|or|and) (?:the )?\d)/i;
+const OPEN_START =
+  /(?:\d(?:st|nd|rd|th)?\s?(?:or|to|and|-|–)|\b(?:before|after|around|since|between|until|till))\s(?:the )?$/i;
+const PAST =
+  /\b(?:was|were|did|went|paid|bought|spent|started|began|left|arrived|returned|happened|hurt|fell|ago|since|born|last|birthday)\b/i;
+
+/** Plans, by the words in a label or its hint. */
+const AHEAD =
+  /\b(?:depart(?:ure|ing|s)?|leav(?:e|ing)|return|arrival|check ?(?:in|out)|pick ?up|drop ?off|delivery|due|deadline|appointment|booking|reservation|scheduled?|move ?in|moving|start(?:ing)?|available|availability|expir(?:y|es|ation)|renewal|next|upcoming|planned|follow ?up)\b/i;
+/** These are over, even in "last appointment" and "start of symptoms". */
+const BEHIND =
+  /\b(?:birth(?:day)?|born|dob|last|previous|former|past|issued?|purchased?|paid|hired|joined|accident|incident|symptoms?|injury|history|employment|tax)\b/i;
+
+/** Does this field ask for a day that is still to come? If its words don't say so, it's a no. */
+export function isAhead({ label, path, hint }: Field): boolean {
+  const said = `${label} ${path.replace(/([a-z])([A-Z])/g, '$1 $2')} ${hint ?? ''}`.replace(
+    /[-_.]/g,
+    ' ',
+  );
+  return AHEAD.test(said) && !BEHIND.test(said);
+}
+
 const DAYS: Record<string, number> = {
   'day before yesterday': -2,
   yesterday: -1,
@@ -106,7 +138,42 @@ export function findDates(speech: Speech, today: string): TextSpan[] {
     }
     return value && isDate(value) ? [{ ...locate(speech, match), value, quote: said }] : [];
   });
-  return decide(speech, spans);
+  const whole = (span: Span) => spans.every((at) => at.to < span.from || at.from > span.to);
+  const all = [...spans, ...findDaysAhead(speech, today).filter(whole)];
+  return decide(
+    speech,
+    all.sort((a, b) => a.from - b.from),
+  );
+}
+
+/** Dates without a year, as the next such day. */
+function findDaysAhead(speech: Speech, today: string): TextSpan[] {
+  const { text } = speech;
+  return [...text.matchAll(NO_YEAR)].flatMap((match): TextSpan[] => {
+    const [said, month1, day1, day2, month2, side] = match;
+    const month = month1 ?? month2 ?? '';
+    const end = match.index + said.length;
+    if (OPEN_END.test(text.slice(end)) || OPEN_START.test(text.slice(0, match.index).slice(-20))) {
+      return [];
+    }
+    // "You may 3 times" isn't a day in May.
+    if (/^may$/.test(month) && !/\d(?:st|nd|rd|th)\b/i.test(said)) return [];
+    const day = `${pad(MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1)}-${pad(Number(day1 ?? day2))}`;
+    const year = Number(today.slice(0, 4));
+    const at = locate(speech, match);
+    if (side) {
+      const value = `${year + { last: -1, this: 0, next: 1 }[side.toLowerCase() as 'last']}-${day}`;
+      return isDate(value) ? [{ ...at, value, quote: said }] : [];
+    }
+    const before =
+      text
+        .slice(0, match.index)
+        .split(/[.;!?]\s/)
+        .at(-1) ?? '';
+    if (PAST.test(before.slice(-80))) return [];
+    const value = `${`${year}-${day}` < today ? year + 1 : year}-${day}`;
+    return isDate(value) ? [{ ...at, value, quote: said, sure: false, next: true }] : [];
+  });
 }
 
 const RANGE = new RegExp(`(?:^|\\s)(?:\\d{1,2}|${HOURS.join('|')})\\s?(?:or|to|and|-|–)\\s?$`, 'i');

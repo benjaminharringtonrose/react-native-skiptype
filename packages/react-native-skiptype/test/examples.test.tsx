@@ -1,7 +1,10 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { StyleSheet, Text } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { renderRow } from '../../../docs/snippets/custom-row';
+import { FloatingForm } from '../../../docs/snippets/floating-form';
 import { FormikScreen } from '../../../docs/snippets/formik-screen';
 import { french } from '../../../docs/snippets/french';
 import { HoldToTalk } from '../../../docs/snippets/hold-to-talk';
@@ -14,10 +17,12 @@ import { StateScreen } from '../../../docs/snippets/state-screen';
 import { StepsScreen } from '../../../docs/snippets/steps';
 import { StillNeeded } from '../../../docs/snippets/still-needed';
 import { TanStackScreen } from '../../../docs/snippets/tanstack-screen';
+import { GlassBar } from '../../../example/src/examples/glass-bar';
 import { loadSample } from '../../../example/src/how/sample';
 import {
   createRemoteEngine,
   defaultStrings,
+  lightTheme,
   type RawExtraction,
   Skiptype,
   SkiptypeProvider,
@@ -34,6 +39,15 @@ const mockVoice: MockVoice = createMockVoice();
 jest.mock('react-native-skiptype/expo', () => ({
   expoVoice: () => ({ start: (...args: [never, never]) => mockVoice.start(...args) }),
 }));
+
+const mockGlass = { available: true };
+jest.mock('expo-glass-effect', () => ({
+  GlassView: jest.requireActual('react-native').View,
+  isGlassEffectAPIAvailable: () => mockGlass.available,
+}));
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);
 
 const SPEECH = 'I’m Maria Lopez, I’m 34, I like music, and send me the newsletter';
 const REPLY: RawExtraction = {
@@ -66,6 +80,46 @@ it('with a check: fills nothing until the person agrees', async () => {
   expect(screen.getByLabelText('Name').props.value).toBe('');
   await user.press(screen.getByText('Fill 3 fields'));
   expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
+});
+
+it('floating bar: leaves room for as much bar as there is', async () => {
+  function Form() {
+    const form = useForm<Profile>({ defaultValues: emptyProfile });
+    const skiptype = useSkiptype({ schema: profileSchema, form });
+    return (
+      <FloatingForm controller={skiptype}>
+        <Text>Last field</Text>
+      </FloatingForm>
+    );
+  }
+  const { say } = await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 34, left: 0, right: 0 }}>
+      <Form />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  const around = screen.getByTestId('skiptype-mic').parent?.parent;
+  await fireEvent(around as NonNullable<typeof around>, 'layout', {
+    nativeEvent: { layout: { height: 120 } },
+  });
+  const list = screen.getByText('Last field').parent?.parent;
+  expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 136 });
+  await say();
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
+});
+
+it.each([true, false])('glass bar: is solid where there is no glass (glass: %s)', async (glass) => {
+  mockGlass.available = glass;
+  function Form() {
+    const form = useForm<Profile>({ defaultValues: emptyProfile });
+    return <GlassBar controller={useSkiptype({ schema: profileSchema, form })} />;
+  }
+  const { say } = await show(<Form />);
+  const bar = screen.getByTestId('skiptype-mic').parent;
+  expect(bar).toHaveStyle({ backgroundColor: 'transparent' });
+  const behind = StyleSheet.flatten(bar?.parent?.props.style);
+  expect(behind.backgroundColor).toBe(glass ? undefined : lightTheme.surface);
+  await say();
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
 });
 
 it('quick start: works as pasted, with the sentence it suggests', async () => {

@@ -53,7 +53,7 @@ export function ExpenseScreen(): JSX.Element {
         <Heard controller={skiptype} path="amount" />
         <TextRow
           label="Date"
-          placeholder="YYYY-MM-DD"
+          format="YYYY-MM-DD"
           value={expense.date}
           onChange={(date) => setExpense({ ...expense, date })}
         />

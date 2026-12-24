@@ -1,10 +1,8 @@
 import { type JSX, type ReactNode, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   type KeyboardTypeOptions,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -12,11 +10,15 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skiptype, type SkiptypeController, type SkiptypeProps } from 'react-native-skiptype';
 import { usePalette } from '../theme';
+import { GlassBar } from './glass-bar';
 
 const WEB = Platform.OS === 'web';
+/** Between the bar and the keyboard. */
+const GAP = 12;
 
 /** The page around a form: something to say, the form, and the bar at the bottom. */
 export function Screen({
@@ -26,6 +28,8 @@ export function Screen({
   onClear,
   bar,
   look,
+  floating = false,
+  glass = false,
   children,
 }: {
   controller: SkiptypeController;
@@ -35,17 +39,26 @@ export function Screen({
   /** Goes in place of `<Skiptype>`. */
   bar?: ReactNode;
   look?: Pick<SkiptypeProps, 'bar' | 'renderBar'>;
+  /** Lets the form scroll under the bar. */
+  floating?: boolean;
+  /** Makes a floating bar see-through. */
+  glass?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const theme = usePalette();
   const { bottom } = useSafeAreaInsets();
   const inset = Math.max(bottom, 16);
+  const [height, setHeight] = useState(0);
+  const Bar = glass ? GlassBar : Skiptype;
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { backgroundColor: theme.sunken }]}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={[styles.screen, { backgroundColor: theme.sunken }]}>
+      <KeyboardAwareScrollView
+        // Keeps the field being typed in above the bar, and not only above the keyboard.
+        bottomOffset={height - inset + 2 * GAP}
+        contentContainerStyle={[styles.content, floating && { paddingBottom: height + 16 }]}
+        scrollIndicatorInsets={{ bottom: floating ? height : 0 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.intro}>
           <Text style={[styles.about, { color: theme.muted }]}>{about}</Text>
           <Text style={[styles.try, { color: theme.text }]}>Try saying</Text>
@@ -66,11 +79,28 @@ export function Screen({
         >
           <Text style={[styles.chipText, { color: theme.muted }]}>Clear the form</Text>
         </Pressable>
-      </ScrollView>
-      <View style={[styles.bar, { paddingBottom: inset }]}>
-        {bar ?? <Skiptype controller={controller} bottomInset={inset} {...look} />}
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+      {/* Moves in step with the keyboard, and ends up just above it. */}
+      <KeyboardStickyView
+        offset={{ opened: inset - GAP }}
+        pointerEvents="box-none"
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+        style={[
+          styles.bar,
+          { paddingBottom: inset },
+          floating ? styles.floating : { backgroundColor: theme.sunken },
+        ]}
+      >
+        {bar ?? (
+          <Bar
+            controller={controller}
+            bottomInset={inset}
+            style={floating && !glass && styles.floatingBar}
+            {...look}
+          />
+        )}
+      </KeyboardStickyView>
+    </View>
   );
 }
 
@@ -117,47 +147,36 @@ interface RowProps<T> {
   onChange: (value: T | undefined) => void;
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }): JSX.Element {
-  const theme = usePalette();
-  return (
-    <View style={[styles.row, { borderColor: theme.border }]}>
-      <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 export function TextRow({
   label,
   value,
   onChange,
   onBlur,
   keyboard = 'default',
-  placeholder,
+  format,
   autoComplete,
 }: RowProps<string> & {
   onBlur?: () => void;
   keyboard?: KeyboardTypeOptions;
-  placeholder?: string;
+  /** How to write it, such as "YYYY-MM-DD". */
+  format?: string;
   autoComplete?: TextInputProps['autoComplete'];
 }): JSX.Element {
   const theme = usePalette();
   return (
-    <Row label={label}>
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize={keyboard === 'email-address' || keyboard === 'url' ? 'none' : undefined}
-        autoComplete={autoComplete}
-        keyboardType={keyboard}
-        onBlur={onBlur}
-        // Unanswered fields are left out, so that speech can fill them.
-        onChangeText={(text) => onChange(text || undefined)}
-        placeholder={placeholder}
-        placeholderTextColor={theme.muted}
-        style={[styles.input, { color: theme.text }]}
-        value={value ?? ''}
-      />
-    </Row>
+    <TextInput
+      accessibilityLabel={label}
+      autoCapitalize={keyboard === 'email-address' || keyboard === 'url' ? 'none' : undefined}
+      autoComplete={autoComplete}
+      keyboardType={keyboard}
+      onBlur={onBlur}
+      // Unanswered fields are left out, so that speech can fill them.
+      onChangeText={(text) => onChange(text || undefined)}
+      placeholder={format ? `${label} (${format})` : label}
+      placeholderTextColor={theme.muted}
+      style={[styles.row, styles.input, { borderColor: theme.border, color: theme.text }]}
+      value={value ?? ''}
+    />
   );
 }
 
@@ -225,17 +244,17 @@ export function ListRow({
 export function SwitchRow({ label, value, onChange }: RowProps<boolean>): JSX.Element {
   const theme = usePalette();
   return (
-    <Row label={label}>
-      <View style={styles.switch}>
-        <Switch
-          accessibilityLabel={label}
-          onValueChange={onChange}
-          trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
-          {...(WEB && { activeThumbColor: '#fff' })}
-          value={value ?? false}
-        />
-      </View>
-    </Row>
+    <View style={[styles.row, styles.switch, { borderColor: theme.border }]}>
+      <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        style={styles.toggle}
+        onValueChange={onChange}
+        trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
+        {...(WEB && { activeThumbColor: '#fff' })}
+        value={value ?? false}
+      />
+    </View>
   );
 }
 
@@ -317,15 +336,15 @@ export const styles = StyleSheet.create({
   // Every row has a line below it. This hides the last one.
   card: { borderRadius: 20, paddingHorizontal: 16, paddingBottom: 1, overflow: 'hidden' },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
     minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
     marginBottom: -StyleSheet.hairlineWidth,
   },
-  label: { width: 124, fontSize: 15 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
-  switch: { flex: 1, alignItems: 'flex-start' },
+  label: { fontSize: 16 },
+  input: { fontSize: 16, paddingVertical: 10 },
+  switch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // It goes to the top by itself.
+  toggle: { alignSelf: 'center' },
   choices: { gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },
@@ -338,4 +357,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 8,
   },
+  floating: { position: 'absolute', bottom: 0, paddingHorizontal: 16 },
+  floatingBar: { borderRadius: 32, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)' },
 });

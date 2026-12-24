@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -48,7 +49,7 @@ const PAGES: Record<string, { title: string; about: string; icon: string }> = {
   },
   Table: {
     title: 'Book a table',
-    about: 'Three looks for the bar',
+    about: 'Five looks for the bar',
     icon: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8 3v4M16 3v4',
   },
   Pizza: {
@@ -92,44 +93,46 @@ export function App(): JSX.Element {
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
-        <NavigationContainer
-          theme={{ ...base, colors: { ...base.colors, background: theme.surface } }}
-        >
-          <Drawer.Navigator
-            drawerContent={(props) => <Menu {...props} />}
-            screenOptions={{
-              headerShown: false,
-              // The menu lies still, and the page moves aside to show it.
-              drawerType: wide ? 'permanent' : 'back',
-              drawerStyle: {
-                width: Math.min(width * 0.78, 320),
-                backgroundColor: theme.surface,
-                borderRightWidth: 0,
-              },
-              overlayColor: 'transparent',
-              overlayAccessibilityLabel: 'Close menu',
-              swipeEdgeWidth: 40,
-            }}
+        <KeyboardProvider>
+          <StatusBar style="auto" />
+          <NavigationContainer
+            theme={{ ...base, colors: { ...base.colors, background: theme.surface } }}
           >
-            {Object.entries(EXAMPLES).map(([name, Example]) => (
-              <Drawer.Screen key={name} name={name}>
+            <Drawer.Navigator
+              drawerContent={(props) => <Menu {...props} />}
+              screenOptions={{
+                headerShown: false,
+                // The menu lies still, and the page moves aside to show it.
+                drawerType: wide ? 'permanent' : 'back',
+                drawerStyle: {
+                  width: Math.min(width * 0.78, 320),
+                  backgroundColor: theme.surface,
+                  borderRightWidth: 0,
+                },
+                overlayColor: 'transparent',
+                overlayAccessibilityLabel: 'Close menu',
+                swipeEdgeWidth: 40,
+              }}
+            >
+              {Object.entries(EXAMPLES).map(([name, Example]) => (
+                <Drawer.Screen key={name} name={name}>
+                  {({ navigation }) => (
+                    <Page name={name} onMenu={navigation.openDrawer}>
+                      <Example />
+                    </Page>
+                  )}
+                </Drawer.Screen>
+              ))}
+              <Drawer.Screen name="HowItWorks">
                 {({ navigation }) => (
-                  <Page name={name} onMenu={navigation.openDrawer}>
-                    <Example />
+                  <Page name="HowItWorks" onMenu={navigation.openDrawer}>
+                    <HowItWorks onSpeak={() => navigation.navigate('Profile')} />
                   </Page>
                 )}
               </Drawer.Screen>
-            ))}
-            <Drawer.Screen name="HowItWorks">
-              {({ navigation }) => (
-                <Page name="HowItWorks" onMenu={navigation.openDrawer}>
-                  <HowItWorks onSpeak={() => navigation.navigate('Profile')} />
-                </Page>
-              )}
-            </Drawer.Screen>
-          </Drawer.Navigator>
-        </NavigationContainer>
+            </Drawer.Navigator>
+          </NavigationContainer>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

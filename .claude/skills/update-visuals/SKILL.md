@@ -15,7 +15,10 @@ time. Copy `scripted-speech.ts` from this folder over `example/src/speech.ts` fi
 3. Go through a round and capture each step with `xcrun simctl io <id> screenshot`:
    `listening` and `filled` with "Fill at once", then `review` and `dark` with "Check first"
    (`xcrun simctl ui <id> appearance dark`).
-4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`.
+   For `bar-floating` and `bar-glass`, open "Book a table" and crop to the bar and what's behind it.
+   Glass needs iOS 26 and something colorful under it.
+4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`,
+   and the bars to 786.
 5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the
    screenshots. Keep it to one sentence and its answers: no slogans, no phones.
 6. `node scripts/icons.mjs` draws the app icons and the site's logo. Only run it if the icon changes.

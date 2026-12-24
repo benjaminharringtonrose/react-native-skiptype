@@ -748,3 +748,52 @@ describe('recordings that come to nothing', () => {
     expect(values).toEqual({ name: 'Zoe' });
   });
 });
+
+it('forgets the answers of words that were taken back before the microphone failed', async () => {
+  const { voice, skiptype, state, form } = setup({
+    review: false,
+    engine: createMockEngine(REPLY, { speculative: true }),
+  });
+  await skiptype.listen();
+  voice.say(SPEECH);
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(state().paths).toEqual(['make', 'hours']);
+  voice.say('');
+  voice.fail(new Error('lost'));
+  expect(state()).toMatchObject({ status: 'error', paths: [], inputs: [] });
+  await skiptype.listen();
+  skiptype.stopListening();
+  await flush();
+  expect(state()).toMatchObject({ status: 'idle', paths: [] });
+  expect(form.values).toEqual({});
+});
+
+it('forgets an edited answer too, when its words are taken back', async () => {
+  const { voice, skiptype, state, form } = setup({
+    review: false,
+    engine: createMockEngine(REPLY, { speculative: true }),
+  });
+  await skiptype.listen();
+  voice.say(SPEECH);
+  await jest.advanceTimersByTimeAsync(1000);
+  skiptype.edit('make', 'Volvo');
+  voice.say('');
+  skiptype.stopListening();
+  await flush();
+  expect(state()).toMatchObject({ status: 'idle', paths: [], inputs: [] });
+  expect(form.values).toEqual({});
+});
+
+it('lets go of a microphone that never says it has stopped', async () => {
+  const abort = jest.fn();
+  const { skiptype, state } = setup({
+    voice: { start: async () => ({ stop() {}, abort }) },
+  });
+  await skiptype.listen();
+  skiptype.stopListening();
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(abort).not.toHaveBeenCalled();
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(abort).toHaveBeenCalledTimes(1);
+  expect(state().status).toBe('idle');
+});
