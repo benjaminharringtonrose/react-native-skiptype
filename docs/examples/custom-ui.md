@@ -32,6 +32,18 @@ Build the app again after installing it, and put its `<KeyboardProvider>` around
 
 This is for the usual bar, restyled or not. To float [a bar of your own](#your-own-bar), pass `renderBar` as well.
 
+## Glass bar
+
+The usual bar on glass, from the example app, under "Book a table". It's Liquid Glass on iOS 26 and later, a blur in browsers, and solid on Android and older iPhones, where text over a form would be hard to read.
+
+```sh
+npx expo install expo-glass-effect
+```
+
+<<< ../../example/src/examples/glass-bar.tsx
+
+Use it in place of `<Skiptype>` in the [floating bar](#floating-bar) above. Glass needs something to scroll behind it.
+
 ## Your own bar
 
 A bar with its own look, and lines that move with the voice. This one is from the example app, under "Book a table".

@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -259,7 +260,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   message: { flex: 1, minHeight: 48, justifyContent: 'center' },
-  window: { overflow: 'hidden', justifyContent: 'flex-end' },
+  window: {
+    // Phones lay text out no taller than a `hidden` parent, so the latest lines would be missing.
+    // A plain view with `scroll` clips just the same, but would get scrollbars in a browser.
+    overflow: Platform.OS === 'web' ? 'hidden' : 'scroll',
+    justifyContent: 'flex-end',
+  },
   text: { flexShrink: 0, fontSize: 16, lineHeight: 21 },
   detail: { fontSize: 13, fontWeight: '600', marginTop: 1 },
   textButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },

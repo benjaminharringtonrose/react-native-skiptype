@@ -108,7 +108,8 @@ const styles = StyleSheet.create({
   words: { flex: 1, paddingVertical: 10 },
   window: {
     maxHeight: 42 * PixelRatio.getFontScale(),
-    overflow: 'hidden',
+    // Phones would lay the text out no taller than a `hidden` view, and never show the latest words.
+    overflow: Platform.OS === 'web' ? 'hidden' : 'scroll',
     justifyContent: 'flex-end',
   },
   message: { flexShrink: 0, color: '#FFFFFF', fontSize: 16, lineHeight: 21 },

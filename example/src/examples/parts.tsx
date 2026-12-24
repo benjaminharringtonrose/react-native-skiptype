@@ -14,6 +14,7 @@ import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skiptype, type SkiptypeController, type SkiptypeProps } from 'react-native-skiptype';
 import { usePalette } from '../theme';
+import { GlassBar } from './glass-bar';
 
 const WEB = Platform.OS === 'web';
 /** Between the bar and the keyboard. */
@@ -28,6 +29,7 @@ export function Screen({
   bar,
   look,
   floating = false,
+  glass = false,
   children,
 }: {
   controller: SkiptypeController;
@@ -39,12 +41,15 @@ export function Screen({
   look?: Pick<SkiptypeProps, 'bar' | 'renderBar'>;
   /** Lets the form scroll under the bar. */
   floating?: boolean;
+  /** Makes a floating bar see-through. */
+  glass?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const theme = usePalette();
   const { bottom } = useSafeAreaInsets();
   const inset = Math.max(bottom, 16);
   const [height, setHeight] = useState(0);
+  const Bar = glass ? GlassBar : Skiptype;
   return (
     <View style={[styles.screen, { backgroundColor: theme.sunken }]}>
       <KeyboardAwareScrollView
@@ -87,10 +92,10 @@ export function Screen({
         ]}
       >
         {bar ?? (
-          <Skiptype
+          <Bar
             controller={controller}
             bottomInset={inset}
-            style={floating && styles.floatingBar}
+            style={floating && !glass && styles.floatingBar}
             {...look}
           />
         )}
@@ -243,6 +248,7 @@ export function SwitchRow({ label, value, onChange }: RowProps<boolean>): JSX.El
       <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
       <Switch
         accessibilityLabel={label}
+        style={styles.toggle}
         onValueChange={onChange}
         trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
         {...(WEB && { activeThumbColor: '#fff' })}
@@ -337,6 +343,8 @@ export const styles = StyleSheet.create({
   label: { fontSize: 16 },
   input: { fontSize: 16, paddingVertical: 10 },
   switch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // It goes to the top by itself.
+  toggle: { alignSelf: 'center' },
   choices: { gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },

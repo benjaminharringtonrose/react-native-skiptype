@@ -372,6 +372,15 @@ describe('a custom bar', () => {
     expect(onParentRender).toHaveBeenCalledTimes(renders);
   });
 
+  it('keeps showing the latest words of long speech', async () => {
+    await setup((own) => <SkiptypeBar controller={own} />);
+    // With `hidden`, iOS lays the text out in two lines and never draws the rest.
+    expect(screen.getByText('Speak up').parent).toHaveStyle({
+      overflow: 'scroll',
+      justifyContent: 'flex-end',
+    });
+  });
+
   it('can be restyled, part by part', async () => {
     await setup((own) => (
       <SkiptypeBar

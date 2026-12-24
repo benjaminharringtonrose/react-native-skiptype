@@ -103,6 +103,25 @@ Put the bar in a view with `position: 'absolute'`, and the form scrolls under it
 
 [The complete layout](/examples/custom-ui#floating-bar) also leaves room to scroll past the bar, and keeps it above the keyboard.
 
+### A glass bar
+
+`style` can make the bar clear, so anything can go behind it. This is Apple's Liquid Glass, through [`expo-glass-effect`](https://docs.expo.dev/versions/latest/sdk/glass-effect/):
+
+```tsx
+<GlassView style={{ borderRadius: 32 }}>
+  <Skiptype
+    controller={skiptype}
+    style={{ backgroundColor: 'transparent', borderColor: 'transparent' }}
+  />
+</GlassView>
+```
+
+<Shots :shots="[
+  { src: '/shots/bar-glass.png', alt: 'A see-through bar, with the fields of a form showing behind it', caption: 'Glass, on iOS 26' },
+]" />
+
+Only iOS 26 and later have it. [The complete bar](/examples/custom-ui#glass-bar) also covers browsers, Android and older iPhones.
+
 ## A bar of your own
 
 `renderBar` replaces the bar. It gets the text to show and what the buttons do, so you only draw:
