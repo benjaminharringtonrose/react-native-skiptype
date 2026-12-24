@@ -31,12 +31,19 @@ describe('joinAddresses', () => {
     'first name is Ann ann@example.com',
     'send me the newsletter by email yes ann@example.com',
     'my email is the usual, and I work at example.com',
-    'my email and my name is Ann at example dot com',
-    'my email is ann thirty four at example dot com',
+    'my email and my name is Ann at example.com',
+    'my email is ann thirty four at example.com',
     // No address at all.
     'I live at home and email is best',
-    'We met at example dot com',
+    'We met at example.com',
+    'My email is down at 5.30',
+    'There is a dot in the middle',
   ])('leaves “%s” alone', (said) => expect(joinAddresses(said)).toBe(said));
+
+  it.each([
+    ['My website is Example dot com', 'My website is example.com'],
+    ['www dot ann-lee dot co dot uk', 'www.ann-lee.co.uk'],
+  ])('joins websites too: %s', (said, written) => expect(joinAddresses(said)).toBe(written));
 
   it('changes nothing the second time, and stays quick', async () => {
     const word = fc.constantFrom(

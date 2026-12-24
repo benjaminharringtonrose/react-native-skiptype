@@ -332,15 +332,16 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 </>,
                 <>
                   <Text style={styles.bold}>Numbers:</Text> takes the nearest number within three
-                  words of the label, in the same sentence. It knows “two and a half”.
+                  words of the label, in the same sentence. It knows “two and a half thousand”. It
+                  leaves out what could be two numbers, such as “10 to 12”.
                 </>,
                 <>
-                  <Text style={styles.bold}>Yes or no:</Text> looks for the label, then for “not”,
-                  “never” or similar just before it.
+                  <Text style={styles.bold}>Yes or no:</Text> looks for the label, then for “yes” or
+                  “no” after it, or “don’t”, “never” or similar in the same clause.
                 </>,
                 <>
-                  <Text style={styles.bold}>Dates:</Text> knows today, tomorrow, yesterday and
-                  2026-01-31.
+                  <Text style={styles.bold}>Dates:</Text> knows today, tomorrow, yesterday,
+                  2026-01-31 and “January 31, 2026”. Without a year it doesn’t guess.
                 </>,
                 <>
                   <Text style={styles.bold}>Text:</Text> needs the label and a linking word, as in

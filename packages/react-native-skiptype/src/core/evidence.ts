@@ -10,37 +10,47 @@ interface Normalized {
 // Letters, marks and digits in any script. Everything else separates words.
 const WORD = /[\p{L}\p{M}\p{N}]/u;
 
-function normalize(source: string): Normalized {
+/** Scripts that don't put spaces between words, or attach endings to them, so match any part. */
+const UNSPACED =
+  /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\u{20000}-\u{3ffff}]/u;
+
+/**
+ * "don't" and "dont" should match, so apostrophes vanish. But "Ann" should also be found in
+ * "Ann's", so with `split` they separate words instead.
+ */
+function normalize(source: string, split = false): Normalized {
   let text = ' ';
   const map = [0];
   let index = 0;
+  const add = (part: string) => {
+    text += part;
+    for (let n = 0; n < part.length; n++) map.push(index);
+  };
   for (const char of source) {
-    // "don't" and "dont" should match, so apostrophes vanish instead of splitting.
-    if (char !== "'" && char !== '’') {
-      if (WORD.test(char)) {
-        const lower = char.toLowerCase();
-        text += lower;
-        for (let n = 0; n < lower.length; n++) map.push(index);
-      } else if (!text.endsWith(' ')) {
-        text += ' ';
-        map.push(index);
-      }
+    // The same letter can be one character, or a letter and an accent. Recognizers also
+    // drop accents, so compare without them.
+    const bare = char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const apostrophe = !split && (char === "'" || char === '’');
+    // In "1,250" the comma isn't the end of a word.
+    const grouping = char === ',' && /^\d,\d{3}(?!\d)/.test(source.slice(index - 1, index + 5));
+    if (bare && !apostrophe && !grouping) {
+      if (UNSPACED.test(char)) add(text.endsWith(' ') ? `${char} ` : ` ${char} `);
+      else if (WORD.test(char)) add(bare.toLowerCase().replace('ß', 'ss'));
+      else if (!text.endsWith(' ')) add(' ');
     }
     index += char.length;
   }
-  if (!text.endsWith(' ')) {
-    text += ' ';
-    map.push(index);
-  }
+  if (!text.endsWith(' ')) add(' ');
   return { text, map };
 }
 
-const cache = new WeakMap<Input, Normalized>();
+const caches = [new WeakMap<Input, Normalized>(), new WeakMap<Input, Normalized>()] as const;
 
-function normalizeInput(input: Input): Normalized {
+function normalizeInput(input: Input, split: boolean): Normalized {
+  const cache = caches[split ? 1 : 0];
   let normalized = cache.get(input);
   if (!normalized) {
-    normalized = normalize(input.text);
+    normalized = normalize(input.text, split);
     cache.set(input, normalized);
   }
   return normalized;
@@ -57,8 +67,13 @@ function inAddress(text: string, [start, end]: readonly [number, number]): boole
  * Where a quote appears in a text, ignoring case and punctuation. Having a name in your email
  * address isn't saying your name, so only an address may come from inside one.
  */
-function findRange(input: Input, needle: string, address: boolean): [number, number] | null {
-  const { text, map } = normalizeInput(input);
+function findRange(
+  input: Input,
+  needle: string,
+  address: boolean,
+  split = false,
+): [number, number] | null {
+  const { text, map } = normalizeInput(input, split);
   for (let at = text.lastIndexOf(needle); at >= 0; at = text.lastIndexOf(needle, at - 1)) {
     const last = map[at + needle.length - 2] as number;
     const lastChar = String.fromCodePoint(input.text.codePointAt(last) as number);
@@ -66,7 +81,16 @@ function findRange(input: Input, needle: string, address: boolean): [number, num
     if (address || !inAddress(input.text, range)) return range;
     if (at === 0) break;
   }
+  if (!split) return /['’]/.test(input.text) ? findRange(input, needle, address, true) : null;
   return null;
+}
+
+/** A long number, however its digits are grouped: "555-010-0199" for "5550100199". */
+function findDigits(input: Input, needle: string): [number, number] | null {
+  const digits = needle.replace(/ /g, '');
+  if (!/^\d{7,20}$/.test(digits)) return null;
+  const match = new RegExp(`(?<!\\d)${[...digits].join('[\\s().-]{0,3}')}(?!\\d)`).exec(input.text);
+  return match && [match.index, match.index + match[0].length];
 }
 
 /**
@@ -97,7 +121,8 @@ export function findEvidence(
   const reversed = [...inputs].reverse();
   const candidates = claimed ? [claimed, ...reversed] : reversed;
   for (const input of candidates) {
-    const range = findRange(input, needle, String(raw.value).includes('@'));
+    const range =
+      findRange(input, needle, String(raw.value).includes('@')) ?? findDigits(input, needle);
     if (range) {
       return { evidence: { quote, inputId: input.id, range }, grounded: true };
     }

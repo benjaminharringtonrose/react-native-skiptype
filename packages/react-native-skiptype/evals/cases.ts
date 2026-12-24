@@ -98,6 +98,12 @@ export const cases: readonly Case[] = [
   // These name a field, or something like an option, without answering.
   { said: 'I still need to look at the pressure and ask who the customer is.', expected: {} },
   { said: 'It’s a Worcester, I think.', expected: {} },
+  { said: 'I don’t know the pressure, and I’m not sure about the hours.', expected: {} },
+  {
+    said: 'Not a Halden and not a Northgate either. The customer is Ann Lee, spelled L E I G H.',
+    expected: { customer: 'Ann Leigh' },
+  },
+  { said: 'Pressure was between 1 and 1.5, hours were two.', expected: { hours: 2 } },
   // The right answer to these is an empty form.
   { said: 'Hang on, the dog has got out, give me a minute.', expected: {} },
   { said: 'Testing, testing, can you hear me?', expected: {} },

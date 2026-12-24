@@ -1,5 +1,5 @@
 import type { JsonSchema, StandardJsonSchema } from './standard';
-import { type Field, type FieldOverride, type FieldType, SkiptypeError } from './types';
+import { type Field, type FieldOverride, SkiptypeError } from './types';
 
 /** A Standard JSON Schema (Zod 4.2+, ArkType), raw JSON Schema, or a field list. */
 export type SchemaInput = StandardJsonSchema | JsonSchema | readonly Field[];
@@ -19,6 +19,28 @@ export function humanize(path: string): string {
     .trim()
     .toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Nobody should say these out loud, and their current value must not reach an engine. */
+const SECRET =
+  /passw(?:or)?d|passcode|passphrase|(?:^|[._])(?:cvv|cvc|csc)\d?$|(?:^|[._])(?:card_?)?security_?code$/i;
+
+/** Two fields called "City" become "Home city" and "Work city". */
+function tellApart(fields: readonly Field[], overrides: FieldOverrides): Field[] {
+  const count = new Map<string, number>();
+  for (const { label } of fields) count.set(label, (count.get(label) ?? 0) + 1);
+  return fields.map((field) => {
+    const { path, label } = field;
+    const parent = path.slice(0, Math.max(0, path.lastIndexOf('.')));
+    const override = overrides[path];
+    if (count.get(label) === 1 || !parent || (override && override.label !== undefined))
+      return field;
+    // Keep "ZIP" as it is.
+    const rest = /^\p{Lu}[^\p{Lu}]*$/u.test(label)
+      ? label.charAt(0).toLowerCase() + label.slice(1)
+      : label;
+    return { ...field, label: `${humanize(parent)} ${rest}` };
+  });
 }
 
 type Resolved = { schema: JsonSchema; title?: string; hint?: string };
@@ -58,7 +80,9 @@ function stringOptions(schema: JsonSchema): string[] | null {
     : null;
 }
 
-function typeOf(schema: JsonSchema): { type: FieldType; options?: string[]; asDate?: true } | null {
+type Kind = Pick<Field, 'type' | 'options' | 'format' | 'asDate'>;
+
+function typeOf(schema: JsonSchema): Kind | null {
   const options = stringOptions(schema);
   if (options) return { type: 'enum', options };
   if (schema.enum || schema.const !== undefined) return null;
@@ -71,6 +95,9 @@ function typeOf(schema: JsonSchema): { type: FieldType; options?: string[]; asDa
       if (schema.format === 'date') return { type: 'date' };
       if (schema.format === 'time' || isTimePattern(schema.pattern)) return { type: 'time' };
       if (schema.format === 'date-time') return { type: 'datetime' };
+      if (schema.format === 'email' || schema.format === 'uri') {
+        return { type: 'string', format: schema.format };
+      }
       return { type: 'string' };
     case 'number':
     case 'integer':
@@ -119,7 +146,8 @@ function warn(message: string): void {
  *
  * Nested objects become dotted paths. Anything that cannot be filled from a
  * sentence, such as an array of objects, is skipped with a
- * development warning. Pass `false` for a field to skip it silently.
+ * development warning. Pass `false` for a field to skip it silently. Passwords and card
+ * security codes are skipped too, unless they have an override.
  */
 export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): Field[] {
   if (Array.isArray(input)) {
@@ -150,6 +178,8 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
   const visit = (node: JsonSchema, path: string, required: boolean, depth: number): void => {
     const override = overrides[path];
     if (override === false) return;
+
+    if (!override && SECRET.test(path)) return;
 
     const resolved = resolve(node, root);
     const schema = resolved?.schema;
@@ -193,5 +223,5 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
     const known = fields.some((f) => f.path === path || f.path.startsWith(`${path}.`));
     if (overrides[path] !== false && !known) warn(`fields["${path}"] does not match any field.`);
   }
-  return fields;
+  return tellApart(fields, overrides);
 }
