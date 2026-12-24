@@ -22,6 +22,7 @@ The menu has six forms, and each shows something different:
 [Open it on its own page](/app/index.html){target="_blank" rel="noopener"} if the microphone doesn't work here.
 
 - **Use Chrome, Edge or Safari.** Firefox has no speech recognition.
+- **On an iPhone or iPad, only the first recording may work.** Since iOS 27, [a bug in Safari](/guide/web#safari-on-iphone-and-ipad) can make it hear nothing after that. Wait a minute, or close the browser and open it again. Apps on the phone don't have this problem.
 - **Your browser recognizes the speech.** Chrome sends the audio to Google to do that, and Safari may send it to Apple.
 - **Say the name of the field.** Most browsers have no language model of their own, so [simple rules](/guide/engines#keyword-rules) find the answers. A real app would use the phone's model or [your server](/guide/server), which handle the way people really talk.
 - **Look inside.** The menu has a page on how it all works, including what happened to the last thing you said.

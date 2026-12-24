@@ -34,6 +34,7 @@ const ERRORS: Record<SkiptypeError['code'], string> = {
   'permission-denied': 'Allow microphone access in Settings, then try again.',
   'voice-unavailable': 'Voice input isn’t available here.',
   'voice-failed': 'Couldn’t hear you. Try again.',
+  'voice-unheard': 'Your browser heard nothing. Wait a minute, or close and reopen it.',
   'engine-unavailable': 'This isn’t available on your phone right now.',
   'engine-failed': 'Couldn’t reach the service. Try again.',
   'bad-response': 'Something went wrong. Try again.',

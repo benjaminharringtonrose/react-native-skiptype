@@ -649,6 +649,11 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                   'Try again. If words were already heard, they’re used and there’s no error.',
                 ],
                 [
+                  <C key="c">voice-unheard</C>,
+                  'A bug in Safari on iOS 27. After the first recording, it may hear nothing.',
+                  'Wait a minute, or close the browser and open it again.',
+                ],
+                [
                   <C key="c">engine-unavailable</C>,
                   'No engine on the list can run here.',
                   'Add one that always can.',

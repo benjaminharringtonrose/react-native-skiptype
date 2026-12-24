@@ -135,6 +135,7 @@ const FINAL_TRANSCRIPT_MS = 1500;
 const MICROPHONE = new Set<SkiptypeError['code']>([
   'permission-denied',
   'voice-failed',
+  'voice-unheard',
   'voice-unavailable',
 ]);
 

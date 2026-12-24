@@ -44,6 +44,7 @@ Every error has a `code`. `onError` receives them, and `state.error` holds the l
 | `permission-denied`  | Microphone or speech access was refused. Only Settings can change it. |
 | `voice-unavailable`  | There is no speech recognizer, as in Firefox, or the browser can't meet `onDevice` |
 | `voice-failed`       | The recognizer stopped with an error                                          |
+| `voice-unheard`      | The browser opened the microphone but [heard nothing](/guide/web#safari-on-iphone-and-ipad) |
 | `engine-unavailable` | No engine can run on this device                                              |
 | `engine-failed`      | The model or the connection failed                                            |
 | `bad-response`       | The reply was cut off or malformed                                            |
