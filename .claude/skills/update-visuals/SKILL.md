@@ -5,7 +5,9 @@ description: Retake the screenshots and hero image used by the README and docs. 
 
 # Update the visuals
 
-Screenshots are real, and come from the example app's demo mode, which gives the same result each time.
+Screenshots are of the real example app, with scripted speech so that they come out the same each
+time. Copy `scripted-speech.ts` from this folder over `example/src/speech.ts` first, and run
+`git checkout example/src/speech.ts` when you're done.
 
 1. `npm run build`, then in `example`: `npx expo prebuild --platform ios` and a Release build for a
    simulator. Use one you created, not one that is already in use.

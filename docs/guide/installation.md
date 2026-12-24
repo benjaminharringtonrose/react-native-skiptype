@@ -57,7 +57,7 @@ After changing plugins, make a new development build.
 
 ### Expo Go
 
-The hook, the components and the engines on `react-native-skiptype` all run in Expo Go. Speech recognition doesn't, because Expo Go doesn't include it. Use a [mock microphone](/guide/testing#a-demo-mode) there, or a development build.
+Expo Go isn't supported, because it doesn't include speech recognition. Use a development build.
 
 ## Without Expo
 

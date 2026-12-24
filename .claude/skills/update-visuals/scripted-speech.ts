@@ -1,8 +1,8 @@
 import type { Engine, RawExtraction, RawSuggestion, VoiceSource } from 'react-native-skiptype';
 
 /**
- * A scripted microphone and model, so the example works in a simulator
- * with no API key. Everything between them and the form is the real library.
+ * Only for taking screenshots, which need the same result every time. Copy it over
+ * `example/src/speech.ts`, and never commit it there.
  */
 
 const SPEECH =
@@ -25,7 +25,7 @@ const SPOKEN: RawExtraction = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const demoVoice: VoiceSource = {
+export const voice: VoiceSource = {
   async start({ onTranscript, onLevel, onEnd }) {
     const words = SPEECH.split(' ');
     let count = 0;
@@ -43,8 +43,8 @@ export const demoVoice: VoiceSource = {
   },
 };
 
-export const demoEngine: Engine = {
-  name: 'demo',
+export const engine: Engine = {
+  name: 'scripted',
   speculative: true,
   async extract({ inputs }, { signal, onPartial }) {
     const heard = inputs.map((input) => input.text).join(' ');

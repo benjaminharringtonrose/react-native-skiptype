@@ -9,12 +9,11 @@ import { createOnDeviceEngine } from 'react-native-skiptype/on-device';
 
 const url = process.env.EXPO_PUBLIC_SKIPTYPE_URL;
 
-export const live = {
-  // The phone's own model, then your server if there is one, then plain rules.
-  engine: createFallbackEngine([
-    createOnDeviceEngine(),
-    ...(url ? [createRemoteEngine({ url, fetch })] : []),
-    createKeywordEngine(),
-  ]),
-  voice: expoVoice(),
-};
+// The phone's own model, then your server if there is one, then plain rules.
+export const engine = createFallbackEngine([
+  createOnDeviceEngine(),
+  ...(url ? [createRemoteEngine({ url, fetch })] : []),
+  createKeywordEngine(),
+]);
+
+export const voice = expoVoice();

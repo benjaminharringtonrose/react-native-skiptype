@@ -51,7 +51,3 @@ for (const { said, expected } of examples) {
 ```
 
 Include sentences that say nothing useful. The right answer for those is an empty form.
-
-## A demo mode
-
-A scripted microphone and engine also make a good demo, or a way to work in Expo Go. The [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/blob/main/example/src/demo.ts) has one you can copy.

@@ -19,4 +19,4 @@ Most of these are whole files you can copy. The library's own checks compile the
 | Use a model I host myself | [Your own model](/examples/server#your-own-model) |
 | Test my screen | [Testing a screen](/examples/testing) |
 
-The [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example) puts it all together. Its demo mode runs in Expo Go.
+The [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example) puts it all together. It uses a real microphone, so it needs a phone and a development build.

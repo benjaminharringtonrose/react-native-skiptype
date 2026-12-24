@@ -14,7 +14,7 @@ checks them, then they are written. With `review` on, a person checks them first
 | `.../src/server.ts`, `server/anthropic.ts` | Handler for the developer's server. Web standards only                                                                                                                                                                                                                 |
 | `.../app.plugin.js`                        | Expo config plugin: speech permissions and on-device build settings                                                                                                                                                                                                              |
 | `.../test/`, `bench/`, `evals/`            | Tests, time budgets, accuracy against a real model                                                                                                                                                                                                                     |
-| `example/`                                 | Expo app. Demo mode is scripted and runs in Expo Go; Live needs a development build                                                                                                                                                                                    |
+| `example/`                                 | Expo app with a real microphone. Needs a development build, not Expo Go                                                                                                                                                                                    |
 | `docs/`                                    | VitePress site. `Demo.vue` runs the real core in the browser                                                                                                                                                                                                           |
 
 Whole-file examples in the docs live in `docs/snippets/`. Pages include them, `npm run typecheck`
@@ -49,7 +49,7 @@ The example, docs and size check read `dist/`, so run `npm run build` after chan
   `buildOutputSchema` must stay free of `minimum`, `maximum` and `oneOf`, which Claude refuses.
 - **`src/core` and `src/engines` never import React, React Native or Expo.** The docs demo and
   servers run them.
-- **`src/index.ts` never imports an optional module.** It must load in Expo Go.
+- **`src/index.ts` never imports an optional module.** Apps that skip one must still load.
 - **`useSkiptype` must not cause renders.** Live data goes through selectors, and `reconcile`
   returns the same object for a suggestion that hasn't changed.
 - **Async work checks that it's still wanted** (`epoch`, `run === current`) before touching state.
