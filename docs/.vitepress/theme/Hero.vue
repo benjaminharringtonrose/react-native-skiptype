@@ -1,13 +1,8 @@
 <script setup lang="ts">
+import data from './hero.json';
+
 /** What was said, as the height of each bar in percent. Some parts became an answer. */
-const parts: { bars: number[]; label?: string; value?: string }[] = [
-  { bars: [14, 30] },
-  { bars: [46, 78, 100, 64, 38, 72, 90, 56, 26], label: 'Name', value: 'Maria Lopez' },
-  { bars: [12, 24, 16] },
-  { bars: [52, 86, 60, 28], label: 'Age', value: '34' },
-  { bars: [12, 28, 14] },
-  { bars: [40, 66, 48, 82, 58, 94, 70, 44, 22], label: 'Newsletter', value: 'Yes' },
-];
+const parts: { bars: number[]; label?: string; value?: string }[] = data;
 /** Bars before each part, so that they appear in the order they were said. */
 const before = parts.map((_, index) => parts.slice(0, index).flatMap(({ bars }) => bars).length);
 </script>

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-dark.png">
-  <img src="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-light.png" alt="“I’m Maria Lopez, I’m 34, and send me the newsletter” becomes Name: Maria Lopez, Age: 34, Newsletter: Yes.">
+  <img src="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-light.png" alt="A sound wave. Parts of it become the answers in a form. Name: Maria Lopez. Age: 34. Newsletter: Yes.">
 </picture>
 
 # react-native-skiptype
