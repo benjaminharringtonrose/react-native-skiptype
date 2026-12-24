@@ -51,3 +51,11 @@ export const myVoice: VoiceSource = {
 ```
 
 Throw a `SkiptypeError` with the code `permission-denied` if the user refuses, so that the message tells them what to do.
+
+## When people leave the screen
+
+Skiptype stops listening when the screen unmounts, and when the app goes to the background. Tabs and drawers keep hidden screens mounted, so there, stop it yourself. With React Navigation:
+
+```tsx
+useFocusEffect(useCallback(() => () => skiptype.cancel(), [skiptype]));
+```

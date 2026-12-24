@@ -50,4 +50,4 @@ The size limits, compressed and without React, are enforced too:
 | ---------------------------------- | ----- |
 | Hook, components and remote engine | 15.25 kB |
 | Core without UI                    | 10.5 kB |
-| Everything                         | 24 kB |
+| Everything                         | 25.5 kB |

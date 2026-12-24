@@ -24,16 +24,42 @@ const NO = /^(?:no|nope|not|never|off|false|isn't)$/;
 /** After "is", these say nothing about yes or no: "the newsletter is what I want". */
 const PLAIN = /^(?:what|something|the|a|an|for|to|in|at|and|all)$/;
 
+/** When it's the only name in the form, "my name is" is enough. */
+const FULL_LABEL = /^(?:full|your|legal) name$/i;
+const AGE = /\bi(?:['’]m| am)\s+(?=\S+(?:[\s-]\S+)?\s+years?\s+(?:old|of age)\b)/i;
 const FULL_NAME = /(?:^|\b(?:my|the|full)\s|[.,;!?]\s)name(?:['’]s|\s(?:is|was))\s+/i;
 
 interface Hit extends Span {
   readonly option: string;
+  /** "No olives", "remove the olives", "instead of olives". */
+  readonly out: boolean;
 }
 
-/** Every place one of the field's options is said, unless it's turned down. */
-function findOptions(speech: Speech, field: Field): Hit[] {
+const REMOVES = /\b(?:remove|delete|drop|take (?:off|out|away)|get rid of|swap|replace)\b/i;
+const INSTEAD = /\b(?:instead of|rather than)\b/i;
+
+/** Is this option on its way out? `listed` when the field has it now. */
+function isRemoved({ text, tokens }: Speech, hit: Span, listed: boolean): boolean {
+  const start = tokens[hit.from]?.start ?? 0;
+  // "Remove the olives and add ham" removes only the olives.
+  const clause =
+    text
+      .slice(Math.max(0, start - 80), start)
+      .split(/[.;!?]\s|\b(?:add|with|for|but|to|use|put|i|we)\b/i)
+      .at(-1) ?? '';
+  if (INSTEAD.test(clause)) return true;
+  // "Replace the boiler" is a job to do, unless it's about something on the list.
+  if (!listed) return false;
+  const after = text.slice(tokens[hit.to]?.end);
+  return (
+    REMOVES.test(clause) || (/\btake\b/i.test(clause) && /^\s+(?:off|out|away)\b/i.test(after))
+  );
+}
+
+/** Every place one of the field's options is said. */
+function findOptions(speech: Speech, field: Field, chosen: readonly unknown[]): Hit[] {
   const { stems, tokens } = speech;
-  const hits: Hit[] = [];
+  const hits: Array<Omit<Hit, 'out'>> = [];
   for (const option of field.options ?? []) {
     const phrases = new Set([option, field.optionLabels?.[option] ?? option]);
     for (const phrase of phrases) {
@@ -47,25 +73,60 @@ function findOptions(speech: Speech, field: Field): Hit[] {
     }
   }
   // "Extra large" isn't also "large".
-  const covered = (hit: Hit, index: number) =>
+  const covered = (hit: Span, index: number) =>
     hits.some((other, n) => {
       const longer = other.to - other.from - (hit.to - hit.from);
       const over = other.from <= hit.to && other.to >= hit.from;
       return over && (longer > 0 || (longer === 0 && n < index));
     });
   const whole = hits.filter((hit, index) => !covered(hit, index)).sort((a, b) => a.from - b.from);
-  return whole.filter((hit) => {
-    const no = negation(speech, hit);
-    if (no === undefined) return true;
-    // "Black no white" corrects itself.
-    return (
-      field.type === 'enum' &&
-      tokens[no]?.text === 'no' &&
-      !between(speech, no - 1, no).includes(',') &&
-      whole.some((other) => other.to === no - 1)
-    );
-  });
+  // "Small or medium" isn't a choice yet.
+  const or = (a: Span | undefined, b: Span | undefined) =>
+    field.type === 'enum' && a && b && b.from - a.to === 2 && tokens[a.to + 1]?.text === 'or';
+  return whole
+    .filter((hit, index) => !or(whole[index - 1], hit) && !or(hit, whole[index + 1]))
+    .map((hit) => {
+      if (isRemoved(speech, hit, chosen.includes(hit.option))) return { ...hit, out: true };
+      const no = negation(speech, hit);
+      // "Black no white" corrects itself.
+      const corrects =
+        no !== undefined &&
+        field.type === 'enum' &&
+        tokens[no]?.text === 'no' &&
+        !between(speech, no - 1, no).includes(',') &&
+        whole.some((other) => other.to === no - 1);
+      return { ...hit, out: no !== undefined && !corrects };
+    });
 }
+
+/** "Add Go to my skills" and "remove Go from my skills", for lists of anything. */
+function changeList(
+  { text, tokens }: Speech,
+  { from, to }: Mention,
+  chosen: readonly unknown[],
+): { value: unknown[]; quote: string } | undefined {
+  const start = tokens[from]?.start ?? 0;
+  const near = Math.max(0, start - 120);
+  const said =
+    /\b(add|remove|delete)\s+([^.;!?]{1,90})\s(?:to|from)\s+(?:(?:the|my|our)\s+)?$/i.exec(
+      text.slice(near, start),
+    );
+  if (!said?.[1] || !said[2]) return undefined;
+  const items = listItems(said[2]);
+  const same = (a: unknown, b: unknown) => String(a).toLowerCase() === String(b).toLowerCase();
+  const rest = chosen.filter((item) => !items.some((other) => same(item, other)));
+  const adds = said[1].toLowerCase() === 'add';
+  return {
+    value: adds ? [...rest, ...items] : rest,
+    quote: text.slice(near + said.index, tokens[to]?.end),
+  };
+}
+
+const listItems = (text: string): string[] =>
+  text
+    .split(/,|\band\b/)
+    .map((item) => item.replace(/^\s*(?:(?:um+|uh+|also)\b[\s,]*)+/i, '').trim())
+    .filter(Boolean);
 
 /** "My name is Ann Lee", for a form that asks for the first and last name separately. */
 function findFullName(
@@ -176,6 +237,12 @@ export function createKeywordEngine(): Engine {
           found[field.path] = { value, quote: source, from: id, ...(!sure && { sure }) };
         };
 
+        /** What a list holds now, including what earlier recordings said. */
+        const chosen = (field: Field): readonly unknown[] => {
+          const now = found[field.path]?.value ?? values[field.path];
+          return Array.isArray(now) ? now : [];
+        };
+
         const mentions = findMentions(speech, fields);
         /** Words that are someone's answer already: "White" in "last name is White". */
         const used: Span[] = [];
@@ -194,7 +261,18 @@ export function createKeywordEngine(): Engine {
           const label = sequence(field.label);
           const said = speech.stems.slice(mention.from, mention.to + 1).join(' ');
           const short = label.join(' ').replace(/ (?:number|address|code)$/, '');
-          if (!free(mention) || (said !== label.join(' ') && said !== short)) continue;
+          const full =
+            FULL_LABEL.test(field.label) &&
+            said === 'name' &&
+            !fields.some((other) => other !== field && /name$/i.test(other.label));
+          const reason = said === 'reason' && short.startsWith('reason for ');
+          const whole = said === label.join(' ') || said === short || full || reason;
+          if (!free(mention) || !whole) continue;
+          const change = field.type === 'string[]' && changeList(speech, mention, chosen(field));
+          if (change) {
+            add(field, change.value, change.quote);
+            continue;
+          }
           if (emails.includes(field) && emails.length === 1 && text.includes('@')) continue;
           const answer = readAnswer(speech, mention, fields);
           if (!answer) continue;
@@ -202,13 +280,14 @@ export function createKeywordEngine(): Engine {
             const to = tokens.findLastIndex((token) => token.start < answer.end);
             used.push({ from: mention.from, to });
           }
-          const value =
-            field.type === 'string'
-              ? answer.value
-              : answer.value
-                  .split(/,|\band\b/)
-                  .map((item) => item.replace(/^\s*(?:(?:um+|uh+|also)\b[\s,]*)+/i, '').trim())
-                  .filter(Boolean);
+          // "Allergies: none" is an empty list.
+          if (
+            field.type === 'string[]' &&
+            /^(?:none|nothing|nope|no$|n\/a$)\b/i.test(answer.value)
+          ) {
+            continue;
+          }
+          const value = field.type === 'string' ? answer.value : listItems(answer.value);
           add(field, value, answer.quote, answer.sure);
         }
 
@@ -258,9 +337,24 @@ export function createKeywordEngine(): Engine {
           add(mention.field, value.value, quote(speech, span));
         }
 
+        // "I'm 34 years old". Someone else's age is somebody else's answer.
+        const ages = numeric.filter((field) => /^(?:your )?age$/i.test(field.label));
+        const old = AGE.exec(text);
+        const age = numbers.find(
+          ({ from }) => old && tokens[from]?.start === old.index + old[0].length,
+        );
+        if (ages[0] && !found[ages[0].path] && age) {
+          const span = { from: age.from, to: Math.min(age.to + 2, tokens.length - 1) };
+          if (/^years? (?:old|of age)/i.test(text.slice(tokens[age.to + 1]?.start))) {
+            add(ages[0], age.value, quote(speech, span));
+          }
+        }
+
         const choices = [...only('enum'), ...only('enum[]')];
         const hits = new Map(
-          choices.map((field) => [field, findOptions(speech, field).filter(free)] as const),
+          choices.map(
+            (field) => [field, findOptions(speech, field, chosen(field)).filter(free)] as const,
+          ),
         );
         // An option that several fields have, or an everyday word, needs its label close by.
         const name = (option: string) => sequence(option).join(' ');
@@ -268,7 +362,7 @@ export function createKeywordEngine(): Engine {
           ORDINARY.test(option.toLowerCase()) ||
           choices.some((o) => o !== field && o.options?.some((x) => name(x) === name(option)));
         const contested = [...hits]
-          .flatMap(([field, list]) => list.filter((hit) => shared(field, hit.option)))
+          .flatMap(([field, list]) => list.filter((hit) => !hit.out && shared(field, hit.option)))
           .filter((hit, index, all) => all.findIndex((other) => other.from === hit.from) === index)
           .sort((a, b) => a.from - b.from);
         const settled = align(speech, about(choices), contested);
@@ -280,20 +374,30 @@ export function createKeywordEngine(): Engine {
                 return mention.field === field && value.from === hit.from;
               }),
           );
-          const first = list[0];
-          const last = list.at(-1);
-          if (!first || !last) continue;
-          if (field.type === 'enum') add(field, last.option, quote(speech, last));
-          else {
+          const wanted = list.filter((hit) => !hit.out);
+          if (field.type === 'enum') {
+            const last = wanted.at(-1);
+            if (last) add(field, last.option, quote(speech, last));
+          } else {
+            const now = chosen(field);
+            const gone = new Set<unknown>(list.filter((hit) => hit.out).map((hit) => hit.option));
+            const removes = now.some((option) => gone.has(option));
+            const first = list[0];
+            const last = list.at(-1);
+            if (!first || !last || (wanted.length === 0 && !removes)) continue;
             // "Add food", "I also like food": keep what's there.
             const said =
               text
                 .slice(0, tokens[last.to + 2]?.end)
                 .split(/[.;!?]\s/)
                 .at(-1) ?? '';
-            const more = /\b(?:add|also|too|as well)\b/i.test(said) ? values[field.path] : [];
-            const before = Array.isArray(more) ? more : [];
-            const options = [...new Set([...before, ...list.map((hit) => hit.option)])];
+            // "Only ham, no olives" says all there is to it. "Remove the olives" doesn't.
+            const edits =
+              wanted.length === 0 ||
+              /\b(?:add|also|too|as well)\b/i.test(said) ||
+              (removes && (REMOVES.test(said) || INSTEAD.test(said)));
+            const kept = edits ? now.filter((option) => !gone.has(option)) : [];
+            const options = [...new Set([...kept, ...wanted.map((hit) => hit.option)])];
             add(field, options, quote(speech, { from: first.from, to: last.to }));
           }
         }

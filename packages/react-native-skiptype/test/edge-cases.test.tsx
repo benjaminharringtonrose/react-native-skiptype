@@ -329,3 +329,63 @@ it('keeps listening while Android asks for the microphone', async () => {
   expect(Platform.OS).toBe('ios');
   spy.mockRestore();
 });
+
+describe('changing a list that has something in it', () => {
+  const schema = z.object({
+    toppings: z.array(z.enum(['olives', 'ham', 'onions', 'peppers'])),
+    skills: z.array(z.string()),
+  });
+  const fields = getFields(schema);
+  const read = async (
+    said: string[],
+    values = { toppings: ['olives', 'ham'], skills: ['Figma'] },
+  ) =>
+    createKeywordEngine().extract(
+      {
+        fields,
+        values,
+        today: '2026-03-04',
+        inputs: said.map((text, n) => ({ id: `speech-${n}`, text })),
+      },
+      { signal: new AbortController().signal, onPartial() {} },
+    );
+
+  it.each<[string, string[] | undefined]>([
+    ['remove the olives', ['ham']],
+    ['take the olives off', ['ham']],
+    ['no ham please', ['olives']],
+    ['add onions but not ham', ['olives', 'onions']],
+    ['remove the olives and add peppers', ['ham', 'peppers']],
+    ['add peppers and remove the olives', ['ham', 'peppers']],
+    ['swap olives for onions', ['ham', 'onions']],
+    ['replace the ham with peppers', ['olives', 'peppers']],
+    ['instead of ham I want onions', ['olives', 'onions']],
+    ['remove the olives and the ham', []],
+    ['no onions', undefined],
+    ['just onions', ['onions']],
+    ['onions and peppers', ['onions', 'peppers']],
+  ])('%s', async (said, expected) => {
+    expect((await read([said])).toppings?.value).toEqual(expected);
+  });
+
+  it.each<[string, string[]]>([
+    ['add TypeScript to my skills', ['Figma', 'TypeScript']],
+    ['add TypeScript and public speaking to my skills', ['Figma', 'TypeScript', 'public speaking']],
+    ['remove figma from my skills', []],
+    ['skills are Go and Rust', ['Go', 'Rust']],
+  ])('%s', async (said, expected) => {
+    expect((await read([said])).skills?.value).toEqual(expected);
+  });
+
+  it('adds to what an earlier recording said', async () => {
+    const { toppings } = await read(['onions', 'also peppers'], { toppings: [], skills: [] });
+    expect(toppings?.value).toEqual(['onions', 'peppers']);
+  });
+});
+
+it('doesn’t ask for a list that may be empty', () => {
+  const fields = getFields(
+    z.object({ allergies: z.array(z.string()), skills: z.array(z.string()).min(1) }),
+  );
+  expect(fields.map(({ required }) => required)).toEqual([undefined, true]);
+});

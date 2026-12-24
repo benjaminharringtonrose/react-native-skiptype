@@ -18,6 +18,6 @@
     "types": ["node", "jest"]
   },
   "include": ["src", "test", "bench", "evals", "*.config.ts"],
-  // Checked with the documentation, whose examples follow an app's rules and not the library's.
-  "exclude": ["test/examples.test.tsx"]
+  // Checked with the documentation, because these read files that follow an app’s rules and not the library's.
+  "exclude": ["test/examples.test.tsx", "test/example-app.test.ts"]
 }

@@ -24,10 +24,19 @@ const OTHER =
 const SITE =
   /(?<![\p{L}\p{N}@-])((?:[\p{L}\p{N}-]{1,63}(?:\.|\s{1,3}dot\s{1,3})){1,4})(com|org|net|edu|gov|info|io|co|dev|app|ai|uk|ca|de|fr|es|nl|eu|au|nz|jp|br)(?![\p{L}\p{N}])/giu;
 
+/** "example.com slash ann" */
+const PAGE = /(\.\p{L}{2,10})((?:\s{1,3}(?:forward )?slash\s{1,3}[\p{L}\p{N}-]{1,63}){1,4})/giu;
+
 const joinSites = (text: string): string =>
-  text.replace(SITE, (whole, names: string, ending: string) =>
-    /\s/.test(names) ? `${names.replace(/\s+dot\s+/gi, '.')}${ending}`.toLowerCase() : whole,
-  );
+  text
+    .replace(SITE, (whole, names: string, ending: string) =>
+      /\s/.test(names) ? `${names.replace(/\s+dot\s+/gi, '.')}${ending}`.toLowerCase() : whole,
+    )
+    .replace(
+      PAGE,
+      (_, site: string, page: string) =>
+        `${site}${page.replace(/\s+(?:forward )?slash\s+/gi, '/').toLowerCase()}`,
+    );
 
 /** "Ann Lee" to "annlee", or `undefined` when it isn't certain that it's one name. */
 function join(spoken: string): string | undefined {

@@ -7,6 +7,7 @@ import {
   type RawExtraction,
 } from '../src/core';
 import type { SkiptypeOptions } from '../src/core/controller';
+import { toIsoDate } from '../src/core/values';
 import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
 
 /** What ends up in an empty form, from the microphone to `setValue`. */
@@ -141,7 +142,7 @@ form(
     ['price is 3 point 5', { price: 3.5 }],
     ['price is three point two five', { price: 3.25 }],
     ['Price is .5', { price: 0.5 }],
-    ['Price is 42 dollars and 50 cents', {}],
+    ['Price is 42 dollars and 50 cents', { price: 42.5 }],
     ['price is two and a half thousand', { price: 2500 }],
     ['price is one million two hundred thousand', { price: 1_200_000 }],
     ['price is twenty four hundred', { price: 2400 }],
@@ -416,6 +417,97 @@ form(
     ['note: ring the bell', { notes: 'ring the bell' }],
     ['my hobby is chess', { hobbies: 'chess' }],
     ['I need a repair', { services: ['repairs'] }],
+  ],
+);
+
+/** Relative to today, as `toIsoDate` in `core/values.ts` writes it. */
+const day = (offset: number): string => {
+  const now = new Date();
+  return toIsoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+};
+form(
+  'days and times, in the ways people correct themselves',
+  z.object({ date: z.iso.date().optional(), time: z.iso.time({ precision: -1 }).optional() }),
+  [
+    ['the day after tomorrow at 7 pm', { date: day(2), time: '19:00' }],
+    ['date was the day before yesterday', { date: day(-2) }],
+    ['date is in two weeks', { date: day(14) }],
+    ['three days from now', { date: day(3) }],
+    ['it was three days ago', { date: day(-3) }],
+    ['date is a week ago', { date: day(-7) }],
+    ['date is a week from today', { date: day(7) }],
+    ['tonight at 8 pm', { date: day(0), time: '20:00' }],
+    ['date is tomorrow, no, today', { date: day(0) }],
+    ['date is not tomorrow', {}],
+    ['date is tomorrow or Friday', {}],
+    ['time is 7 pm, no, 8 pm', { time: '20:00' }],
+    ['time is 7 pm, not 8 pm', { time: '19:00' }],
+    ['time is 7 30 pm or 8 pm', {}],
+  ],
+);
+
+form(
+  'ages, without the word',
+  z.object({
+    age: z.int().optional(),
+    name: text,
+    guests: z.int().optional(),
+    date: z.iso.date().optional(),
+  }),
+  [
+    ['I’m 34 years old', { age: 34 }],
+    ['i am thirty four years old', { age: 34 }],
+    ['My son is 5 years old', {}],
+    ['I’m 5 minutes away', {}],
+    ['name is ann lee 4 guests tomorrow', { name: 'ann lee', guests: 4, date: day(1) }],
+    ['name is ann lee tomorrow', { name: 'ann lee', date: day(1) }],
+  ],
+);
+
+form(
+  'jobs, bookings and expenses',
+  z.object({
+    fullName: text,
+    website: z.url().optional(),
+    city: text,
+    requests: text,
+    reason: text.meta({ title: 'Reason for visit' }),
+    guests: z.int().optional(),
+    amount: number,
+    experience: z.int().optional().meta({ title: 'Years of experience' }),
+    remote: yes.meta({ title: 'Remote work' }),
+    detector: yes.meta({ title: 'Detector works' }),
+    item: text,
+    seating: z.enum(['indoors', 'outdoors', 'bar']).optional(),
+    allergies: z.array(z.string()).optional(),
+  }),
+  [
+    ['My name is Ann Lee', { fullName: 'Ann Lee' }],
+    ['name is Lee for 4 guests', { fullName: 'Lee', guests: 4 }],
+    ['I am 30 years old', {}],
+    ['I’ve worked there for 5 years', {}],
+    ['7 years of experience', { experience: 7 }],
+    ['the detector doesn’t work', { detector: false }],
+    ['item is iPhone 17 guests is 1', { item: 'iPhone 17', guests: 1 }],
+    ['I want to work remotely', { remote: true }],
+    ['website is example.com slash ann', { website: 'https://example.com/ann' }],
+    ['change the city to Boston', { city: 'Boston' }],
+    ['amount is 23 dollars 50', { amount: 23.5 }],
+    ['amount is 23 dollars and 50 cents', { amount: 23.5 }],
+    ['amount is 23 dollars 2 coffees', { amount: 23 }],
+    ['amount is 45 dollars, sorry, 54 dollars', { amount: 54 }],
+    ['amount is 45 plus 5 tip', {}],
+    ['amount is 3 times 15', {}],
+    ['amount is 1.250,99', {}],
+    ['outdoors, or indoors if it rains', {}],
+    ['indoors or something', { seating: 'indoors' }],
+    ['allergies: none', {}],
+    ['allergies are nuts and eggs', { allergies: ['nuts', 'eggs'] }],
+    [
+      'requests: a table by the window, and one of us is allergic to nuts',
+      { requests: 'a table by the window, and one of us is allergic to nuts' },
+    ],
+    ['reason is my knee hurts', { reason: 'my knee hurts' }],
   ],
 );
 

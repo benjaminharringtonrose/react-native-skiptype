@@ -1,4 +1,5 @@
 import { isDate } from '../core/values';
+import { BETWEEN, CORRECTION } from './numbers';
 import type { Span, Speech } from './words';
 
 export interface TextSpan extends Span {
@@ -12,11 +13,17 @@ const MONTH =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DAY = '(\\d{1,2})(?:st|nd|rd|th)?';
 // A date without a year, or "3/4/2026", could be two different days, so neither is read.
+const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const DATE = new RegExp(
-  `\\b(?:(\\d{4}-\\d{2}-\\d{2})|(today|tomorrow|yesterday)|${MONTH} (?:the )?${DAY},? (\\d{4})|${DAY} (?:of )?${MONTH},? (\\d{4}))\\b`,
+  `\\b(?:(\\d{4}-\\d{2}-\\d{2})|(?:(in)\\s)?(\\d{1,3}|an?|${HOURS.join('|')}) (day|week)s?(?: (ago|from (?:now|today|tomorrow)))?|(day after tomorrow|day before yesterday|today|tonight|tomorrow|yesterday)|${MONTH} (?:the )?${DAY},? (\\d{4})|${DAY} (?:of )?${MONTH},? (\\d{4}))\\b`,
   'gi',
 );
-const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const DAYS: Record<string, number> = {
+  'day before yesterday': -2,
+  yesterday: -1,
+  tomorrow: 1,
+  'day after tomorrow': 2,
+};
 const TIME = new RegExp(
   `\\b(?:(noon|midday|midnight)|(\\d{1,2}|${HOURS.join('|')})(?::([0-5]\\d)| ([0-5]\\d|fifteen|thirty|forty[ -]five)(?= ?[ap]\\.?\\s?m\\b))?(?: o['’]?clock)?(?:\\s*([ap])\\.?\\s?m\\b\\.?| (?:in the |at )(morning|afternoon|evening|night)\\b)|(\\d{1,2}):([0-5]\\d))`,
   'gi',
@@ -34,13 +41,61 @@ function locate({ tokens }: Speech, match: RegExpExecArray): Span {
   return { from, to: tokens.findLastIndex((token) => token.start < end) };
 }
 
+/** Leaves out "not tomorrow", "7 or 8 pm" and, in "7 pm, no, 8 pm", the first one. */
+function decide({ tokens }: Speech, spans: readonly TextSpan[]): TextSpan[] {
+  const word = (index: number): string => tokens[index]?.text ?? '';
+  const refused = ({ from }: Span) =>
+    word(from - 1) === 'not' ||
+    (word(from - 2) === 'not' && /^(?:on|at|the)$/.test(word(from - 1)));
+  const open = ({ from, to }: Span) =>
+    word(from - 1) === 'or' ||
+    (word(to + 1) === 'or' && !/^(?:so|something|thereabouts)$/.test(word(to + 2)));
+  let start: number | undefined;
+  return spans.flatMap((span, index) => {
+    const from = start ?? span.from;
+    start = undefined;
+    const next = spans[index + 1];
+    const gap = next && tokens.slice(span.to + 1, next.from).map((token) => token.text);
+    if (gap?.length && gap.every((said) => BETWEEN.test(said))) {
+      if (refused(span) || gap.some((said) => CORRECTION.test(said))) {
+        // The next one is the answer, in the place of this one.
+        start = from;
+        return [];
+      }
+    }
+    return refused(span) || open(span) ? [] : [{ ...span, from }];
+  });
+}
+
 export function findDates(speech: Speech, today: string): TextSpan[] {
-  return [...speech.text.matchAll(DATE)].flatMap((match) => {
-    const [said, iso, relative, month1, day1, year1, day2, month2, year2] = match;
+  const spans = [...speech.text.matchAll(DATE)].flatMap((match): TextSpan[] => {
+    const [
+      said,
+      iso,
+      ahead,
+      count,
+      unit,
+      side,
+      relative,
+      month1,
+      day1,
+      year1,
+      day2,
+      month2,
+      year2,
+    ] = match;
     let value = iso;
-    if (relative) {
+    // "Two weeks" is how long something takes. "In two weeks" is a day.
+    if (count && ((!ahead && !side) || ranged(speech.text, match.index))) return [];
+    if (count || relative) {
       const date = new Date(`${today}T00:00:00Z`);
-      const days = { tomorrow: 1, yesterday: -1 }[relative.toLowerCase()] ?? 0;
+      let days = DAYS[relative?.toLowerCase() ?? ''] ?? 0;
+      if (count) {
+        const number = Number(count) || HOURS.indexOf(count.toLowerCase()) + 1 || 1;
+        days = number * (unit?.toLowerCase() === 'week' ? 7 : 1);
+        if (side === 'ago') days = -days;
+        if (side?.endsWith('tomorrow')) days++;
+      }
       date.setUTCDate(date.getUTCDate() + days);
       value = date.toISOString().slice(0, 10);
     }
@@ -51,6 +106,7 @@ export function findDates(speech: Speech, today: string): TextSpan[] {
     }
     return value && isDate(value) ? [{ ...locate(speech, match), value, quote: said }] : [];
   });
+  return decide(speech, spans);
 }
 
 const RANGE = new RegExp(`(?:^|\\s)(?:\\d{1,2}|${HOURS.join('|')})\\s?(?:or|to|and|-|–)\\s?$`, 'i');
@@ -59,7 +115,7 @@ const ranged = (text: string, index: number): boolean =>
   RANGE.test(text.slice(Math.max(0, index - 12), index));
 
 export function findTimes(speech: Speech): TextSpan[] {
-  return [...speech.text.matchAll(TIME)].flatMap((match) => {
+  const spans = [...speech.text.matchAll(TIME)].flatMap((match): TextSpan[] => {
     const [said, name, spoken = '', digits, words, half, part, hours, exact] = match;
     let hour: number;
     if (ranged(speech.text, match.index)) return [];
@@ -103,4 +159,5 @@ export function findTimes(speech: Speech): TextSpan[] {
       },
     ];
   });
+  return decide(speech, spans);
 }
