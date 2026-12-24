@@ -10,7 +10,7 @@
   theme={{ accent: '#C2410C', radius: 16 }}
 >
   <App />
-</SkiptypeProvider>;
+</SkiptypeProvider>
 ```
 
 Every form below it uses these, so a screen only needs `useSkiptype({ schema, form })`. Create the objects outside your component, so that they stay the same between renders.
@@ -53,7 +53,7 @@ const theme = (scheme) =>
     prompt: 'Touchez pour parler',
     apply: (count) => `Remplir ${count} champs`,
   }}
-/>;
+/>
 ```
 
 Every piece of text can be replaced. See [`defaultStrings`](/api/components#strings) for the full list.
@@ -92,7 +92,7 @@ Values are written at once if none of them is flagged. Undo still works. Use it 
       onCheck={(on) => controller.include(suggestion.path, on)}
     />
   )}
-/>;
+/>
 ```
 
 To replace everything, see [Build your own UI](/guide/headless).
@@ -102,5 +102,5 @@ To replace everything, see [Build your own UI](/guide/headless).
 The sheet leaves 24 points below its buttons. With `react-native-safe-area-context`, pass the real value:
 
 ```tsx
-<Skiptype controller={skiptype} bottomInset={useSafeAreaInsets().bottom} />;
+<Skiptype controller={skiptype} bottomInset={useSafeAreaInsets().bottom} />
 ```

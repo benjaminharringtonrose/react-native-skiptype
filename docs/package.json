@@ -6,13 +6,21 @@
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
-    "preview": "vitepress preview"
+    "preview": "vitepress preview",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react-native-skiptype": "*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@hookform/resolvers": "^7.0.26",
+    "@tanstack/react-form": "^1.33.6",
+    "expo": "~58.1.5",
+    "formik": "^2.4.9",
+    "react": "^19.3.0",
+    "react-hook-form": "^7.94.0",
+    "react-native": "^0.88.2",
     "vitepress": "1.6.4",
     "vue": "^3.5.0"
   }

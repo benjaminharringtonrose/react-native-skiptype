@@ -1,11 +1,11 @@
 # Quick start
 
-This adds voice to a React Hook Form screen in an Expo app.
+A working screen in one file, in an Expo app. For React Hook Form, validation and saving, see [a complete app](/examples/complete-app).
 
 ## 1. Install
 
 ```sh
-npx expo install react-native-skiptype zod react-hook-form expo-speech-recognition
+npx expo install react-native-skiptype zod expo-speech-recognition
 ```
 
 ## 2. Add the config plugin
@@ -22,37 +22,13 @@ It sets up microphone and speech permissions for both platforms.
 
 Then make a development build with `npx expo run:ios` or `npx expo run:android`. Expo Go doesn't include speech recognition.
 
-## 3. Connect your form
+## 3. Add a screen
 
-```tsx
-import { useForm } from 'react-hook-form';
-import { createKeywordEngine, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { expoVoice } from 'react-native-skiptype/expo';
-import { z } from 'zod';
+<<< ../snippets/quick-start.tsx{3-4,14-15,19,44}
 
-const visitSchema = z.object({
-  customer: z.string(),
-  hours: z.number().max(24),
-  safeToUse: z.boolean(),
-});
+Tap the microphone and say "Customer is Mrs Okafor, it took 90 minutes, safe to use". Tap stop, check the three answers, and fill the form.
 
-const engine = createKeywordEngine();
-const voice = expoVoice();
-
-export function VisitScreen() {
-  const form = useForm<z.infer<typeof visitSchema>>();
-  const skiptype = useSkiptype({ schema: visitSchema, form, engine, voice });
-
-  return (
-    <>
-      <VisitForm form={form} />
-      <Skiptype controller={skiptype} />
-    </>
-  );
-}
-```
-
-Tap the microphone and say "Customer is Mrs Okafor, it took two hours, safe to use".
+Three lines do the work: `useSkiptype` connects the form, `fromState` lets it read and write your state, and `<Skiptype>` draws the microphone and the review sheet.
 
 ## 4. Use a real model
 
@@ -69,6 +45,7 @@ You can also use [the phone's own model](/guide/engines#on-the-phone), or both.
 
 ## Next
 
+- [Copy a complete example](/examples/) for your form library, a custom interface or a server.
 - [Teach it your fields](/guide/forms#help-the-engine) with labels and hints.
 - [Match your app's look](/guide/customize).
 - [Set defaults once](/guide/customize#set-it-once) for every form.

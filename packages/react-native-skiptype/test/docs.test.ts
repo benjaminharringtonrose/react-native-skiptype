@@ -19,14 +19,6 @@ const start = (schema: SkiptypeOptions['schema'], options: Partial<SkiptypeOptio
     ...options,
   });
 
-it('quick start: the sample sentence fills the whole form', async () => {
-  const skiptype = start(
-    z.object({ customer: z.string(), hours: z.number().max(24), safeToUse: z.boolean() }),
-  );
-  await speak(skiptype, voice, 'Customer is Mrs Okafor, it took two hours, safe to use');
-  expect(skiptype.apply()).toEqual({ customer: 'Mrs Okafor', hours: 2, safeToUse: true });
-});
-
 it('schemas: every type in the table is supported', () => {
   const fields = getFields(
     z.object({

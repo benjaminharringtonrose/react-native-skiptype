@@ -35,4 +35,4 @@ return (
 );
 ```
 
-[Set it up in five minutes](/guide/quick-start), or read [how it works](/guide/how-it-works).
+[Set it up in five minutes](/guide/quick-start), copy [a complete example](/examples/), or read [how it works](/guide/how-it-works).
