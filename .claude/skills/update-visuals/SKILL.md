@@ -18,4 +18,5 @@ time. Copy `scripted-speech.ts` from this folder over `example/src/speech.ts` fi
 4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`.
 5. `node scripts/hero.mjs` draws the hero, in light and dark. It needs Google Chrome, not the
    screenshots. Keep it to one sentence and its answers: no slogans, no phones.
-6. Look at every image before committing. Check for banners, a keyboard, or cut-off text.
+6. `node scripts/icons.mjs` draws the app icons and the site's logo. Only run it if the icon changes.
+7. Look at every image before committing. Check for banners, a keyboard, or cut-off text.
