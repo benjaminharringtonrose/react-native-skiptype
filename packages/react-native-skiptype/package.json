@@ -1,6 +1,6 @@
 {
   "name": "react-native-skiptype",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Skip the typing. Fill any React Native form by voice.",
   "keywords": [
     "react-native",
