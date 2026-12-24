@@ -8,7 +8,6 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "web:docs": "WEB_BASE_URL=/react-native-skiptype/app expo export --platform web --output-dir ../docs/public/app",
     "server": "tsx watch server.ts",
     "bundle": "expo export --platform ios --platform android --platform web --output-dir dist",
     "typecheck": "tsc --noEmit"
