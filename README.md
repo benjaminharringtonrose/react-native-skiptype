@@ -21,6 +21,8 @@ const skiptype = useSkiptype({ schema, form, engine, voice });
 <Skiptype controller={skiptype} />;
 ```
 
-**[Quick start](https://benjaminharringtonrose.github.io/react-native-skiptype/guide/quick-start)** · **[Documentation](https://benjaminharringtonrose.github.io/react-native-skiptype/)** · [Example app](example) · [Contributing](CONTRIBUTING.md)
+**[Quick start](https://benjaminharringtonrose.github.io/react-native-skiptype/guide/quick-start)** · **[Documentation](https://benjaminharringtonrose.github.io/react-native-skiptype/)** · [Example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example) · [Contributing](https://github.com/benjaminharringtonrose/react-native-skiptype/blob/main/CONTRIBUTING.md)
+
+This is a release candidate. Please [report anything that breaks](https://github.com/benjaminharringtonrose/react-native-skiptype/issues).
 
 MIT licensed.
