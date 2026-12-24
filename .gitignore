@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.astro/
+.expo/
+example/ios/
+example/android/
+expo-env.d.ts
+*.log
+*.tsbuildinfo
+.DS_Store
+.env*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Copied from the root when packing
+packages/*/README.md
+packages/*/LICENSE

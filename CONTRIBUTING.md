@@ -1,0 +1,46 @@
+# Contributing
+
+```bash
+npm install
+npm run check
+```
+
+`npm run check` runs everything CI does for the library: lint, build, types, tests, bundle size and
+package checks.
+
+| Folder                           | What is in it                          |
+| -------------------------------- | -------------------------------------- |
+| `packages/react-native-skiptype` | The library                            |
+| `example`                        | An Expo app with a boiler service form |
+| `docs`                           | The documentation site                 |
+
+## Running the example
+
+Speech recognition needs a development build, so Expo Go will not work.
+
+```bash
+npm run build
+cd example
+npx expo run:ios
+```
+
+## Making a change
+
+1. Add a test that fails without your change.
+2. Update the docs if behavior changed.
+3. Run `npm run changeset` if users will notice the change. Describe it for them, not for us.
+
+`npm run bench` compares hot paths with their time budgets. Please run it when you touch `src/core`.
+
+## Releasing
+
+Merging to `main` opens a "Version packages" pull request. Merging that one publishes to npm.
+
+This needs a one-time setup by a maintainer:
+
+1. Publish the first version by hand, because npm can only trust a workflow for a package that exists:
+   `npm run changeset version && npm run release`.
+2. On npm, open the package settings and add a trusted publisher: this repository, workflow
+   `release.yml`.
+3. In the GitHub repository settings, under Actions, allow workflows to create pull requests, and add
+   a repository variable `NPM_RELEASE` with the value `true`.

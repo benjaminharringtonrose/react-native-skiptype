@@ -1,0 +1,251 @@
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
+import { AppState, Text } from 'react-native';
+import { z } from 'zod';
+import {
+  fromFormik,
+  fromState,
+  fromTanStack,
+  type RawExtraction,
+  Skiptype,
+  type SkiptypeController,
+  SkiptypeProvider,
+  SkiptypeReview,
+  useSkiptype,
+  useSuggestion,
+} from '../src';
+import {
+  createMockEngine,
+  createMockForm,
+  createMockPhotos,
+  createMockVoice,
+} from '../src/testing';
+
+const schema = z.object({
+  make: z.string(),
+  work: z.enum(['repair', 'service']),
+  hours: z.number().max(24),
+  safe: z.boolean(),
+  tags: z.array(z.enum(['gas', 'oil'])),
+});
+const SPEECH = 'A Vaillant repair, two hours, safe, gas';
+const REPLY: RawExtraction = {
+  make: { value: 'Vaillant', quote: 'Vaillant' },
+  work: { value: 'repair', quote: 'repair' },
+  hours: { value: 2, quote: 'three hours' },
+  safe: { value: true, quote: 'safe' },
+  tags: { value: ['gas'], quote: 'gas' },
+};
+
+let controller: SkiptypeController;
+
+async function setup(children?: (controller: SkiptypeController) => ReactNode) {
+  const voice = createMockVoice();
+  const form = createMockForm();
+  const engine = createMockEngine(REPLY);
+  const onParentRender = jest.fn();
+  function Screen() {
+    onParentRender();
+    controller = useSkiptype({ schema, form });
+    return children ? children(controller) : <Skiptype controller={controller} />;
+  }
+  await render(
+    <SkiptypeProvider
+      engine={engine}
+      voice={voice}
+      photos={createMockPhotos(null)}
+      theme={(scheme) => ({ accent: scheme === 'dark' ? '#fff' : '#000' })}
+      strings={{ prompt: 'Speak up' }}
+    >
+      <Screen />
+    </SkiptypeProvider>,
+  );
+  return { voice, form, engine, onParentRender };
+}
+
+const press = (name: string | RegExp, role = 'button') =>
+  fireEvent.press(screen.getByRole(role as 'button', { name }));
+
+async function review() {
+  const parts = await setup();
+  await press('Fill by voice');
+  await act(async () => parts.voice.say(SPEECH));
+  await press('Stop listening');
+  return parts;
+}
+
+describe('<Skiptype>', () => {
+  it('fills a form from speech, by touch alone', async () => {
+    const { form, onParentRender } = await review();
+    expect(screen.getByRole('header', { name: 'Check 5 answers' })).toBeOnTheScreen();
+    expect(screen.getByText('“Vaillant”')).toBeOnTheScreen();
+    // The made-up quote is called out and left unticked.
+    expect(screen.getByText('You didn’t say this')).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: /^Hours, 2/ })).not.toBeChecked();
+
+    await press(/^Hours, 2/, 'checkbox');
+    await press('Fill 5 fields');
+    expect(form.values).toEqual({
+      make: 'Vaillant',
+      work: 'repair',
+      hours: 2,
+      safe: true,
+      tags: ['gas'],
+    });
+    expect(screen.getByText('Filled 5 fields')).toBeOnTheScreen();
+    await press('Undo');
+    expect(form.values.make).toBeUndefined();
+    expect(onParentRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the transcript while listening, and can be cancelled', async () => {
+    const { voice } = await setup();
+    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+    await press('Fill by voice');
+    expect(screen.getByText('Listening…')).toBeOnTheScreen();
+    await act(async () => {
+      voice.say('A Vaillant');
+      voice.level(0.7);
+    });
+    expect(screen.getByText('A Vaillant')).toBeOnTheScreen();
+    await press('Cancel');
+    expect(voice.listening).toBe(false);
+    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+  });
+
+  it('edits each kind of value', async () => {
+    const { form } = await review();
+    await press('Edit Hours');
+    const input = screen.getByDisplayValue('2');
+    await fireEvent.changeText(input, '3.5');
+    await fireEvent(input, 'blur');
+    await press('Edit Work');
+    await press('service', 'radio');
+    await press('Edit Safe');
+    await press('Edit Tags');
+    await press('oil', 'checkbox');
+    await press('Done');
+    await press('Fill 5 fields');
+    expect(form.values).toEqual({
+      make: 'Vaillant',
+      work: 'service',
+      hours: 3.5,
+      safe: false,
+      tags: ['gas', 'oil'],
+    });
+  });
+
+  it('discards everything', async () => {
+    const { form } = await review();
+    await press('Discard');
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(form.values).toEqual({});
+  });
+
+  it('explains errors and offers another try', async () => {
+    const { voice } = await setup();
+    await press('Fill by voice');
+    await act(async () => voice.fail(new Error('x')));
+    expect(screen.getByText('Couldn’t hear you. Try again.')).toBeOnTheScreen();
+    await press('Try again');
+    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+  });
+
+  it('opens the camera, and hides its button on request', async () => {
+    await setup();
+    await press('Fill from a photo');
+    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+    await setup((c) => <Skiptype controller={c} camera={false} />);
+    expect(screen.queryByRole('button', { name: 'Fill from a photo' })).toBeNull();
+  });
+});
+
+describe('customizing', () => {
+  it('renders your own rows', async () => {
+    await setup((c) => (
+      <SkiptypeReview
+        controller={c}
+        renderSuggestion={(s) => <Text>{`${s.field.label}=${String(s.value)}`}</Text>}
+      />
+    ));
+    await act(() => controller.addText(SPEECH));
+    expect(screen.getByText('Make=Vaillant')).toBeOnTheScreen();
+  });
+
+  it('only renders the row that changed', async () => {
+    const renders: string[] = [];
+    function Probe({ path }: { path: string }) {
+      const suggestion = useSuggestion(controller, path);
+      renders.push(path);
+      return <Text>{String(suggestion?.included)}</Text>;
+    }
+    await setup(() => (
+      <>
+        <Probe path="make" />
+        <Probe path="work" />
+      </>
+    ));
+    await act(() => controller.addText(SPEECH));
+    renders.length = 0;
+    await act(async () => controller.include('make', false));
+    expect(renders).toEqual(['make']);
+  });
+});
+
+describe('useSkiptype', () => {
+  it('works with a React Hook Form form as it is', async () => {
+    const { result } = await renderHook(() => {
+      const form = useForm<z.infer<typeof schema>>({ defaultValues: { make: 'Ideal' } });
+      return { form, skiptype: useSkiptype({ schema, form, engine: createMockEngine(REPLY) }) };
+    });
+    await act(() => result.current.skiptype.addText(SPEECH));
+    expect(result.current.skiptype.getState().suggestions.make?.flags).toEqual(['overwrites']);
+    await act(async () => {
+      result.current.skiptype.apply();
+    });
+    expect(result.current.form.getValues()).toMatchObject({ make: 'Ideal', work: 'repair' });
+  });
+
+  it('uses what was heard when the app goes to the background, and cleans up', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    const voice = createMockVoice();
+    const { result, unmount } = await renderHook(() =>
+      useSkiptype({ schema, form: createMockForm(), voice, engine: createMockEngine(REPLY) }),
+    );
+    await act(() => result.current.listen());
+    await act(async () => voice.say(SPEECH));
+    await act(async () => {
+      for (const [event, handler] of listen.mock.calls)
+        if (event === 'change') handler('background');
+    });
+    expect(result.current.getState().status).toBe('review');
+    await act(() => result.current.listen());
+    await unmount();
+    expect(voice.listening).toBe(false);
+  });
+});
+
+describe('form adapters', () => {
+  it('writes through each library’s own setter', () => {
+    let state = { a: { b: 1 }, c: 2 };
+    const adapter = fromState(state, (update) => {
+      state = update(state);
+    });
+    adapter.setValue('a.b', 5);
+    adapter.setValue('c', 6);
+    expect(state).toEqual({ a: { b: 5 }, c: 6 });
+
+    const setFieldValue = jest.fn();
+    fromFormik({ values: { a: 1 }, setFieldValue }).setValue('a', 2);
+    fromTanStack({ state: { values: { a: 1 } }, setFieldValue }).setValue('a', 3);
+    expect(setFieldValue.mock.calls).toEqual([
+      ['a', 2],
+      ['a', 3],
+    ]);
+    expect(fromFormik({ values: { a: 1 }, setFieldValue }).getValues()).toEqual({ a: 1 });
+    expect(fromTanStack({ state: { values: { a: 1 } }, setFieldValue }).getValues()).toEqual({
+      a: 1,
+    });
+  });
+});

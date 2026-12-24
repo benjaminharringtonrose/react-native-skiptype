@@ -1,0 +1,180 @@
+import type { JsonSchema, StandardJsonSchema } from './standard';
+import { type Field, type FieldOverride, type FieldType, SkiptypeError } from './types';
+
+/** A Standard JSON Schema (Zod 4.2+, ArkType), raw JSON Schema, or a field list. */
+export type SchemaInput = StandardJsonSchema | JsonSchema | readonly Field[];
+
+export type FieldOverrides = Readonly<Record<string, FieldOverride>>;
+
+export function isStandard(schema: SchemaInput): schema is StandardJsonSchema {
+  return '~standard' in schema;
+}
+
+/** `serialNumber` becomes `Serial number`. */
+export function humanize(path: string): string {
+  const words = path
+    .slice(path.lastIndexOf('.') + 1)
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+type Resolved = { schema: JsonSchema; title?: string; hint?: string };
+
+/** Follow references and drop `null` branches until one concrete schema is left. */
+function resolve(node: JsonSchema, root: JsonSchema, depth = 0): Resolved | null {
+  if (depth > 16) return null;
+  const own = { title: node.title, hint: node.description };
+  const into = (next: JsonSchema): Resolved | null => {
+    const inner = resolve(next, root, depth + 1);
+    return inner && { ...inner, title: own.title ?? inner.title, hint: own.hint ?? inner.hint };
+  };
+
+  if (node.$ref) {
+    const target = root.$defs?.[node.$ref.replace('#/$defs/', '')];
+    return target ? into(target) : null;
+  }
+  const union = node.anyOf ?? node.oneOf;
+  if (union) {
+    const branches = union.filter((branch) => branch.type !== 'null');
+    if (branches.length === 1) return into(branches[0] as JsonSchema);
+    // A union of literals is an enum in disguise.
+    const values = branches.flatMap((b) => b.enum ?? (b.const === undefined ? [] : [b.const]));
+    const literal = branches.every((b) => b.enum || b.const !== undefined);
+    return literal ? { schema: { type: 'string', enum: values }, ...own } : null;
+  }
+  if (node.allOf?.length === 1) return into(node.allOf[0] as JsonSchema);
+  return { schema: node, ...own };
+}
+
+function stringOptions(schema: JsonSchema): string[] | null {
+  const values = schema.enum ?? (schema.const === undefined ? null : [schema.const]);
+  if (!values) return null;
+  const strings = values.filter((value) => value !== null);
+  return strings.length > 0 && strings.every((v) => typeof v === 'string')
+    ? (strings as string[])
+    : null;
+}
+
+function typeOf(schema: JsonSchema): { type: FieldType; options?: string[] } | null {
+  const options = stringOptions(schema);
+  if (options) return { type: 'enum', options };
+  if (schema.enum || schema.const !== undefined) return null;
+
+  const types = ([] as string[]).concat(schema.type ?? []).filter((type) => type !== 'null');
+  if (types.length !== 1) return null;
+  switch (types[0]) {
+    case 'string':
+      if (schema.format === 'date') return { type: 'date' };
+      if (schema.format === 'time' || isTimePattern(schema.pattern)) return { type: 'time' };
+      if (schema.format === 'date-time') return { type: 'datetime' };
+      return { type: 'string' };
+    case 'number':
+    case 'integer':
+    case 'boolean':
+      return { type: types[0] };
+    default:
+      return null;
+  }
+}
+
+/** Zod describes `z.iso.time()` with a pattern and no `format`. */
+function isTimePattern(pattern: string | undefined): boolean {
+  if (!pattern) return false;
+  try {
+    const regex = new RegExp(pattern);
+    return regex.test('23:59') && !regex.test('24:00') && !regex.test('a');
+  } catch {
+    return false;
+  }
+}
+
+/** Zod writes the safe-integer range on every `z.int()`. That is noise to a model. */
+function bound(value: number | undefined): number | undefined {
+  return value === undefined || Math.abs(value) >= Number.MAX_SAFE_INTEGER ? undefined : value;
+}
+
+function warn(message: string): void {
+  if (process.env.NODE_ENV !== 'production') console.warn(`[skiptype] ${message}`);
+}
+
+/**
+ * Read the fillable fields out of a schema.
+ *
+ * Nested objects become dotted paths. Anything that cannot be filled from a
+ * sentence or a photo, such as an array of objects, is skipped with a
+ * development warning. Pass `false` for a field to skip it silently.
+ */
+export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): Field[] {
+  if (Array.isArray(input)) {
+    return (input as readonly Field[]).flatMap((field) => {
+      const override = overrides[field.path];
+      return override === false ? [] : [{ ...field, ...override }];
+    });
+  }
+
+  let root: JsonSchema;
+  if (isStandard(input as SchemaInput)) {
+    const standard = (input as StandardJsonSchema)['~standard'];
+    if (!standard.jsonSchema) {
+      throw new SkiptypeError(
+        'not-configured',
+        `This ${standard.vendor} schema cannot describe itself as JSON Schema. Use Zod 4.2 or newer, or pass JSON Schema.`,
+      );
+    }
+    root = standard.jsonSchema.input({ target: 'draft-2020-12' }) as JsonSchema;
+  } else {
+    root = input as JsonSchema;
+  }
+
+  const fields: Field[] = [];
+  const visit = (node: JsonSchema, path: string, required: boolean, depth: number): void => {
+    const override = overrides[path];
+    if (override === false) return;
+
+    const resolved = resolve(node, root);
+    const schema = resolved?.schema;
+
+    if (schema?.properties && depth < 8) {
+      const names = new Set(schema.required);
+      for (const [key, child] of Object.entries(schema.properties)) {
+        visit(child, path ? `${path}.${key}` : key, required && names.has(key), depth + 1);
+      }
+      return;
+    }
+
+    let kind = schema ? typeOf(schema) : null;
+    if (!kind && schema?.type === 'array' && typeof schema.items === 'object') {
+      const item = resolve(schema.items, root);
+      const itemKind = item && typeOf(item.schema);
+      if (itemKind?.type === 'enum') kind = { type: 'enum[]', options: itemKind.options };
+      else if (itemKind?.type === 'string') kind = { type: 'string[]' };
+    }
+    if (!kind) {
+      warn(
+        `"${path}" cannot be filled and was skipped. Set fields["${path}"] to false to hide this.`,
+      );
+      return;
+    }
+
+    fields.push({
+      path,
+      label: resolved?.title ?? humanize(path),
+      ...(resolved?.hint && { hint: resolved.hint }),
+      ...kind,
+      ...(required && { required }),
+      ...(bound(schema?.minimum) !== undefined && { minimum: bound(schema?.minimum) }),
+      ...(bound(schema?.maximum) !== undefined && { maximum: bound(schema?.maximum) }),
+      ...override,
+    });
+  };
+  visit(root, '', true, 0);
+
+  for (const path of Object.keys(overrides)) {
+    const known = fields.some((f) => f.path === path || f.path.startsWith(`${path}.`));
+    if (overrides[path] !== false && !known) warn(`fields["${path}"] does not match any field.`);
+  }
+  return fields;
+}

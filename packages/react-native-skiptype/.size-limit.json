@@ -1,0 +1,28 @@
+[
+  {
+    "name": "everything",
+    "path": "dist/index.js",
+    "import": "*",
+    "ignore": ["react", "react-native", "react/jsx-runtime"],
+    "limit": "15 kB"
+  },
+  {
+    "name": "hook and components",
+    "path": "dist/index.js",
+    "import": "{ useSkiptype, Skiptype, SkiptypeProvider, createRemoteEngine }",
+    "ignore": ["react", "react-native", "react/jsx-runtime"],
+    "limit": "12 kB"
+  },
+  {
+    "name": "core without UI",
+    "path": "dist/core.js",
+    "import": "{ createSkiptype, createRemoteEngine }",
+    "limit": "7 kB"
+  },
+  {
+    "name": "server",
+    "path": "dist/server.js",
+    "import": "*",
+    "limit": "3 kB"
+  }
+]

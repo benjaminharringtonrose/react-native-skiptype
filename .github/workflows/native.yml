@@ -1,0 +1,58 @@
+name: Native builds
+
+# Compiles the example app for both platforms. Slow, so it runs weekly and when
+# something that affects native code changes.
+
+on:
+  push:
+    branches: [main]
+    paths: ["example/app.json", "example/package.json", ".github/workflows/native.yml"]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: npm ci
+      - run: npm run build
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: example
+      - run: ./gradlew assembleDebug -PreactNativeArchitectures=x86_64
+        working-directory: example/android
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx expo prebuild --platform ios
+        working-directory: example
+      - name: Build for the simulator
+        working-directory: example/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace SkiptypeExample.xcworkspace -scheme SkiptypeExample \
+            -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -200

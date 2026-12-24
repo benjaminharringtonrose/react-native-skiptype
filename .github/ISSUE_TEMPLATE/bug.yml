@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: code
+    attributes:
+      label: Smallest code that shows it
+      description: Your schema and the `useSkiptype` call are usually enough.
+      render: tsx
+    validations: { required: true }
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: The output of `npx envinfo --npmPackages "react-native*,expo*,react"`, and the phone and OS.
+      render: text
+    validations: { required: true }
+  - type: checkboxes
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed personal data from transcripts and photos.
+          required: true

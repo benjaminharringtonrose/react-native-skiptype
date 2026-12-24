@@ -1,0 +1,12 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: Describe the form and the people using it, rather than a specific API.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: What have you tried?

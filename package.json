@@ -1,0 +1,38 @@
+{
+  "name": "skiptype-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "example",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@10.9.9",
+  "scripts": {
+    "build": "npm run build -w react-native-skiptype",
+    "test": "npm run test -w react-native-skiptype",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "bench": "npm run bench -w react-native-skiptype",
+    "size": "npm run size -w react-native-skiptype",
+    "check:package": "npm run check:package -w react-native-skiptype",
+    "check": "npm run lint && npm run build && npm run typecheck && npm test && npm run size && npm run check:package",
+    "docs": "npm run dev -w skiptype-docs",
+    "docs:build": "npm run build -w skiptype-docs",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only && biome format --write packages/react-native-skiptype/package.json",
+    "release": "npm run build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
+    "typescript": "~6.0.3"
+  }
+}

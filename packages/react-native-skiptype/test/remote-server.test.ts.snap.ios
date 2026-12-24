@@ -1,0 +1,87 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`remote engine and server handler together round-trips a plain reply 1`] = `
+"Fields:
+- make (string): Make
+- hours (number, min 0): Hours. On site. Current value: 1
+- work (enum): Work. Options: a (Repair) | b
+
+Today is 2026-01-31.
+
+Inputs, oldest first:
+<input name="speech-1">a Vaillant, two hours</input>"
+`;
+
+exports[`remote engine and server handler together round-trips a plain reply 2`] = `
+{
+  "additionalProperties": false,
+  "properties": {
+    "hours": {
+      "additionalProperties": false,
+      "description": "Hours. On site",
+      "properties": {
+        "quote": {
+          "type": "string",
+        },
+        "sure": {
+          "type": "boolean",
+        },
+        "value": {
+          "minimum": 0,
+          "type": "number",
+        },
+      },
+      "required": [
+        "value",
+        "quote",
+      ],
+      "type": "object",
+    },
+    "make": {
+      "additionalProperties": false,
+      "description": "Make",
+      "properties": {
+        "quote": {
+          "type": "string",
+        },
+        "sure": {
+          "type": "boolean",
+        },
+        "value": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "value",
+        "quote",
+      ],
+      "type": "object",
+    },
+    "work": {
+      "additionalProperties": false,
+      "description": "Work",
+      "properties": {
+        "quote": {
+          "type": "string",
+        },
+        "sure": {
+          "type": "boolean",
+        },
+        "value": {
+          "enum": [
+            "a",
+            "b",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "value",
+        "quote",
+      ],
+      "type": "object",
+    },
+  },
+  "type": "object",
+}
+`;

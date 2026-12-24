@@ -1,0 +1,119 @@
+import {
+  createFallbackEngine,
+  createKeywordEngine,
+  type ExtractRequest,
+  type Field,
+} from '../src/core';
+import { createMockEngine } from '../src/testing';
+
+const FIELDS: Field[] = [
+  { path: 'boilerMake', type: 'string', label: 'Boiler make' },
+  {
+    path: 'work',
+    type: 'enum',
+    label: 'Type of work',
+    options: ['repair', 'annual_service'],
+    optionLabels: { annual_service: 'Annual service' },
+  },
+  { path: 'hours', type: 'number', label: 'Hours worked' },
+  { path: 'pressure', type: 'number', label: 'Pressure' },
+  { path: 'safe', type: 'boolean', label: 'Safe to use' },
+  { path: 'nextVisit', type: 'date', label: 'Next visit' },
+  { path: 'arrived', type: 'time', label: 'Arrived at' },
+  { path: 'parts', type: 'string[]', label: 'Parts' },
+];
+
+const request = (...texts: string[]): ExtractRequest => ({
+  fields: FIELDS,
+  inputs: texts.map((text, index) => ({ kind: 'speech', id: `speech-${index + 1}`, text })),
+  values: {},
+  today: '2026-01-31',
+});
+const context = { signal: new AbortController().signal, onPartial: () => {} };
+const extract = async (...texts: string[]) => {
+  const raw = await createKeywordEngine().extract(request(...texts), context);
+  return Object.fromEntries(Object.entries(raw).map(([path, { value }]) => [path, value]));
+};
+
+describe('keyword engine', () => {
+  test.each<[string, Record<string, unknown>]>([
+    ['The boiler make is Worcester Bosch, all good', { boilerMake: 'Worcester Bosch' }],
+    ['I did the annual service', { work: 'annual_service' }],
+    ['It took two and a half hours', { hours: 2.5 }],
+    ['Hours worked: 3.5. Pressure was 1.2 bar', { hours: 3.5, pressure: 1.2 }],
+    ['twenty one hours', { hours: 21 }],
+    ['It is safe', { safe: true }],
+    ['It is not safe', { safe: false }],
+    ['Come back tomorrow', { nextVisit: '2026-02-01' }],
+    ['Next visit 2026-03-04', { nextVisit: '2026-03-04' }],
+    ['I arrived at 9:15 am', { arrived: '09:15' }],
+    ['got here at 2pm', { arrived: '14:00' }],
+    ['The parts were a valve, a pump and a seal.', { parts: ['a valve', 'a pump', 'a seal'] }],
+    ['Lovely weather today', { nextVisit: '2026-01-31' }],
+    ['Hello there', {}],
+  ])('%s', async (text, expected) => expect(await extract(text)).toEqual(expected));
+
+  it('lets later inputs correct earlier ones', async () => {
+    expect(await extract('It took two hours', 'no, three hours')).toEqual({ hours: 3 });
+  });
+
+  it('quotes words that are really there', async () => {
+    const text = 'Annual service on site; took two hours, and it is not safe';
+    const raw = await createKeywordEngine().extract(request(text), context);
+    for (const { quote } of Object.values(raw)) expect(text).toContain(quote);
+    expect(Object.keys(raw)).toHaveLength(3);
+  });
+
+  it('leaves photos to other engines', () => {
+    const inputs = [{ kind: 'photo', id: 'photo-1', uri: 'x' }] as const;
+    expect(createKeywordEngine().isAvailable?.({ ...request(), inputs })).toBe(false);
+  });
+});
+
+describe('fallback engine', () => {
+  const reply = { hours: { value: 1 } };
+
+  it('skips engines that are unavailable or fail', async () => {
+    const onFallback = jest.fn();
+    const missing = { ...createMockEngine({}), name: 'missing', isAvailable: () => false };
+    const broken = { ...createMockEngine(new Error('x')), name: 'broken' };
+    const engine = createFallbackEngine([missing, broken, createMockEngine(reply)], { onFallback });
+    expect(engine.name).toBe('missing → broken → mock');
+    await expect(engine.extract(request('hi'), context)).resolves.toBe(reply);
+    expect(onFallback.mock.calls.map(([skipped]) => skipped.name)).toEqual(['missing', 'broken']);
+  });
+
+  it('throws the last failure when nothing works', async () => {
+    await expect(
+      createFallbackEngine([
+        createMockEngine(new Error('first')),
+        createMockEngine(new Error('last')),
+      ]).extract(request('hi'), context),
+    ).rejects.toThrow('last');
+    await expect(createFallbackEngine([]).extract(request('hi'), context)).rejects.toThrow(
+      'No engine',
+    );
+  });
+
+  it('does not move on after a cancel', async () => {
+    const abort = new AbortController();
+    abort.abort();
+    const second = createMockEngine(reply);
+    const engine = createFallbackEngine([createMockEngine(new Error('aborted')), second]);
+    await expect(
+      engine.extract(request('hi'), { ...context, signal: abort.signal }),
+    ).rejects.toThrow('aborted');
+    expect(second.requests).toHaveLength(0);
+  });
+
+  it('only speculates when every engine is free', async () => {
+    const [free, paid] = [true, false].map((speculative) =>
+      createMockEngine(reply, { speculative }),
+    );
+    expect(createFallbackEngine([free, free] as never).speculative).toBe(true);
+    expect(createFallbackEngine([free, paid] as never).speculative).toBe(false);
+    const warmup = jest.fn();
+    await createFallbackEngine([{ ...free, warmup } as never]).warmup?.();
+    expect(warmup).toHaveBeenCalled();
+  });
+});
