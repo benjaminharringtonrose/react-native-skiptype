@@ -128,14 +128,22 @@ This needs a few English words before the address, such as "my email is" or "ema
 
 Websites work the same way: "example dot com" fills a `z.url()` field with `https://example.com`.
 
-## Passwords
+## Passwords and card numbers
 
-Nobody should say a password out loud, so fields named like a password or a card's security code are skipped, and engines never see them. To include one anyway, give it an entry in `fields`:
+Nobody should say these out loud, so fields named like one of them are skipped, and engines never see them or what they hold:
+
+- passwords, passcodes, PINs, recovery phrases and one-time codes
+- card numbers, expiry dates and security codes
+- bank account, routing and sort code numbers, and IBANs
+- social security and national insurance numbers
+- API keys
+
+Skiptype goes by the field's name and title, so check that yours are recognized. A warning during development names each skipped field, except for passwords. Set the field to `false` to hide it. To fill one anyway, give it an entry:
 
 ```tsx
 fields: {
-  password: { label: 'Password' },
+  accountNumber: {}, // a customer number, not a bank account
 }
 ```
 
-Other private fields, such as a card number or a social security number, are not skipped. Set those to `false`.
+A [list of fields](#your-schema) you write yourself is used as it is. Other private fields, such as a passport number or a diagnosis, are not skipped. Set those to `false` if they should be typed.

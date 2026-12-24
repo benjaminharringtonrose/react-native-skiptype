@@ -24,6 +24,7 @@ export const pizzaSchema = z.object({
     postcode: z.string().optional(),
   }),
   payment: z.enum(['cash', 'card']).optional(),
+  cardNumber: z.string().optional(),
   leaveAtDoor: z.boolean().optional(),
 });
 

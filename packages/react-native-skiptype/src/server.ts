@@ -33,7 +33,10 @@ export interface SkiptypeHandlerOptions {
    * It is required because an open endpoint lets anyone spend your model budget.
    */
   authorize: (request: Request) => boolean | Response | Promise<boolean | Response>;
-  /** Pin the fields on the server, so clients cannot ask for anything else. */
+  /**
+   * Pin the fields on the server, so clients cannot ask for anything else. Instructions
+   * from the client are then ignored too. Set `instructions` here instead.
+   */
   fields?: readonly Field[] | ((request: Request) => readonly Field[] | Promise<readonly Field[]>);
   /** Replaces the instructions sent by the client. */
   instructions?: string;
@@ -44,6 +47,10 @@ export interface SkiptypeHandlerOptions {
 
 export type TextResult = string | AsyncIterable<string>;
 
+/** An app sends one input per recording. */
+const MAX_INPUTS = 100;
+/** Characters of fields sent by a client, with all their options. */
+const MAX_FIELD_TEXT = 100_000;
 const LIMITS: Limits = { text: 20_000, fields: 100, body: 1_000_000 };
 const TYPES = new Set<FieldType>([
   'string',
@@ -87,6 +94,11 @@ export function createSkiptypeHandler(
     if (allowed instanceof Response) return allowed;
     if (allowed !== true) return refuse(401, 'Not allowed.');
 
+    // Other websites can't send this type without asking first, even with the user's cookies.
+    if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) {
+      return refuse(415, 'Send JSON.');
+    }
+
     let parsed: WireRequest;
     try {
       const pinned =
@@ -121,6 +133,7 @@ export function createSkiptypeHandler(
       const headers = {
         'content-type': 'text/plain; charset=utf-8',
         'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
         // Stops nginx and similar proxies from holding the stream back.
         'x-accel-buffering': 'no',
       };
@@ -234,16 +247,21 @@ function parseRequest(
   pinned: readonly Field[] | undefined,
 ): WireRequest {
   if (!isObject(body) || body.v !== 1) throw new BadRequest('Unsupported request version.');
-  const { inputs, values, instructions, locale, today } = body;
+  const { inputs, values, locale, today } = body;
+  const instructions = pinned ? undefined : body.instructions;
   const fields = pinned ?? body.fields;
 
   if (!Array.isArray(fields) || fields.length === 0 || !(pinned || fields.every(isField))) {
     throw new BadRequest('`fields` is invalid.');
   }
   if (fields.length > limits.fields) throw new BadRequest('There are too many fields.', 413);
+  if (!pinned && JSON.stringify(fields).length > MAX_FIELD_TEXT) {
+    throw new BadRequest('The fields are too large.', 413);
+  }
   if (!Array.isArray(inputs) || inputs.length === 0 || !inputs.every(isInput)) {
     throw new BadRequest('`inputs` is invalid.');
   }
+  if (inputs.length > MAX_INPUTS) throw new BadRequest('There are too many inputs.', 413);
   const length = inputs.reduce((sum, input) => sum + input.text.length, 0);
   if (length > limits.text) throw new BadRequest('There is too much text.', 413);
   if (!isObject(values) || JSON.stringify(values).length > limits.text) {

@@ -80,7 +80,9 @@ function toFormat(text: string, format: Field['format']): string {
   const tidy = text.replace(/\s{1,8}dot\s{1,8}/gi, '.').replace(/[.,\s]{1,8}$/, '');
   if (format === 'email') return tidy.replace(/\s{1,8}at\s{1,8}/i, '@').replace(/\s+/g, '');
   const site = tidy.replace(/\s/g, '');
-  return /^(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:[/?#:]\S*)?$/u.test(site) ? `https://${site}` : tidy;
+  if (/^(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:[/?#:]\S*)?$/u.test(site)) return `https://${site}`;
+  // Schemas accept "javascript:" links, and an app may open whatever is in the field.
+  return /^(?!https?:)[a-z][a-z\d+.-]*:/i.test(site) ? '' : tidy;
 }
 
 const plain = (text: string): string =>

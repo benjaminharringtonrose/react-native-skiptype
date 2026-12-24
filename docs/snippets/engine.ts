@@ -16,5 +16,5 @@ export const engine = createFallbackEngine(
     // Without a signal, simple phrases still work.
     createKeywordEngine(),
   ],
-  { onFallback: (name, reason) => console.warn(`${name} was skipped`, reason) },
+  { onFallback: (engine, reason) => console.warn(`${engine.name} was skipped`, reason) },
 );

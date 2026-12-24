@@ -1,7 +1,9 @@
 import { type JSX, useState } from 'react';
+import { Text } from 'react-native';
 import { fromState } from 'react-native-skiptype';
 import type { z } from 'zod';
-import { Card, ChoiceRow, NumberRow, Screen, SwitchRow, TextRow, toggle } from './parts';
+import { usePalette } from '../theme';
+import { Card, ChoiceRow, NumberRow, Screen, SwitchRow, styles, TextRow, toggle } from './parts';
 import { pizzaSchema, TRY } from './schemas';
 import { useExample } from './use-example';
 
@@ -11,7 +13,13 @@ const EMPTY: Order = { toppings: [], address: {} };
 /** A list to add to and take from, and an address inside the order. */
 export function PizzaScreen(): JSX.Element {
   const [order, setOrder] = useState(EMPTY);
-  const skiptype = useExample({ schema: pizzaSchema, form: fromState(order, setOrder) });
+  const skiptype = useExample({
+    schema: pizzaSchema,
+    form: fromState(order, setOrder),
+    // Card numbers are left out by default. This hides the reminder.
+    fields: { cardNumber: false },
+  });
+  const theme = usePalette();
   const { size, crust, toppings, payment } = pizzaSchema.shape;
   const setAddress = (part: Order['address']) =>
     setOrder({ ...order, address: { ...order.address, ...part } });
@@ -77,6 +85,21 @@ export function PizzaScreen(): JSX.Element {
           value={order.payment}
           onToggle={(option, on) => setOrder({ ...order, payment: on ? option : undefined })}
         />
+        {order.payment === 'card' && (
+          <>
+            <TextRow
+              label="Card number"
+              keyboard="number-pad"
+              autoComplete="cc-number"
+              value={order.cardNumber}
+              onChange={(cardNumber) => setOrder({ ...order, cardNumber })}
+            />
+            <Text style={[styles.about, styles.note, { color: theme.muted }]}>
+              Type this one. Skiptype never fills in card numbers. This is only a demo, so don’t use
+              a real card.
+            </Text>
+          </>
+        )}
       </Card>
     </Screen>
   );

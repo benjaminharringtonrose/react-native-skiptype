@@ -9,6 +9,7 @@ import {
   Switch,
   Text,
   TextInput,
+  type TextInputProps,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -131,10 +132,12 @@ export function TextRow({
   onBlur,
   keyboard = 'default',
   placeholder,
+  autoComplete,
 }: RowProps<string> & {
   onBlur?: () => void;
   keyboard?: KeyboardTypeOptions;
   placeholder?: string;
+  autoComplete?: TextInputProps['autoComplete'];
 }): JSX.Element {
   const theme = usePalette();
   return (
@@ -142,6 +145,7 @@ export function TextRow({
       <TextInput
         accessibilityLabel={label}
         autoCapitalize={keyboard === 'email-address' || keyboard === 'url' ? 'none' : undefined}
+        autoComplete={autoComplete}
         keyboardType={keyboard}
         onBlur={onBlur}
         // Unanswered fields are left out, so that speech can fill them.
@@ -298,6 +302,7 @@ export const styles = StyleSheet.create({
   },
   intro: { gap: 4, paddingHorizontal: 4 },
   about: { fontSize: 15, lineHeight: 21 },
+  note: { paddingVertical: 10 },
   try: { fontSize: 15, lineHeight: 21, fontWeight: '600', paddingTop: 8 },
   tabs: { flexDirection: 'row', borderRadius: 16, padding: 4 },
   tab: {

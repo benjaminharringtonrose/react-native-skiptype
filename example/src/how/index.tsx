@@ -188,6 +188,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               items={[
                 'Lists of objects, such as order lines. A sentence can’t fill them reliably.',
                 'Unions of different types, because there is no single way to read an answer.',
+                'Passwords, card numbers, bank accounts and the like, unless the app asks for them. The pizza form has one.',
                 'Any field the app sets to false. The engine never learns that it exists.',
               ]}
             />

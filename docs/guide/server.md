@@ -68,9 +68,11 @@ authorize: async (request) => {
 
 Forgetting to return a value refuses the request.
 
+Requests must be sent as JSON. That keeps other websites from using your endpoint with a visitor's cookies.
+
 ## Keep clients to your form
 
-The app normally sends its list of fields. Pin them on the server so that nobody can use your endpoint to extract anything else:
+The app normally sends its list of fields. Pin them on the server so that nobody can use your endpoint to extract anything else. The client's `instructions` are then ignored, so set those here too:
 
 ```ts
 import { getFields } from 'react-native-skiptype/core';
@@ -92,7 +94,7 @@ Requests over these limits are refused before any model is called.
 | `text`   | 20,000 characters |
 | `fields` | 100               |
 
-Change them with `limits`.
+Change them with `limits`. A request can also have at most 100 inputs, and 100,000 characters of fields and options unless you pin them.
 
 ## Claude
 
@@ -129,4 +131,5 @@ The app only sees a status code. Use `onError` to log the real reason.
 | 400    | The request is malformed |
 | 401    | `authorize` said no      |
 | 413    | Over a limit             |
+| 415    | Not sent as JSON         |
 | 502    | The model failed         |

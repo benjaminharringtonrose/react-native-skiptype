@@ -22,8 +22,29 @@ export function humanize(path: string): string {
 }
 
 /** Nobody should say these out loud, and their current value must not reach an engine. */
-const SECRET =
-  /passw(?:or)?d|passcode|passphrase|(?:^|[._])(?:cvv|cvc|csc)\d?$|(?:^|[._])(?:card_?)?security_?code$/i;
+const SECRET = new RegExp(
+  [
+    '\\bpass ?(?:word|wd|code|phrase)|\\bpwd\\b|\\b(?:seed|recovery|secret) phrase\\b',
+    '\\bpin(?: number)?$|\\botp\\b|\\b(?:verification|one time|2fa) code\\b',
+    '\\b(?:api|secret|private) key\\b',
+    '\\b(?:cvv|cvc|csc)\\d?\\b|\\bsecurity code$',
+    '\\b(?:card|cc) (?:no|num|number|exp|expiry|expiration)\\b|\\b(?:credit|debit) card$',
+    '\\b(?:account|routing) (?:no|num|number)\\b|\\bsort code\\b|\\biban\\b',
+    '\\bssn\\b|\\bsocial security\\b|\\bnational insurance\\b|\\bitin\\b',
+  ].join('|'),
+);
+
+/** Goes by the name and the title. Choices, such as "Pay by credit card", give nothing away. */
+function isSecret(path: string, title: string | undefined, { type }: Kind): boolean {
+  if (type === 'boolean' || type === 'enum' || type === 'enum[]') return false;
+  const words = (text: string) =>
+    text
+      .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .toLowerCase();
+  return SECRET.test(words(path)) || SECRET.test(words(title ?? ''));
+}
 
 /** Two fields called "City" become "Home city" and "Work city". */
 function tellApart(fields: readonly Field[], overrides: FieldOverrides): Field[] {
@@ -158,8 +179,8 @@ function warn(message: string): void {
  *
  * Nested objects become dotted paths. Anything that cannot be filled from a
  * sentence, such as an array of objects, is skipped with a
- * development warning. Pass `false` for a field to skip it silently. Passwords and card
- * security codes are skipped too, unless they have an override.
+ * development warning. Pass `false` for a field to skip it silently. Passwords, card and
+ * account numbers and the like are skipped too, unless they have an override.
  */
 export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): Field[] {
   if (Array.isArray(input)) {
@@ -191,8 +212,6 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
     const override = overrides[path];
     if (override === false) return;
 
-    if (!override && SECRET.test(path)) return;
-
     const resolved = resolve(node, root);
     const schema = resolved?.schema;
 
@@ -215,6 +234,16 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
       warn(
         `"${path}" cannot be filled and was skipped. Set fields["${path}"] to false to hide this.`,
       );
+      return;
+    }
+
+    if (!override && isSecret(path, resolved?.title, kind)) {
+      // Nobody expects to say a password, so only the less obvious ones are worth a word.
+      if (!/pass/i.test(path)) {
+        warn(
+          `"${path}" looks private, so it's never filled by voice. Set fields["${path}"] to false to hide this, or to {} to fill it anyway.`,
+        );
+      }
       return;
     }
 

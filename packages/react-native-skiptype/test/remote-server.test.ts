@@ -56,7 +56,7 @@ const context = (onPartial = jest.fn()) => ({ signal: new AbortController().sign
 const post = (body: unknown, headers = {}) =>
   new Request('https://app.test', {
     method: 'POST',
-    headers,
+    headers: { 'content-type': 'application/json', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 

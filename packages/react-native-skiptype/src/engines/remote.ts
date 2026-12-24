@@ -108,7 +108,11 @@ export function createRemoteEngine(options: RemoteEngineOptions): Engine {
       const result = parseReply(text, request.fields);
       // A cut-off reply would silently lose fields, so it counts as a failure.
       if (!result || !/\}\s*(```)?\s*$/.test(text)) {
-        throw new SkiptypeError('bad-response', 'The server reply was not complete JSON.', text);
+        // The reply has what the person said in it, and errors end up in logs.
+        throw new SkiptypeError(
+          'bad-response',
+          `The server reply was not complete JSON (${text.length} characters).`,
+        );
       }
       return result;
     },
