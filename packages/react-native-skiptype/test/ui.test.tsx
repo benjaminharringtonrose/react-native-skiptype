@@ -1,13 +1,14 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { AppState, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Text } from 'react-native';
 import { z } from 'zod';
 import {
   fromFormik,
   fromState,
   fromTanStack,
   type RawExtraction,
+  type ReviewMode,
   Skiptype,
   type SkiptypeController,
   SkiptypeProvider,
@@ -35,14 +36,17 @@ const REPLY: RawExtraction = {
 
 let controller: SkiptypeController;
 
-async function setup(children?: (controller: SkiptypeController) => ReactNode) {
+async function setup(
+  children?: (controller: SkiptypeController) => ReactNode,
+  mode: ReviewMode = true,
+) {
   const voice = createMockVoice();
   const form = createMockForm();
   const engine = createMockEngine(REPLY);
   const onParentRender = jest.fn();
   function Screen() {
     onParentRender();
-    controller = useSkiptype({ schema, form });
+    controller = useSkiptype({ schema, form, review: mode });
     return children ? children(controller) : <Skiptype controller={controller} />;
   }
   await render(
@@ -61,8 +65,8 @@ async function setup(children?: (controller: SkiptypeController) => ReactNode) {
 const press = (name: string | RegExp, role = 'button') =>
   fireEvent.press(screen.getByRole(role as 'button', { name }));
 
-async function review() {
-  const parts = await setup();
+async function review(mode?: ReviewMode) {
+  const parts = await setup(undefined, mode);
   await press('Fill by voice');
   await act(async () => parts.voice.say(SPEECH));
   await press('Stop listening');
@@ -147,6 +151,48 @@ describe('<Skiptype>', () => {
   });
 });
 
+describe('<Skiptype> without a review', () => {
+  it('fills the form with no sheet, says what it left out, and undoes', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const { form } = await review(false);
+    expect(screen.queryByTestId('skiptype-sheet')).toBeNull();
+    expect(form.values).toEqual({ make: 'Vaillant', work: 'repair', safe: true, tags: ['gas'] });
+    expect(screen.getByText('Filled 4 fields')).toBeOnTheScreen();
+    expect(screen.getByText('Not filled: Hours')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Filled 4 fields. Not filled: Hours');
+    await press('Undo');
+    expect(form.values.make).toBeUndefined();
+    expect(screen.getByText('Speak up')).toBeOnTheScreen();
+  });
+
+  it('never opens the sheet while answers stream in', async () => {
+    const { voice, engine } = await setup(undefined, false);
+    let send: ((raw: RawExtraction) => void) | undefined;
+    jest.spyOn(engine, 'extract').mockImplementation((_, { onPartial }) => {
+      onPartial(REPLY);
+      return new Promise((resolve) => {
+        send = resolve;
+      });
+    });
+    await press('Fill by voice');
+    await act(async () => voice.say(SPEECH));
+    await press('Stop listening');
+    expect(controller.getState()).toMatchObject({ status: 'thinking' });
+    expect(controller.getState().paths).toHaveLength(5);
+    expect(screen.queryByTestId('skiptype-sheet')).toBeNull();
+    await act(async () => send?.(REPLY));
+    expect(screen.getByText('Filled 4 fields')).toBeOnTheScreen();
+  });
+
+  it('has nothing to undo when nothing matched', async () => {
+    const { voice } = await setup(undefined, false);
+    await act(() => speak(controller, voice, 'Lovely weather'));
+    // The mock engine always answers, but none of these words were said.
+    expect(screen.getByText('Not filled: Make, Work, Hours, Safe, Tags')).toBeOnTheScreen();
+    expect(screen.queryByText('Undo')).toBeNull();
+  });
+});
+
 describe('customizing', () => {
   it('renders your own rows', async () => {
     const { voice } = await setup((c) => (
@@ -185,7 +231,7 @@ describe('useSkiptype', () => {
     const engine = createMockEngine(REPLY);
     const { result } = await renderHook(() => {
       const form = useForm<z.infer<typeof schema>>({ defaultValues: { make: 'Ideal' } });
-      return { form, skiptype: useSkiptype({ schema, form, voice, engine }) };
+      return { form, skiptype: useSkiptype({ schema, form, voice, engine, review: true }) };
     });
     await act(() => speak(result.current.skiptype, voice, SPEECH));
     expect(result.current.skiptype.getState().suggestions.make?.flags).toEqual(['overwrites']);
@@ -199,7 +245,13 @@ describe('useSkiptype', () => {
     const listen = jest.spyOn(AppState, 'addEventListener');
     const voice = createMockVoice();
     const { result, unmount } = await renderHook(() =>
-      useSkiptype({ schema, form: createMockForm(), voice, engine: createMockEngine(REPLY) }),
+      useSkiptype({
+        schema,
+        form: createMockForm(),
+        voice,
+        engine: createMockEngine(REPLY),
+        review: true,
+      }),
     );
     await act(() => result.current.listen());
     await act(async () => voice.say(SPEECH));

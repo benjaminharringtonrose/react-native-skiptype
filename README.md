@@ -8,7 +8,7 @@
 [![npm](https://img.shields.io/npm/v/react-native-skiptype)](https://www.npmjs.com/package/react-native-skiptype)
 [![CI](https://github.com/benjaminharringtonrose/react-native-skiptype/actions/workflows/ci.yml/badge.svg)](https://github.com/benjaminharringtonrose/react-native-skiptype/actions/workflows/ci.yml)
 
-Fill the React Native form you already have by voice. Every answer shows where it came from, and nothing is written until it's checked.
+Fill the React Native form you already have by voice. Answers go straight in, with one tap to undo. Add `review: true` if people should check them first.
 
 ```sh
 npx expo install react-native-skiptype

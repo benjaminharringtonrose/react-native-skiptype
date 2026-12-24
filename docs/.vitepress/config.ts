@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress';
 
 const repo = 'https://github.com/benjaminharringtonrose/react-native-skiptype';
 const site = 'https://benjaminharringtonrose.github.io/react-native-skiptype';
-const description = 'Fill any React Native form by voice, and check every answer first.';
+const description = 'Fill any React Native form by voice.';
 
 export default defineConfig({
   title: 'react-native-skiptype',
@@ -47,6 +47,7 @@ export default defineConfig({
         items: [
           { text: 'All examples', link: '/examples/' },
           { text: 'A complete app', link: '/examples/complete-app' },
+          { text: 'Check before filling', link: '/examples/review' },
           { text: 'Form libraries', link: '/examples/form-libraries' },
           { text: 'Custom interfaces', link: '/examples/custom-ui' },
           { text: 'Recipes', link: '/examples/recipes' },

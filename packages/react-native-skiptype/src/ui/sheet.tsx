@@ -24,7 +24,7 @@ export interface SkiptypeSheetProps extends Omit<SkiptypeReviewProps, 'style'> {
   bottomInset?: number;
 }
 
-/** A bottom sheet that opens when there is something to check. */
+/** A bottom sheet that opens when there is something to check. Needs the `review` option. */
 export function SkiptypeSheet({
   controller,
   renderSuggestion,
@@ -44,9 +44,11 @@ export function SkiptypeSheet({
   );
 
   // Opens with the first streamed suggestion, then stays open while the user
-  // speaks again to correct something.
+  // speaks again to correct something. `flagged` can't know yet if it will be needed.
   const [visible, setVisible] = useState(false);
-  const ready = count > 0 && (status === 'review' || status === 'thinking');
+  const mode = controller.getReview();
+  const ready =
+    mode && count > 0 && (status === 'review' || (status === 'thinking' && mode === true));
   const closed = status === 'idle' || status === 'applied' || count === 0;
   if (ready && !visible) setVisible(true);
   if (closed && visible) setVisible(false);

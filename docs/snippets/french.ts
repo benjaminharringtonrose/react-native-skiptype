@@ -9,6 +9,7 @@ export const french: SkiptypeStrings = {
   found: (count) => (count > 1 ? `${count} trouvés` : `${count} trouvé`),
   nothingFound: 'Rien ne correspond à ce formulaire. Réessayez.',
   applied: (count) => (count > 1 ? `${count} champs remplis` : `${count} champ rempli`),
+  skipped: (labels) => `Non rempli : ${labels}`,
   speak: 'Remplir à la voix',
   stop: 'Arrêter l’écoute',
   undo: 'Annuler le remplissage',

@@ -6,7 +6,7 @@ import {
   type Suggestion,
 } from 'react-native-skiptype';
 
-/** Pass it to `<Skiptype renderSuggestion={renderRow}>`. */
+/** Pass it to `<Skiptype renderSuggestion={renderRow}>`, with `review: true` on the hook. */
 export function renderRow(suggestion: Suggestion, controller: SkiptypeController) {
   const { path, field, value, evidence, flags, issue, included } = suggestion;
   return (

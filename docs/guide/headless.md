@@ -28,7 +28,7 @@ useSkiptypeState(controller, (state) => ({ ...state })); // a new object every t
 
 ## Mark your own inputs
 
-`useSuggestion` gives you one field's suggestion. This shows it right inside your form:
+`useSuggestion` gives you one field's suggestion. This shows it right inside your form, and needs `review: true`, so that there is time to look:
 
 ```tsx
 function Hint({ controller, path }: { controller: SkiptypeController; path: string }) {
@@ -47,7 +47,7 @@ const missing = useSkiptypeState(controller, (state) => state.missing);
 
 ## Mix and match
 
-`<Skiptype>` is `<SkiptypeBar>` plus `<SkiptypeSheet>`, and the sheet contains `<SkiptypeReview>`. Use any of them alone. For example, put `<SkiptypeReview>` on a screen of your own instead of in a sheet.
+`<Skiptype>` is `<SkiptypeBar>` plus `<SkiptypeSheet>`, and the sheet contains `<SkiptypeReview>`. Use any of them alone. The last two need the `review` option. For example, put `<SkiptypeReview>` on a screen of your own instead of in a sheet.
 
 ## Without React
 
@@ -58,7 +58,7 @@ const skiptype = createSkiptype({ schema, form, engine, voice });
 const stop = skiptype.subscribe(() => console.log(skiptype.getState().status));
 await skiptype.listen();
 // …
-skiptype.stopListening(); // extracts, then waits for review
+skiptype.stopListening(); // extracts, then fills the form
 ```
 
 `react-native-skiptype/core` doesn't import React or React Native. The [demo on this site](/try) uses it with Vue.

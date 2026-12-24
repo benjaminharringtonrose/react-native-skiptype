@@ -51,34 +51,44 @@ const theme = (scheme) =>
   controller={skiptype}
   strings={{
     prompt: 'Touchez pour parler',
-    apply: (count) => `Remplir ${count} champs`,
+    applied: (count) => `${count} champs remplis`,
   }}
 />
 ```
 
 Every piece of text can be replaced. See [`defaultStrings`](/api/components#strings) for the full list.
 
-## What starts ticked
+## Check before filling
 
-By default, anything with a flag starts unticked. To let replacements through:
+By default, answers are written as soon as they are ready. `review` changes that:
+
+| `review`    | What happens                                                         |
+| ----------- | -------------------------------------------------------------------- |
+| `false`     | Fills at once. Undo is one tap away. This is the default             |
+| `true`      | Opens a sheet, and fills when the person agrees                      |
+| `'flagged'` | Fills at once if nothing is doubtful. Otherwise opens the sheet      |
+
+```tsx
+useSkiptype({ schema, form, review: true });
+```
+
+There is [a complete example](/examples/review).
+
+## What is filled in
+
+Without a review, everything is filled in except values that were never said, or that your schema refuses. With one, anything with a flag starts unticked. `include` replaces either rule. This never replaces an answer the form already has:
 
 ```tsx
 useSkiptype({
   schema,
   form,
-  include: ({ flags }) => flags.every((flag) => flag === 'overwrites'),
+  include: ({ flags }) => flags.every((flag) => flag === 'unsure'),
 });
 ```
 
-## Skip the review when nothing needs it
-
-```tsx
-useSkiptype({ schema, form, review: 'flagged' });
-```
-
-Values are written at once if none of them is flagged. Undo still works. Use it where a wrong value is easy to spot and cheap to fix.
-
 ## Your own rows
+
+These are the rows of the review sheet, so they need `review`.
 
 ```tsx
 <Skiptype

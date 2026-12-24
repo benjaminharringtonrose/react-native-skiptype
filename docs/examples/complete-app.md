@@ -2,7 +2,7 @@
 
 A service visit form with validation, saving, a real model and a fallback. It uses Expo and React Hook Form.
 
-Say "Repair and flue check for Mrs Okafor, took two hours, safe to use, next visit is tomorrow", check the answers, then save.
+Say "Repair and flue check for Mrs Okafor, took two hours, safe to use, next visit is tomorrow", then save.
 
 ## 1. Install and configure
 
@@ -35,7 +35,7 @@ One schema validates the form and tells Skiptype what to listen for.
 <<< ../snippets/schema.ts
 
 ::: tip Leave unanswered fields out
-`false` and `0` count as answers. If a switch starts at `false`, saying "it's safe" is flagged as **Replaces your answer** and starts unticked. Leave the value `undefined` until someone answers.
+`false` and `0` count as answers. Leave the value `undefined` until someone answers. Otherwise required fields look answered when they aren't, and a [check](/examples/review) treats "it's safe" as replacing an answer.
 :::
 
 ## 3. Choose the engine
@@ -68,8 +68,9 @@ Nothing here knows about Skiptype. Use your own components instead if you have t
 
 1. **They tap the microphone.** The phone asks for permission the first time.
 2. **Words appear while they talk.** They tap stop when they're done.
-3. **The sheet opens.** Each answer shows the words it came from. Anything doubtful is flagged and unticked.
-4. **They tap Fill.** Values go through `form.setValue`, so errors clear and the form becomes dirty, as if they had typed.
-5. **They can undo,** speak again to add more, or edit by hand.
+3. **The form fills in.** The bar says how many fields were filled, and names any it left out. Values go through `form.setValue`, so errors clear and the form becomes dirty, as if they had typed.
+4. **They can undo,** speak again to add or correct something, or edit by hand.
+
+To let people check the answers before step 3, add `review: true` to `useSkiptype`. See [Check before filling](/examples/review).
 
 Next, [test this screen](/examples/testing).

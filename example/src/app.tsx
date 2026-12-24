@@ -1,9 +1,7 @@
-import { isRunningInExpoGo } from 'expo';
 import { StatusBar } from 'expo-status-bar';
 import { type JSX, useState } from 'react';
 import { type Control, Controller, useForm } from 'react-hook-form';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,19 +14,11 @@ import {
   View,
 } from 'react-native';
 import { darkTheme, lightTheme, Skiptype, useSkiptype } from 'react-native-skiptype';
-import { demoEngine, demoVoice } from './demo';
 import { type Visit, visitSchema, WORK_LABELS } from './schema';
-
-/**
- * Speech recognition is native code that Expo Go doesn't have, so only load it
- * when it is asked for. The demo needs nothing native and runs in Expo Go.
- */
-const loadLive = (): typeof import('./live') => require('./live');
-
-const demo = { engine: demoEngine, voice: demoVoice };
+import { engine, voice } from './speech';
 
 export function App(): JSX.Element {
-  const [live, setLive] = useState(false);
+  const [review, setReview] = useState(false);
   const theme = useColorScheme() === 'dark' ? darkTheme : lightTheme;
   const form = useForm<Visit>({
     defaultValues: { customer: '', make: '', model: '', serialNumber: '', work: [], notes: '' },
@@ -37,7 +27,9 @@ export function App(): JSX.Element {
   const skiptype = useSkiptype({
     schema: visitSchema,
     form,
-    ...(live ? loadLive().live : demo),
+    review,
+    engine,
+    voice,
     fields: { work: { label: 'Work done', optionLabels: WORK_LABELS } },
     instructions: 'A heating engineer describes a visit to service a boiler.',
   });
@@ -50,25 +42,38 @@ export function App(): JSX.Element {
     >
       <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.heading}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            Service visit
-          </Text>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: live }}
-            hitSlop={10}
-            onPress={() => {
-              if (isRunningInExpoGo()) {
-                Alert.alert('Demo only', 'A real microphone needs a development build.');
-                return;
-              }
-              skiptype.reset();
-              setLive(!live);
-            }}
-          >
-            <Text style={[styles.mode, { color: theme.accent }]}>{live ? 'Live' : 'Demo'}</Text>
-          </Pressable>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+          Service visit
+        </Text>
+        <View
+          accessibilityRole="radiogroup"
+          style={[styles.modes, { backgroundColor: theme.surface }]}
+        >
+          {[false, true].map((option) => (
+            <Pressable
+              key={String(option)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: review === option }}
+              onPress={() => {
+                skiptype.reset();
+                form.reset();
+                setReview(option);
+              }}
+              style={[
+                styles.option,
+                { backgroundColor: review === option ? theme.accent : 'transparent' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: review === option ? theme.onAccent : theme.text },
+                ]}
+              >
+                {option ? 'Check first' : 'Fill at once'}
+              </Text>
+            </Pressable>
+          ))}
         </View>
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
           <Field name="customer" label="Customer" {...fields} />
@@ -199,14 +204,15 @@ function Safe({ control, theme }: FieldProps): JSX.Element {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { gap: 16, paddingHorizontal: 16, paddingTop: 68, paddingBottom: 24 },
-  heading: {
-    flexDirection: 'row',
+  title: { paddingHorizontal: 4, fontSize: 32, fontWeight: '700' },
+  modes: { flexDirection: 'row', borderRadius: 16, padding: 4 },
+  option: {
+    flex: 1,
+    minHeight: 44,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    justifyContent: 'center',
+    borderRadius: 12,
   },
-  title: { fontSize: 32, fontWeight: '700' },
-  mode: { fontSize: 16, fontWeight: '600' },
   card: { borderRadius: 20, paddingHorizontal: 16 },
   field: {
     flexDirection: 'row',

@@ -25,7 +25,7 @@ function setup(options: Partial<SkiptypeOptions> = {}, values: Record<string, un
   const form = createMockForm(values);
   const voice = createMockVoice();
   const engine = options.engine ?? createMockEngine(REPLY);
-  const skiptype = createSkiptype({ schema, form, voice, engine, ...options });
+  const skiptype = createSkiptype({ schema, form, voice, engine, review: true, ...options });
   return { form, voice, engine, skiptype, state: skiptype.getState };
 }
 
@@ -453,6 +453,147 @@ describe('review', () => {
     expect(skiptype.apply()).toEqual({});
     expect(state().status).toBe('idle');
     expect(form.values).toEqual({});
+  });
+});
+
+describe('without a review', () => {
+  const setupDirect = (raw: RawExtraction, options: Partial<SkiptypeOptions> = {}, values = {}) =>
+    setup({ review: undefined, engine: createMockEngine(raw), ...options }, values);
+
+  it('is the default: fills the form at once, and undoes in one step', async () => {
+    const onApply = jest.fn();
+    const { form, voice, skiptype, state } = setupDirect(REPLY, { onApply }, { make: '' });
+    const seen = new Set<string>();
+    skiptype.subscribe(() => seen.add(state().status));
+    await speak(skiptype, voice, SPEECH);
+    expect(form.values).toEqual({ make: 'Vaillant', hours: 2 });
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(state().status).toBe('applied');
+    expect(seen).not.toContain('review');
+    skiptype.undo();
+    expect(form.values).toEqual({ make: '', hours: undefined });
+    expect(state()).toMatchObject({ status: 'idle', paths: [] });
+  });
+
+  it('writes guesses and corrections, but nothing invented or refused', async () => {
+    const { form, voice, skiptype, state } = setupDirect(
+      {
+        make: { value: 'Vaillant', quote: 'Vaillant', sure: false },
+        work: { value: 'repair', quote: 'never said' },
+        hours: { value: 90, quote: 'two hours' },
+      },
+      {},
+      { make: 'Ideal' },
+    );
+    await speak(skiptype, voice, SPEECH);
+    expect(form.values).toEqual({ make: 'Vaillant' });
+    expect(state().paths).toEqual(['make', 'work', 'hours']);
+    skiptype.undo();
+    expect(form.values).toEqual({ make: 'Ideal' });
+  });
+
+  it('writes nothing until the last word, even when answers arrive early', async () => {
+    const { engine, calls } = manualEngine(true);
+    const { form, voice, skiptype, state } = setupDirect({}, { engine });
+    await skiptype.listen();
+    voice.say(SPEECH);
+    await jest.advanceTimersByTimeAsync(400);
+    calls[0]?.partial(REPLY);
+    calls[0]?.resolve(REPLY);
+    await flush();
+    expect(state().status).toBe('listening');
+    expect(form.values).toEqual({});
+    voice.end();
+    expect(state().status).toBe('applied');
+    expect(form.values).toEqual({ make: 'Vaillant', hours: 2 });
+  });
+
+  it('ends the round when there is nothing to write', async () => {
+    const onApply = jest.fn();
+    const { form, voice, skiptype, state } = setupDirect({}, { onApply });
+    await speak(skiptype, voice, SPEECH);
+    expect(state()).toMatchObject({ status: 'applied', paths: [] });
+    expect(onApply).not.toHaveBeenCalled();
+    skiptype.undo();
+    expect(form.values).toEqual({});
+    expect(state().status).toBe('idle');
+  });
+
+  it('writes nothing after a cancel', async () => {
+    const { engine, calls } = manualEngine();
+    const { form, voice, skiptype, state } = setupDirect({}, { engine });
+    void speak(skiptype, voice, SPEECH);
+    await flush();
+    calls[0]?.partial(REPLY);
+    skiptype.cancel();
+    calls[0]?.resolve(REPLY);
+    await flush();
+    expect(form.values).toEqual({});
+    expect(state()).toMatchObject({ status: 'idle', paths: [] });
+  });
+
+  it('lets the app decide what is written', async () => {
+    const { form, voice, skiptype } = setupDirect(
+      REPLY,
+      { include: ({ flags }) => flags.length === 0 },
+      { make: 'Ideal' },
+    );
+    await speak(skiptype, voice, SPEECH);
+    expect(form.values).toEqual({ make: 'Ideal', hours: 2 });
+  });
+
+  describe.each([false, 'flagged'] as const)('asynchronous schemas, review %s', (review) => {
+    const slow = (check: () => Promise<boolean>) =>
+      z.object({ make: z.string().refine(check, 'Discontinued') });
+    const wait = (ok: boolean) => () =>
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(ok), 500));
+
+    it('waits for the schema before writing', async () => {
+      const { form, voice, skiptype, state } = setupDirect(REPLY, {
+        review,
+        schema: slow(wait(true)),
+      });
+      void speak(skiptype, voice, SPEECH);
+      await jest.advanceTimersByTimeAsync(400);
+      expect(form.values).toEqual({});
+      expect(state().status).toBe('thinking');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(form.values).toEqual({ make: 'Vaillant' });
+    });
+
+    it('does not write what the schema refuses', async () => {
+      const { form, voice, skiptype, state } = setupDirect(REPLY, {
+        review,
+        schema: slow(wait(false)),
+      });
+      void speak(skiptype, voice, SPEECH);
+      await jest.advanceTimersByTimeAsync(600);
+      expect(form.values).toEqual({});
+      expect(state().status).toBe(review ? 'review' : 'applied');
+    });
+
+    it('writes nothing if cancelled while the schema is checking', async () => {
+      const { form, voice, skiptype } = setupDirect(REPLY, { review, schema: slow(wait(true)) });
+      void speak(skiptype, voice, SPEECH);
+      await jest.advanceTimersByTimeAsync(100);
+      skiptype.reset();
+      await jest.advanceTimersByTimeAsync(600);
+      expect(form.values).toEqual({});
+    });
+
+    it('reports a schema that breaks, and writes nothing', async () => {
+      const working = z.object({ make: z.string() })['~standard'];
+      const broken = {
+        '~standard': { ...working, validate: () => Promise.reject(new Error('offline')) },
+      };
+      const { form, voice, skiptype, state } = setupDirect(REPLY, {
+        review,
+        schema: broken,
+      });
+      await speak(skiptype, voice, SPEECH);
+      expect(form.values).toEqual({});
+      expect(state()).toMatchObject({ status: 'error', error: { message: 'offline' } });
+    });
   });
 });
 

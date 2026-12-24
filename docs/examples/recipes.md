@@ -4,35 +4,30 @@ Short answers to common needs. Each one is an option on `useSkiptype` or a prop,
 
 ## Save straight away
 
-`onApply` runs after the answers are written. This submits the form as soon as someone taps Fill:
+`onApply` runs after the answers are written. This submits the form as soon as it's filled:
 
 ```tsx
 const skiptype = useSkiptype({
   schema: visitSchema,
   form,
+  review: true,
   onApply: () => form.handleSubmit(onSave)(),
 });
 ```
 
+Keep `review: true` here. Without it, speaking would save the form with nobody having seen it.
+
 If the form isn't valid yet, React Hook Form shows its errors and nothing is saved. Undo changes the form but not what you saved, so either save again after an undo, or hide the bar once saved.
 
-## Skip the review when nothing is doubtful
+## Never replace an answer
 
-```tsx
-useSkiptype({ schema, form, review: 'flagged' });
-```
-
-Answers are written at once if none has a flag. Otherwise the sheet opens as usual.
-
-## Let new answers replace old ones
-
-By default, an answer that would replace another starts unticked. To tick those, but nothing else that is flagged:
+By default, saying something new replaces what the field held. To fill only empty fields:
 
 ```tsx
 useSkiptype({
   schema,
   form,
-  include: ({ flags }) => flags.every((flag) => flag === 'overwrites'),
+  include: ({ flags }) => flags.every((flag) => flag === 'unsure'),
 });
 ```
 
@@ -73,7 +68,7 @@ Set `locale` for the recognizer and dates, and replace the text.
 </SkiptypeProvider>
 ```
 
-Translate your field labels too, because people see them during review. The [keyword engine](/guide/engines#keyword-rules) only knows English, so use a model for other languages.
+Translate your field labels too, because people see them in the bar and during a review. The [keyword engine](/guide/engines#keyword-rules) only knows English, so use a model for other languages.
 
 ## Nothing leaves the phone
 

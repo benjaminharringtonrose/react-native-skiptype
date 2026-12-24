@@ -27,26 +27,30 @@ Each value passes through the same steps, whatever engine it came from:
 
 What fails is flagged:
 
-| Flag         | Meaning                                  | Ticked at first |
-| ------------ | ---------------------------------------- | --------------- |
-| `ungrounded` | The quote isn't in what was said         | No              |
-| `unsure`     | The engine said it was guessing          | No              |
-| `invalid`    | Your schema refuses the value            | No              |
-| `overwrites` | The field already has a different answer | No              |
+| Flag         | Meaning                                  | Without a review | With a review    |
+| ------------ | ---------------------------------------- | ---------------- | ---------------- |
+| `ungrounded` | The quote isn't in what was said         | Left out         | Starts unticked  |
+| `invalid`    | Your schema refuses the value            | Left out         | Starts unticked  |
+| `unsure`     | The engine said it was guessing          | Filled in        | Starts unticked  |
+| `overwrites` | The field already has a different answer | Filled in        | Starts unticked  |
 
-You can [change which start ticked](/guide/customize#what-starts-ticked).
+You can [change this](/guide/customize#what-is-filled-in).
 
-## 5. Review, fill, undo
+## 5. Fill, or review first
 
-The person ticks, edits and confirms. Then the values are written with your form's own `setValue`, so dirty state and validation work as usual.
+Once the person stops talking and every answer has arrived, the values are written with your form's own `setValue`, so dirty state and validation work as usual.
+
+With [`review: true`](/examples/review), the person ticks, edits and confirms before that happens.
 
 Undo puts the old values back. It leaves alone any field that was edited by hand in the meantime.
 
 ## States
 
 ```text
-idle → starting → listening → thinking → review → applied
+idle → starting → listening → thinking → applied
                                   ↘ error (retry) ↗
 ```
+
+A review adds `review` before `applied`. Without one, a round always ends in `applied`, even if nothing matched.
 
 `starting` covers the permission prompt and opening the microphone. Speech isn't captured yet, so the interface says so.

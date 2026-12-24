@@ -16,6 +16,7 @@ const start = (schema: SkiptypeOptions['schema'], options: Partial<SkiptypeOptio
     form: createMockForm(),
     voice,
     engine: createKeywordEngine(),
+    review: true,
     ...options,
   });
 

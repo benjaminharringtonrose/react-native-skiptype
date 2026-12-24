@@ -45,6 +45,7 @@ export function InlineReviewScreen() {
   const skiptype = useSkiptype({
     schema: visitSchema.pick({ customer: true, hours: true }),
     form: fromState(visit, setVisit),
+    review: true,
   });
 
   return (

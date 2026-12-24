@@ -18,12 +18,11 @@ package checks.
 
 ```bash
 npm run build
-npm start -w skiptype-example     # demo mode, in Expo Go
-npm run ios -w skiptype-example   # development build, for the real microphone
+npm run ios -w skiptype-example -- --device      # or: npm run android
 ```
 
-Tap **Demo** at the top right to switch to live mode. To use Claude there, see the top of
-[`example/server.ts`](example/server.ts).
+It uses a real microphone, so run it on a phone. Expo Go has no speech recognition, and it often
+fails in simulators too. To use Claude, see the top of [`example/server.ts`](example/server.ts).
 
 ## Making a change
 

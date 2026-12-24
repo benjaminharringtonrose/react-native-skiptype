@@ -63,7 +63,7 @@ const schema = [
 | `z.array(z.enum([...]))`             | `enum[]`            | `string[]`                 |
 
 ::: tip Leave unanswered fields out
-`false` and `0` count as answers, so a new value would be flagged as **Replaces your answer**. Start with `undefined` or `null`. Empty text and empty lists are fine.
+`false` and `0` count as answers, so a new value counts as replacing one. With a [review](/guide/customize#check-before-filling), it's flagged and starts unticked. Start with `undefined` or `null`. Empty text and empty lists are fine.
 :::
 
 Nested objects work, and get paths such as `customer.name`. `optional`, `nullable` and `default` are fine.

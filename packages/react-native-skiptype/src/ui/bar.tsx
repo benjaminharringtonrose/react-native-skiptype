@@ -1,5 +1,7 @@
-import type { JSX } from 'react';
+import { type JSX, useEffect } from 'react';
 import {
+  AccessibilityInfo,
+  Platform,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -33,6 +35,9 @@ export function SkiptypeBar({
   const theme = useTheme(themeOverride);
   const strings = useStrings(stringsOverride);
   const status = useSkiptypeState(controller, (state) => state.status);
+  const filled = useSkiptypeState(controller, (state) =>
+    state.paths.some((path) => state.suggestions[path]?.included),
+  );
 
   const open = status === 'listening' || status === 'starting';
   const busy = status === 'thinking';
@@ -72,7 +77,7 @@ export function SkiptypeBar({
         <Message controller={controller} strings={strings} theme={theme} />
       </View>
 
-      {status === 'applied' ? (
+      {status === 'applied' && filled ? (
         <TextButton label={strings.undo} onPress={controller.undo} theme={theme} />
       ) : status === 'error' ? (
         <TextButton label={strings.retry} onPress={controller.retry} theme={theme} />
@@ -100,16 +105,38 @@ function Message({
     styles.text,
     { color: status === 'error' ? theme.danger : theme.text, fontFamily: theme.fontFamily },
   ];
-  const applied = paths.filter((path) => suggestions[path]?.included).length;
+  const left = paths.flatMap((path) => {
+    const suggestion = suggestions[path];
+    return !suggestion || suggestion.included ? [] : suggestion.field.label;
+  });
+  const applied = paths.length - left.length;
+  // Only worth saying when nobody had the chance to untick them.
+  const skipped =
+    status === 'applied' && !controller.getReview() && left.length > 0
+      ? strings.skipped(left.join(', '))
+      : '';
   const text = {
     idle: strings.prompt,
     starting: strings.starting,
     listening: transcript || strings.listening,
     thinking: transcript || strings.thinking,
     review: paths.length > 0 ? strings.title(paths.length) : strings.nothingFound,
-    applied: strings.applied(applied),
+    applied: applied > 0 ? strings.applied(applied) : skipped || strings.nothingFound,
     error: error ? strings.error(error) : '',
   }[status];
+
+  const detail =
+    status === 'listening' && paths.length > 0
+      ? strings.found(paths.length)
+      : applied > 0
+        ? skipped
+        : '';
+
+  // Android reads live regions out by itself. iOS has none.
+  const outcome = status === 'applied' ? [text, detail].filter(Boolean).join('. ') : '';
+  useEffect(() => {
+    if (outcome && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(outcome);
+  }, [outcome]);
 
   return (
     <>
@@ -123,9 +150,18 @@ function Message({
           {text}
         </Text>
       </View>
-      {status === 'listening' && paths.length > 0 && (
-        <Text style={[styles.found, { color: theme.accent, fontFamily: theme.fontFamilyBold }]}>
-          {strings.found(paths.length)}
+      {detail !== '' && (
+        <Text
+          accessibilityLiveRegion={status === 'applied' ? 'polite' : 'none'}
+          style={[
+            styles.found,
+            {
+              color: status === 'applied' ? theme.warning : theme.accent,
+              fontFamily: theme.fontFamilyBold,
+            },
+          ]}
+        >
+          {detail}
         </Text>
       )}
     </>

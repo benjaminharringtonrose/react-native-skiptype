@@ -6,23 +6,29 @@ Skiptype lets them. They speak, and your existing form fills in.
 
 <Shots :shots="[
   { src: '/shots/listening.png', alt: 'The bar at the bottom of a form, showing live speech', caption: 'Say it. Answers are found while you talk.' },
-  { src: '/shots/review.png', alt: 'The review sheet with eight answers', caption: 'Check it. Each answer shows the words behind it.' },
-  { src: '/shots/filled.png', alt: 'The form, filled in, with an undo button', caption: 'Fill it. Undo is one tap away.' },
+  { src: '/shots/filled.png', alt: 'The form, filled in, with an undo button', caption: 'It’s filled in. Undo is one tap away.' },
 ]" />
 
-## Why review matters
+## Checking is optional
 
-Language models are good at this job, but they sometimes make things up. In a form, a wrong value that looks right is worse than an empty field.
+By default, answers go straight into the form. If your form needs more care, turn on `review`, and people check the answers in a sheet before anything is written.
 
-So Skiptype never trusts an engine. It checks each value three ways:
+<Shots :shots="[
+  { src: '/shots/review.png', alt: 'The review sheet with eight answers', caption: 'With review: true. Each answer shows the words behind it.' },
+]" />
 
-| Question                                     | If not                                 |
-| -------------------------------------------- | -------------------------------------- |
-| Do the quoted words appear in what was said? | Flagged as **You didn't say this**     |
-| Does your schema accept the value?           | Flagged with your schema's own message |
-| Is the field still empty?                    | Flagged as **Replaces your answer**    |
+## What is never filled in
 
-Flagged values start unticked. Nothing reaches your form until the person taps the button.
+Language models sometimes make things up, and a wrong value that looks right is worse than an empty field. So Skiptype looks at each value itself, with or without a review:
+
+| Question                                     | If not, without a review | If not, with a review                         |
+| -------------------------------------------- | ------------------------ | --------------------------------------------- |
+| Do the quoted words appear in what was said? | Left out                 | Unticked, marked **You didn't say this**      |
+| Does your schema accept the value?           | Left out                 | Unticked, marked with your schema's message   |
+| Was the engine sure?                         | Filled in                | Unticked, marked **Not sure**                 |
+| Is the field still empty?                    | Replaced                 | Unticked, marked **Replaces your answer**     |
+
+The bar names the fields it left out, so people know what to type. This can't catch everything: a model can still misread words that were really said. Use a review where a wrong answer would be hard to notice or costly.
 
 ## What you get
 
