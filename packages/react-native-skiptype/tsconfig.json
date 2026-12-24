@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "types": ["node", "jest"]
   },
-  "include": ["src", "test", "bench", "*.config.ts"]
+  "include": ["src", "test", "bench", "evals", "*.config.ts"]
 }

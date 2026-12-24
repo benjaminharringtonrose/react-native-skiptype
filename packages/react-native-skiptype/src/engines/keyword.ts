@@ -227,11 +227,14 @@ export function createKeywordEngine(): Engine {
             }
 
             case 'boolean': {
-              const at = mentions.at(-1);
-              if (at === undefined) break;
+              const last = mentions.at(-1);
+              if (last === undefined) break;
+              // Take in the whole label: "safe to use", not just "use".
+              let at = last;
+              for (const mention of [...mentions].reverse()) if (at - mention <= 2) at = mention;
               const from = Math.max(0, at - 3);
               const no = tokens.findIndex((t, i) => i >= from && i < at && NEGATIONS.has(t.text));
-              add(field, no < 0, no < 0 ? quote(at, at) : quote(no, at));
+              add(field, no < 0, quote(no < 0 ? at : no, last));
               break;
             }
 

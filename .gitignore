@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-.astro/
+docs/.vitepress/cache/
 .expo/
 example/ios/
 example/android/

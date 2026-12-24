@@ -44,6 +44,7 @@ const ERRORS: Record<SkiptypeError['code'], string> = {
   'not-configured': 'Skiptype isn’t set up yet.',
 };
 
+// #region defaults
 export const defaultStrings: SkiptypeStrings = {
   prompt: 'Say it or show it',
   starting: 'One moment…',
@@ -78,6 +79,7 @@ export const defaultStrings: SkiptypeStrings = {
   },
   error: (error) => ERRORS[error.code],
 };
+// #endregion defaults
 
 export function useStrings(override?: Partial<SkiptypeStrings>): SkiptypeStrings {
   const { strings } = useDefaults();

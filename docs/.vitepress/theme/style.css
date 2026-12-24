@@ -1,0 +1,60 @@
+:root {
+  --vp-c-brand-1: #0b6b4f;
+  --vp-c-brand-2: #0a5c44;
+  --vp-c-brand-3: #0b6b4f;
+  --vp-c-brand-soft: rgba(11, 107, 79, 0.1);
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+  --sk-marker: #fff0a3;
+  --sk-surface: #ffffff;
+  --sk-sunken: #f1f5f2;
+  --sk-border: #dde5e0;
+  --sk-warn: #93370d;
+  --sk-warn-soft: #fde8da;
+  --sk-on-accent: #ffffff;
+}
+.dark {
+  --vp-c-brand-1: #6fd6ae;
+  --vp-c-brand-2: #5cc59c;
+  --vp-c-brand-3: #177a5b;
+  --vp-c-brand-soft: rgba(111, 214, 174, 0.14);
+  --sk-marker: #4d4514;
+  --sk-surface: #18211d;
+  --sk-sunken: #0f1512;
+  --sk-border: #2d3a34;
+  --sk-warn: #ffb48a;
+  --sk-warn-soft: #43281a;
+  --sk-on-accent: #06281d;
+}
+mark {
+  padding: 0.05em 0.2em;
+  border-radius: 3px;
+  color: inherit;
+  background: var(--sk-marker);
+}
+.vp-doc img {
+  border-radius: 12px;
+}
+.VPHero .image-container {
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the theme, which is more specific */
+  transform: none !important;
+}
+.VPHero .image-src {
+  margin: 0 auto;
+  max-height: 440px;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the theme, which is more specific */
+  position: static !important;
+  /* biome-ignore lint/complexity/noImportantStyles: overrides the theme, which is more specific */
+  transform: none !important;
+}
+
+/* The theme sizes its image box for a small logo, and pulls it over the text on phones. */
+@media (max-width: 959px) {
+  .VPHero .image {
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the theme, which is more specific */
+    margin: 0 0 32px !important;
+  }
+  .VPHero .image-container {
+    /* biome-ignore lint/complexity/noImportantStyles: overrides the theme, which is more specific */
+    height: auto !important;
+  }
+}

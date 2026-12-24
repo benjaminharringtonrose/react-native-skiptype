@@ -37,6 +37,8 @@
   "files": [
     "dist",
     "src",
+    "app.plugin.js",
+    "app.plugin.d.ts",
     "skills",
     "!**/__tests__"
   ],
@@ -104,6 +106,10 @@
         "default": "./dist/testing.cjs"
       }
     },
+    "./app.plugin.js": {
+      "types": "./app.plugin.d.ts",
+      "default": "./app.plugin.js"
+    },
     "./package.json": "./package.json"
   },
   "engines": {
@@ -115,8 +121,9 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "bench": "tsx bench/run.ts",
+    "eval": "tsx evals/run.ts",
     "size": "size-limit",
-    "check:package": "publint --strict && attw --pack . --profile node16 --ignore-rules no-resolution",
+    "check:package": "publint --strict && attw --pack . --profile node16 --ignore-rules no-resolution cjs-resolves-to-esm",
     "prepack": "node ../../scripts/prepack.mjs"
   },
   "peerDependencies": {

@@ -68,10 +68,13 @@ export function findEvidence(
   inputs: readonly Input[],
 ): { evidence?: Evidence; grounded: boolean } {
   if (Array.isArray(raw.quote)) {
-    const [first, ...rest] = raw.quote.map((quote) => findEvidence({ ...raw, quote }, inputs));
-    if (!first) return { grounded: false };
+    const found = raw.quote.map((quote) => findEvidence({ ...raw, quote }, inputs));
+    const first = found[0]?.evidence;
     // One invented item is enough to make the whole list worth a look.
-    return { ...first, grounded: first.grounded && rest.every((found) => found.grounded) };
+    const grounded = found.length > 0 && found.every((item) => item.grounded);
+    if (!first) return { grounded };
+    const quotes = found.flatMap((item) => item.evidence?.quote ?? []);
+    return { evidence: { ...first, quote: [...new Set(quotes)].join(' … ') }, grounded };
   }
   const quote = typeof raw.quote === 'string' ? raw.quote.trim() : '';
   const needle = normalize(quote).text;

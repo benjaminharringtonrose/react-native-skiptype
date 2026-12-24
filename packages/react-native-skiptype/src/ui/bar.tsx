@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   type TextStyle,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -136,6 +137,7 @@ function Message({
 }): JSX.Element {
   const state = useSkiptypeState(controller, (current) => current);
   const { status, transcript, paths, error, suggestions } = state;
+  const { fontScale } = useWindowDimensions();
 
   const main: StyleProp<TextStyle> = [
     styles.text,
@@ -154,16 +156,16 @@ function Message({
 
   return (
     <>
-      <Text
-        style={main}
-        numberOfLines={2}
-        // Long transcripts matter most at the end, where the new words are.
-        ellipsizeMode={transcript && status === 'listening' ? 'head' : 'tail'}
-        // Announcing every interim word would talk over the user.
-        accessibilityLiveRegion={status === 'listening' ? 'none' : 'polite'}
-      >
-        {text}
-      </Text>
+      {/* Long speech matters most at the end, so the window shows its last two lines. */}
+      <View style={[styles.window, { maxHeight: LINE * 2 * fontScale }]}>
+        <Text
+          style={main}
+          // Announcing every interim word would talk over the user.
+          accessibilityLiveRegion={status === 'listening' ? 'none' : 'polite'}
+        >
+          {text}
+        </Text>
+      </View>
       {status === 'listening' && paths.length > 0 && (
         <Text style={[styles.found, { color: theme.accent, fontFamily: theme.fontFamilyBold }]}>
           {strings.found(paths.length)}
@@ -203,6 +205,8 @@ export function TextButton({
   );
 }
 
+const LINE = 21;
+
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderWidth: 1 },
   round: {
@@ -213,7 +217,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   message: { flex: 1, minHeight: 48, justifyContent: 'center' },
-  text: { fontSize: 16, lineHeight: 21 },
+  window: { overflow: 'hidden', justifyContent: 'flex-end' },
+  text: { flexShrink: 0, fontSize: 16, lineHeight: LINE },
   found: { fontSize: 13, fontWeight: '600', marginTop: 1 },
   textButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
   textButtonLabel: { fontSize: 16, fontWeight: '600' },

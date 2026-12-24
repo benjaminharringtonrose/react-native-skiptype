@@ -1,0 +1,18 @@
+---
+name: update-visuals
+description: Retake the screenshots and hero image used by the README and docs. Use after changing the bar, sheet, rows, theme or example app, or when an image looks out of date.
+---
+
+# Update the visuals
+
+Screenshots are real, and come from the example app's demo mode, which gives the same result each time.
+
+1. `npm run build`, then in `example`: `npx expo prebuild --platform ios` and a Release build for a
+   simulator. Use one you created, not one that is already in use.
+2. Fix the clock: `xcrun simctl status_bar <id> override --time 9:41 --batteryLevel 100`.
+3. Go through a round and capture each step with `xcrun simctl io <id> screenshot`:
+   `listening`, `review`, `filled`, `photo` (after adding the photo) and `dark`
+   (`xcrun simctl ui <id> appearance dark`).
+4. Resize to 603 pixels wide (`sips --resampleWidth 603`) into `docs/public/shots/`.
+5. `node scripts/hero.mjs` draws the hero from `review.png`. It needs Google Chrome.
+6. Look at every image before committing. Check for banners, a keyboard, or cut-off text.

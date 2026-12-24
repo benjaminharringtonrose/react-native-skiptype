@@ -153,6 +153,6 @@ it('flags a list when any of its quotes was never said', async () => {
   await skiptype.addText('It was a repair');
   expect(skiptype.getState().suggestions.work).toMatchObject({
     flags: ['ungrounded'],
-    evidence: { quote: 'a repair' },
+    evidence: { quote: 'a repair … flue clean' },
   });
 });

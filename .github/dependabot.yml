@@ -21,6 +21,13 @@ updates:
       tooling:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # Expo decides when these move. Update them with the Expo SDK.
+      - { dependency-name: "jest", update-types: ["version-update:semver-major"] }
+      - { dependency-name: "@types/jest", update-types: ["version-update:semver-major"] }
+      - { dependency-name: "typescript", update-types: ["version-update:semver-major"] }
+      # Matches .nvmrc.
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

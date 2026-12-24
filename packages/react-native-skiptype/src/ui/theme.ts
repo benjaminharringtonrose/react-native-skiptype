@@ -8,8 +8,10 @@ export interface SkiptypeTheme {
   onAccent: string;
   /** Background of the bar and the sheet. */
   surface: string;
-  /** Background of quotes and editors. */
+  /** Background of editors and secondary buttons. */
   sunken: string;
+  /** The marker behind quoted words. */
+  highlight: string;
   text: string;
   muted: string;
   border: string;
@@ -25,17 +27,18 @@ export interface SkiptypeTheme {
 }
 
 export const lightTheme: SkiptypeTheme = {
-  accent: '#4F46E5',
+  accent: '#0B6B4F',
   onAccent: '#FFFFFF',
   surface: '#FFFFFF',
-  sunken: '#F3F3F8',
-  text: '#16161D',
-  muted: '#63636F',
-  border: '#E3E3EC',
-  warning: '#8F5200',
-  warningSurface: '#FFF3DC',
+  sunken: '#F1F5F2',
+  highlight: '#FFF0A3',
+  text: '#13201B',
+  muted: '#5A6A63',
+  border: '#DDE5E0',
+  warning: '#93370D',
+  warningSurface: '#FDE8DA',
   danger: '#B42318',
-  backdrop: 'rgba(16, 16, 28, 0.45)',
+  backdrop: 'rgba(12, 24, 19, 0.45)',
   radius: 24,
   fontFamily: undefined,
   fontFamilyBold: undefined,
@@ -43,15 +46,16 @@ export const lightTheme: SkiptypeTheme = {
 
 export const darkTheme: SkiptypeTheme = {
   ...lightTheme,
-  accent: '#A5A0FF',
-  onAccent: '#14122E',
-  surface: '#1B1B22',
-  sunken: '#26262F',
-  text: '#F4F4F8',
-  muted: '#A6A6B4',
-  border: '#363642',
-  warning: '#FFC876',
-  warningSurface: '#3A2C12',
+  accent: '#6FD6AE',
+  onAccent: '#06281D',
+  surface: '#18211D',
+  sunken: '#0F1512',
+  highlight: '#4D4514',
+  text: '#EFF5F1',
+  muted: '#9DB0A7',
+  border: '#2D3A34',
+  warning: '#FFB48A',
+  warningSurface: '#43281A',
   danger: '#FF9A8F',
   backdrop: 'rgba(0, 0, 0, 0.6)',
 };

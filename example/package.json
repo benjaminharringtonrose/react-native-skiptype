@@ -7,19 +7,28 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "server": "tsx watch server.ts",
+    "bundle": "expo export --platform ios --platform android --output-dir dist",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "expo": "~58.1.5",
+    "expo-ai": "~0.3.0",
+    "expo-build-properties": "~58",
+    "expo-image-manipulator": "~58",
+    "expo-image-picker": "~58",
+    "expo-speech-recognition": "^58.2.0",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
+    "react-hook-form": "^7.94.0",
     "react-native": "0.88.2",
     "react-native-skiptype": "*",
-    "react-hook-form": "^7.94.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "babel-preset-expo": "~58",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   }
 }

@@ -1,0 +1,58 @@
+# react-native-skiptype
+
+Fills an app's existing form from speech, photos or text. An engine proposes values, Skiptype
+checks them, a person reviews, then they are written. TypeScript only, no native code.
+
+## Layout
+
+| Path                                       | What                                                                                                                                                                                                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/react-native-skiptype/src/core/` | Everything without React. `controller.ts` is the state machine, `fields.ts` reads schemas, `reconcile.ts` turns engine output into flagged suggestions, `evidence.ts` traces quotes, `values.ts` converts, `prompt.ts` holds the prompt, reply schema and reply parser |
+| `.../src/engines/`                         | Remote, fallback and keyword engines                                                                                                                                                                                                                                   |
+| `.../src/react/`, `.../src/ui/`            | Hooks, provider, bar, sheet, review rows                                                                                                                                                                                                                               |
+| `.../src/expo.ts`, `on-device.ts`          | The only files that import Expo modules                                                                                                                                                                                                                                |
+| `.../src/server.ts`, `server/anthropic.ts` | Handler for the developer's server. Web standards only                                                                                                                                                                                                                 |
+| `.../app.plugin.js`                        | Expo config plugin: permissions for every optional module                                                                                                                                                                                                              |
+| `.../test/`, `bench/`, `evals/`            | Tests, time budgets, accuracy against a real model                                                                                                                                                                                                                     |
+| `example/`                                 | Expo app. Demo mode is scripted and runs in Expo Go; Live needs a development build                                                                                                                                                                                    |
+| `docs/`                                    | VitePress site. `Demo.vue` runs the real core in the browser                                                                                                                                                                                                           |
+
+## Commands
+
+```sh
+npm run check        # what CI runs: lint, build, types, tests, size, package
+npm test             # tests only
+npm run format       # fix lint and formatting
+npm run bench        # hot paths against their budgets
+npm run docs         # docs with live reload
+npm run bundle -w skiptype-example
+```
+
+The example, docs and size check read `dist/`, so run `npm run build` after changing `src/`.
+
+## Rules that are easy to break
+
+- **Nothing reaches the form without review.** `review: 'flagged'` is the only exception, and only
+  when no suggestion has a flag. Anything unverified gets a flag and starts unticked.
+- **Drop, don't guess.** `coerce` returns `undefined` for a value that doesn't fit. It never
+  rounds, clamps or picks the nearest option.
+- **Never show half a value.** `parsePartialJson` only returns finished ones. A property test cuts
+  replies at every position.
+- **Replies are a flat list of entries**, not an object with a key per field. Providers limit
+  optional keys, and some models write keys only in schema order and lose late ones.
+  `buildOutputSchema` must stay free of `minimum`, `maximum` and `oneOf`, which Claude refuses.
+- **`src/core` and `src/engines` never import React, React Native or Expo.** The docs demo and
+  servers run them.
+- **`src/index.ts` never imports an optional module.** It must load in Expo Go.
+- **`useSkiptype` must not cause renders.** Live data goes through selectors, and `reconcile`
+  returns the same object for a suggestion that hasn't changed.
+- **Async work checks that it's still wanted** (`epoch`, `run === current`) before touching state.
+- **API keys never go in an app,** including examples and docs. `authorize` stays required.
+- **`await` every `fc.assert`.** It's asynchronous, and passes silently without it.
+- **`expo-image-picker` with `microphonePermission: false` breaks speech on Android.** The config
+  plugin exists partly to prevent that. Keep its test.
+
+## Style
+
+Biome formats. Comments say why, not what. Text for users is plain and short, in sentence case.
+Add a changeset (`npm run changeset`) when users will notice a change, and update the docs with it.

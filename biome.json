@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/__snapshots__", "!docs/public", "!**/*.astro", "!**/CHANGELOG.md"]
+    "includes": ["**", "!**/__snapshots__", "!docs/public", "!**/*.vue", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",

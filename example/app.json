@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Skiptype Example",
+    "slug": "skiptype-example",
+    "version": "1.0.0",
+    "scheme": "skiptype",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.skiptype.example"
+    },
+    "android": {
+      "package": "dev.skiptype.example"
+    },
+    "plugins": [
+      [
+        "react-native-skiptype",
+        {
+          "microphonePermission": "Speak to fill in the form.",
+          "speechRecognitionPermission": "Turn what you say into answers.",
+          "cameraPermission": "Photograph a label to fill in the form.",
+          "photosPermission": "Choose a photo to fill in the form.",
+          "onDevice": true
+        }
+      ]
+    ]
+  }
+}

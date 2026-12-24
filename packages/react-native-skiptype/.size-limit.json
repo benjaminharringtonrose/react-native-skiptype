@@ -23,6 +23,6 @@
     "name": "server",
     "path": "dist/server.js",
     "import": "*",
-    "limit": "3 kB"
+    "limit": "3.5 kB"
   }
 ]

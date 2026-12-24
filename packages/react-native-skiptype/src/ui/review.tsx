@@ -145,8 +145,20 @@ const Row = memo(function Row({ path, controller, theme, strings, render }: RowP
                 style={[styles.thumbnail, { backgroundColor: theme.sunken }]}
               />
             )}
-            <Text style={[styles.quote, { color: theme.muted, fontFamily: theme.fontFamily }]}>
-              {evidence.kind === 'photo' ? `${strings.fromPhoto}: ` : ''}“{evidence.quote}”
+            <Text style={[styles.quote, { color: theme.text, fontFamily: theme.fontFamily }]}>
+              {evidence.kind === 'photo' && (
+                <Text style={{ color: theme.muted }}>{strings.fromPhoto}: </Text>
+              )}
+              {/* The marker only covers words that were really there. */}
+              <Text
+                style={
+                  flags.includes('ungrounded')
+                    ? { color: theme.muted }
+                    : { backgroundColor: theme.highlight }
+                }
+              >
+                “{evidence.quote}”
+              </Text>
             </Text>
           </View>
         )}
@@ -284,7 +296,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 18, lineHeight: 25, fontWeight: '600' },
   evidence: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   thumbnail: { width: 32, height: 32, borderRadius: 6 },
-  quote: { flexShrink: 1, fontSize: 14, lineHeight: 19, fontStyle: 'italic' },
+  quote: { flexShrink: 1, fontSize: 14, lineHeight: 21 },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   flag: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   flagText: { fontSize: 13, fontWeight: '600' },

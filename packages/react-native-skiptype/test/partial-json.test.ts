@@ -42,9 +42,12 @@ describe('parsePartialJson', () => {
   });
 
   it('only ever reports values from the final object, wherever the text is cut', async () => {
-    const key = fc.string({ minLength: 1 }).filter((k) => k !== '__proto__');
+    // `__proto__` is dropped on purpose, at any depth.
+    const objects = fc
+      .dictionary(fc.string({ minLength: 1 }), fc.jsonValue())
+      .filter((object) => !JSON.stringify(object).includes('__proto__'));
     await fc.assert(
-      fc.property(fc.dictionary(key, fc.jsonValue()), fc.nat(), (object, cut) => {
+      fc.property(objects, fc.nat(), (object, cut) => {
         const text = JSON.stringify(object);
         const partial = parsePartialJson(text.slice(0, cut % (text.length + 1))) ?? {};
         const whole = JSON.parse(text);

@@ -1,3 +1,4 @@
+// #region field
 /** What a field accepts. Everything a form collects is reduced to one of these. */
 export type FieldType =
   | 'string'
@@ -37,6 +38,7 @@ export interface Field {
 /** Per-field overrides, or `false` to keep a field away from Skiptype entirely. */
 export type FieldOverride =
   false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type' | 'asDate'>>;
+// #endregion field
 
 export interface SpeechInput {
   readonly kind: 'speech' | 'text';
@@ -62,6 +64,7 @@ export interface PhotoInput extends Photo {
 /** Something the user said, typed or photographed. */
 export type Input = SpeechInput | PhotoInput;
 
+// #region engine
 /** One field as reported by an engine, before Skiptype has checked it. */
 export interface RawSuggestion {
   readonly value: unknown;
@@ -109,7 +112,9 @@ export interface Engine {
   warmup?(): void | Promise<void>;
   extract(request: ExtractRequest, context: ExtractContext): Promise<RawExtraction>;
 }
+// #endregion engine
 
+// #region sources
 export interface VoiceHandlers {
   /** The complete transcript so far, not a delta. */
   onTranscript(text: string): void;
@@ -143,7 +148,9 @@ export interface VoiceSource {
 export interface PhotoSource {
   capture(from: 'camera' | 'library'): Promise<Photo | null>;
 }
+// #endregion sources
 
+// #region form
 /**
  * The only thing Skiptype needs from a form.
  * React Hook Form's `useForm()` result satisfies this as it is.
@@ -155,7 +162,9 @@ export interface FormAdapter {
   // biome-ignore lint/suspicious/noExplicitAny: see above
   setValue(path: any, value: any, options?: any): void;
 }
+// #endregion form
 
+// #region suggestion
 /** Why a suggestion needs a person to look at it. */
 export type Flag =
   /** The engine said it was guessing. */
@@ -172,7 +181,7 @@ export interface Evidence {
   /** The input the quote came from, when it is known. */
   readonly inputId?: string;
   readonly kind: 'speech' | 'text' | 'photo';
-  /** Position of the quote in the input's text. Absent for photos. */
+  /** Position of the quote in the input's text, or of a list's first quote. Absent for photos. */
   readonly range?: readonly [start: number, end: number];
 }
 
@@ -190,7 +199,9 @@ export interface Suggestion {
   /** Whether the user changed the value during review. */
   readonly edited: boolean;
 }
+// #endregion suggestion
 
+// #region state
 export type Status =
   | 'idle'
   /** Asking for permission and opening the microphone. Speech is not captured yet. */
@@ -217,7 +228,9 @@ export interface SkiptypeState {
   readonly missing: readonly Field[];
   readonly error: SkiptypeError | null;
 }
+// #endregion state
 
+// #region error
 export type SkiptypeErrorCode =
   | 'permission-denied'
   | 'voice-failed'
@@ -238,3 +251,4 @@ export class SkiptypeError extends Error {
     if (cause !== undefined) this.cause = cause;
   }
 }
+// #endregion error

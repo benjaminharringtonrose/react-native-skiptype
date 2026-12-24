@@ -16,19 +16,23 @@ package checks.
 
 ## Running the example
 
-Speech recognition needs a development build, so Expo Go will not work.
-
 ```bash
 npm run build
-cd example
-npx expo run:ios
+npm start -w skiptype-example     # demo mode, in Expo Go
+npm run ios -w skiptype-example   # development build, for the real microphone and camera
 ```
+
+Tap **Demo** at the top right to switch to live mode. To use Claude there, see the top of
+[`example/server.ts`](example/server.ts).
 
 ## Making a change
 
 1. Add a test that fails without your change.
 2. Update the docs if behavior changed.
 3. Run `npm run changeset` if users will notice the change. Describe it for them, not for us.
+
+`npm run eval -w react-native-skiptype` measures accuracy. Run it with an API key when you touch the
+prompt.
 
 `npm run bench` compares hot paths with their time budgets. Please run it when you touch `src/core`.
 
