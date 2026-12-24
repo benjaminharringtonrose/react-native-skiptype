@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "babel-preset-expo": "~58",
+    "babel-preset-expo": "~59",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   }
