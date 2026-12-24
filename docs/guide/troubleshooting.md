@@ -12,7 +12,7 @@ Some Android phones and most emulators have no speech service. Install or update
 
 ## The simulator hears nothing
 
-Choose your microphone under **I/O → Audio Input** in the Simulator menu. Recognition in simulators is unreliable, so test on a phone.
+Choose your microphone under **I/O → Audio Input** in the Simulator menu. Some simulators also ship with a speech model that iOS can't load, and then every attempt ends in "Couldn't hear you". Test speech on a phone.
 
 ## All the answers arrive at once
 
