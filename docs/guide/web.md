@@ -1,6 +1,6 @@
 # Web
 
-Skiptype runs in browsers through [React Native for Web](https://necolas.github.io/react-native-web/). The same screen works without changes. [Try it here](/try).
+Skiptype runs in browsers through [React Native for Web](https://necolas.github.io/react-native-web/). The same screen works without changes.
 
 ```sh
 npx expo install react-dom react-native-web @expo/metro-runtime

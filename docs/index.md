@@ -6,7 +6,7 @@ hero:
   tagline: Add voice input to the React Native form you already have. It fills in at once, or after a check if you want one.
   actions:
     - { theme: brand, text: Quick start, link: /guide/quick-start }
-    - { theme: alt, text: Try it here, link: /try }
+    - { theme: alt, text: Examples, link: /examples/ }
 features:
   - title: Your form stays as it is
     details: Pass the schema and form you already have. Works with React Hook Form, Formik, TanStack Form or plain state.

@@ -29,7 +29,6 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/introduction', activeMatch: '/guide/' },
       { text: 'Examples', link: '/examples/', activeMatch: '/examples/' },
       { text: 'API', link: '/api/hook', activeMatch: '/api/' },
-      { text: 'Try it', link: '/try' },
     ],
     sidebar: [
       {
@@ -39,7 +38,6 @@ export default defineConfig({
           { text: 'Quick start', link: '/guide/quick-start' },
           { text: 'Installation', link: '/guide/installation' },
           { text: 'How it works', link: '/guide/how-it-works' },
-          { text: 'Try it', link: '/try' },
         ],
       },
       {

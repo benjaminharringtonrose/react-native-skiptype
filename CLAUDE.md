@@ -15,7 +15,7 @@ checks them, then they are written. With `review` on, a person checks them first
 | `.../app.plugin.js`                        | Expo config plugin: speech permissions and on-device build settings                                                                                                                                                                                                              |
 | `.../test/`, `bench/`, `evals/`            | Tests, time budgets, accuracy against a real model                                                                                                                                                                                                                     |
 | `example/`                                 | Expo app with a real microphone, for iOS, Android and web. Needs a development build, not Expo Go. The forms are in `src/examples/`, and `test/example-app.test.ts` checks that the sentences they suggest work. Its "How it works" page describes the internals, so update `src/how/` when they change                                                                                                                                                                                    |
-| `docs/`                                    | VitePress site. Its "Try it" page shows the web version of `example/`, built by `npm run docs:build` |
+| `docs/`                                    | VitePress site |
 
 Whole-file examples in the docs live in `docs/snippets/`. Pages include them, `npm run typecheck`
 checks them, and `test/examples.test.tsx` runs them. Edit the file, not the page, and update the
