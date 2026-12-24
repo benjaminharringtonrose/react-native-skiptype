@@ -10,8 +10,8 @@ Docs: https://benjaminharringtonrose.github.io/react-native-skiptype/
 ## Add it to a form
 
 1. `npx expo install react-native-skiptype expo-speech-recognition`
-2. Add `"react-native-skiptype"` to `plugins` in `app.json`. Remove a separate entry for
-   `expo-speech-recognition`. If the app uses `expo-image-picker`, its `microphonePermission` must not
+2. Add `"react-native-skiptype"` to `plugins` in `app.json`. A separate entry for
+   `expo-speech-recognition` can stay. If the app uses `expo-image-picker`, its `microphonePermission` must not
    be `false`: that blocks speech on Android.
 3. Make a new development build. Expo Go has no speech recognition.
 4. In the screen that owns the form:

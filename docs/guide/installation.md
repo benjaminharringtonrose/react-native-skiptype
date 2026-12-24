@@ -4,8 +4,9 @@
 
 |              | Version                                                           |
 | ------------ | ----------------------------------------------------------------- |
-| React Native | 0.81 or newer                                                     |
-| React        | 19 or newer                                                       |
+| React Native | 0.87 or newer                                                     |
+| Expo         | 58 or newer, if you use it                                        |
+| React        | 19.2.3 or newer                                                   |
 | Schema       | Zod 4.2 or newer, ArkType, plain JSON Schema, or a list of fields |
 
 ## With Expo
@@ -47,7 +48,7 @@ Add the plugin once. It sets up microphone and speech permissions, if `expo-spee
 | `speechRecognitionPermission` | Shown by iOS when it asks for speech recognition                         |
 | `onDevice`                    | Raises Android's build settings to what `expo-ai` needs. Default `false` |
 
-Remove `expo-speech-recognition` from your `plugins` list if it is there.
+`expo install` may also add `expo-speech-recognition` to your `plugins`. It can stay, or you can remove it.
 
 ::: warning If your app also uses expo-image-picker
 Don't set `"microphonePermission": false` on it. That blocks the microphone for the whole app on Android, and speech stops working.

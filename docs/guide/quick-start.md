@@ -10,7 +10,7 @@ npx expo install react-native-skiptype zod expo-speech-recognition
 
 ## 2. Add the config plugin
 
-It sets up microphone and speech permissions for both platforms.
+It sets up microphone and speech permissions for both platforms. Expo may have added `expo-speech-recognition` to the list already. That can stay.
 
 ```json
 {

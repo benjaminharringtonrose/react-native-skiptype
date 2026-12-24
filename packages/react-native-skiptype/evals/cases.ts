@@ -35,6 +35,51 @@ export const cases: readonly Case[] = [
     values: { hours: 3 },
     expected: { hours: 5 },
   },
+  // Browsers write no punctuation.
+  {
+    said: 'customer is priya raman make is northgate pressure was 1.1 hours 3 safe to use',
+    expected: {
+      customer: 'priya raman',
+      make: 'northgate',
+      pressure: 1.1,
+      hours: 3,
+      safeToUse: true,
+    },
+  },
+  {
+    said: 'The customer was Tom, sorry, not Tom, it was Tomasz Zielinski.',
+    expected: { customer: 'Tomasz Zielinski' },
+  },
+  {
+    said: 'Customer is Mr O’Brien-Hale, and I spent forty five minutes there.',
+    expected: { customer: 'Mr O’Brien-Hale', hours: 0.75 },
+  },
+  {
+    said:
+      'So I got to Mrs Lindqvist’s, it’s a Northgate, it was making a noise, turned out to be ' +
+      'the fan, so I repaired that, checked the pressure while I was there, one point three, ' +
+      'all fine now, safe to use, it took me three hours in the end.',
+    expected: {
+      customer: 'Mrs Lindqvist',
+      make: 'northgate',
+      work: ['repair'],
+      pressure: 1.3,
+      hours: 3,
+      safeToUse: true,
+    },
+  },
+  {
+    said: 'I didn’t do the flue check this time, only the service.',
+    expected: { work: ['service'] },
+  },
+  {
+    said: 'Make that a Brightwell, not a Halden.',
+    values: { make: 'halden' },
+    expected: { make: 'brightwell' },
+  },
+  // These name a field, or something like an option, without answering.
+  { said: 'I still need to look at the pressure and ask who the customer is.', expected: {} },
+  { said: 'It’s a Worcester, I think.', expected: {} },
   // The right answer to these is an empty form.
   { said: 'Hang on, the dog has got out, give me a minute.', expected: {} },
   { said: 'Testing, testing, can you hear me?', expected: {} },

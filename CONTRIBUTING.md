@@ -43,8 +43,12 @@ Merging to `main` opens a "Version packages" pull request. Merging that one publ
 This needs a one-time setup by a maintainer:
 
 1. Publish the first version by hand, because npm can only trust a workflow for a package that exists:
-   `npm run changeset version && npm run release`.
+   - Run `npx changeset pre enter rc`, so that versions are candidates such as `0.1.0-rc.0`.
+   - Run `GITHUB_TOKEN=$(gh auth token) npm run version-packages`. The changelog needs the token.
+   - Merge the result. Then, on `main`, run `npm run release` and `git push --follow-tags`.
 2. On npm, open the package settings and add a trusted publisher: this repository, workflow
    `release.yml`.
 3. In the GitHub repository settings, under Actions, allow workflows to create pull requests, and add
    a repository variable `NPM_RELEASE` with the value `true`.
+
+To stop making candidates, run `npx changeset pre exit` and merge the result.

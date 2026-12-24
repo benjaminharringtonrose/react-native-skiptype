@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { compileModsAsync, type ExportedConfigWithProps } from 'expo/config-plugins';
+import { compileModsAsync, type ExportedConfigWithProps, withPlugins } from 'expo/config-plugins';
 import withSkiptype from '../app.plugin.js';
 
 // Not the example: once it has been built, its own Info.plist would be read too.
@@ -31,6 +31,18 @@ describe('config plugin', () => {
     });
     expect(config.ios?.infoPlist).not.toHaveProperty('NSCameraUsageDescription');
     expect(config.ios?.infoPlist).not.toHaveProperty('NSPhotoLibraryUsageDescription');
+  });
+
+  it('keeps your words when expo-speech-recognition is listed first', () => {
+    const app = { name: 'app', slug: 'app', _internal: { projectRoot: root } } as never;
+    const config = withSkiptype(withPlugins(app, ['expo-speech-recognition']), {
+      microphonePermission: 'Speak to us',
+      speechRecognitionPermission: 'Turns it into answers',
+    });
+    expect(config.ios?.infoPlist).toMatchObject({
+      NSMicrophoneUsageDescription: 'Speak to us',
+      NSSpeechRecognitionUsageDescription: 'Turns it into answers',
+    });
   });
 
   it('asks for the microphone on Android', async () => {
