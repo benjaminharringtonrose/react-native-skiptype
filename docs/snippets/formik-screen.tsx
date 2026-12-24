@@ -2,35 +2,31 @@ import { useFormik } from 'formik';
 import { Button, View } from 'react-native';
 import { fromFormik, Skiptype, useSkiptype } from 'react-native-skiptype';
 import { ChoicesField, NumberField, SwitchField, TextField } from './fields';
-import { emptyVisit, type Visit, visitSchema, workLabels } from './schema';
+import { emptyProfile, interestLabels, type Profile, profileSchema } from './schema';
 
-export function FormikScreen({ onSave }: { onSave: (visit: Visit) => Promise<void> }) {
-  const formik = useFormik<Visit>({ initialValues: emptyVisit, onSubmit: onSave });
-  const skiptype = useSkiptype({ schema: visitSchema, form: fromFormik(formik) });
+export function FormikScreen({ onSave }: { onSave: (profile: Profile) => Promise<void> }) {
+  const formik = useFormik<Profile>({ initialValues: emptyProfile, onSubmit: onSave });
+  const skiptype = useSkiptype({ schema: profileSchema, form: fromFormik(formik) });
   const { values, setFieldValue } = formik;
 
   return (
     <View style={{ gap: 20, padding: 20 }}>
       <TextField
-        label="Customer"
-        value={values.customer}
-        onChange={(customer) => setFieldValue('customer', customer)}
+        label="Name"
+        value={values.name}
+        onChange={(name) => setFieldValue('name', name)}
       />
       <ChoicesField
-        label="Work"
-        options={workLabels}
-        value={values.work}
-        onChange={(work) => setFieldValue('work', work)}
+        label="Interests"
+        options={interestLabels}
+        value={values.interests}
+        onChange={(interests) => setFieldValue('interests', interests)}
       />
-      <NumberField
-        label="Hours"
-        value={values.hours}
-        onChange={(hours) => setFieldValue('hours', hours)}
-      />
+      <NumberField label="Age" value={values.age} onChange={(age) => setFieldValue('age', age)} />
       <SwitchField
-        label="Safe to use"
-        value={values.safeToUse}
-        onChange={(safeToUse) => setFieldValue('safeToUse', safeToUse)}
+        label="Newsletter"
+        value={values.newsletter}
+        onChange={(newsletter) => setFieldValue('newsletter', newsletter)}
       />
       <Button title="Save" onPress={() => formik.handleSubmit()} />
       <Skiptype controller={skiptype} />

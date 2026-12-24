@@ -11,7 +11,7 @@ package checks.
 | Folder                           | What is in it                          |
 | -------------------------------- | -------------------------------------- |
 | `packages/react-native-skiptype` | The library                            |
-| `example`                        | An Expo app with a boiler service form |
+| `example`                        | An Expo app with a sign-up form        |
 | `docs`                           | The documentation site                 |
 
 ## Running the example

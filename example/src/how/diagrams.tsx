@@ -222,8 +222,8 @@ export function PauseTimeline(): JSX.Element {
       label="Timeline. A person speaks, pauses for 400 milliseconds, and run 1 starts. They speak again, so run 1 is thrown away. They pause again and run 2 starts. It finishes before they tap stop, so the form fills with no wait."
     >
       {lane(12, 'You')}
-      {block(0, 20, 88, 'Mrs Okafor…')}
-      {block(118, 20, 78, 'two hours')}
+      {block(0, 20, 88, 'I’m Maria…')}
+      {block(118, 20, 78, 'I’m 34')}
       {lane(80, 'Engine')}
       {block(108, 88, 46, 'run 1', false)}
       {block(216, 88, 66, 'run 2')}

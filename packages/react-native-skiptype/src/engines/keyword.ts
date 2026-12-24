@@ -62,7 +62,7 @@ const FILLER = new Set([
   'was',
   'were',
 ]);
-/** Words that link a label to its value: "the make is Vaillant". */
+/** Words that link a label to its value: "the city is Austin". */
 const LINK = /^\s*(?:(?:is|was|are|were|equals|called|named|says|reads|:|=|-)\s*)+/i;
 
 const stem = (word: string): string =>
@@ -139,9 +139,10 @@ const sequence = (text: string): string[] =>
   tokenize(text.replace(/[_-]/g, ' ')).map((token) => stem(token.text));
 
 /**
- * Many recognizers write no punctuation, so "the customer is Ann the make is Halden" has
+ * Many recognizers write no punctuation, so "the name is Ann the city is Austin" has
  * no end of clause. The next field's label ends the answer just as well. So does an option,
- * but "Acme Repair" can be a name, so that is a guess, and only made without punctuation.
+ * or a new sentence, as in "the city is Austin I like music", but those words can be part
+ * of a name too. So that is a guess, and only made without punctuation.
  */
 function endOfAnswer(
   clause: string,
@@ -154,11 +155,14 @@ function endOfAnswer(
     words.length > 0 && words.every((word, n) => stems[index + n] === word);
   const cut = (index: number) => {
     let last = index - 1;
-    while (last >= 0 && /^(?:and|the|with|not)$/i.test(tokens[last]?.text ?? '')) last--;
+    while (last >= 0 && /^(?:and|the|with|no|not)$/i.test(tokens[last]?.text ?? '')) last--;
     return clause.slice(0, tokens[last]?.end ?? 0).trim();
   };
 
   for (let index = 1; index < tokens.length; index++) {
+    if (!punctuated && /^(?:i|i'm|i've|i'd|my)$/.test(tokens[index]?.text ?? '')) {
+      return { value: cut(index), sure: false };
+    }
     for (const field of others) {
       const label = sequence(field.label);
       if (at(label, index)) {

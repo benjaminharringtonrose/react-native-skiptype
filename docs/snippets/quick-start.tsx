@@ -5,41 +5,41 @@ import { expoVoice } from 'react-native-skiptype/expo';
 import { z } from 'zod';
 
 const schema = z.object({
-  customer: z.string(),
-  minutes: z.int().optional(),
-  safeToUse: z.boolean().optional(),
+  name: z.string(),
+  age: z.int().optional(),
+  newsletter: z.boolean().optional(),
 });
 
 // Outside the component, so they stay the same between renders.
 const engine = createKeywordEngine();
 const voice = expoVoice();
 
-export default function VisitScreen() {
-  const [visit, setVisit] = useState<z.infer<typeof schema>>({ customer: '' });
-  const skiptype = useSkiptype({ schema, form: fromState(visit, setVisit), engine, voice });
+export default function ProfileScreen() {
+  const [profile, setProfile] = useState<z.infer<typeof schema>>({ name: '' });
+  const skiptype = useSkiptype({ schema, form: fromState(profile, setProfile), engine, voice });
 
   return (
     <View style={styles.screen}>
-      <Text>Customer</Text>
+      <Text>Name</Text>
       <TextInput
-        accessibilityLabel="Customer"
-        onChangeText={(customer) => setVisit({ ...visit, customer })}
+        accessibilityLabel="Name"
+        onChangeText={(name) => setProfile({ ...profile, name })}
         style={styles.input}
-        value={visit.customer}
+        value={profile.name}
       />
-      <Text>Minutes</Text>
+      <Text>Age</Text>
       <TextInput
-        accessibilityLabel="Minutes"
+        accessibilityLabel="Age"
         keyboardType="number-pad"
-        onChangeText={(text) => setVisit({ ...visit, minutes: Number(text) || undefined })}
+        onChangeText={(text) => setProfile({ ...profile, age: Number(text) || undefined })}
         style={styles.input}
-        value={String(visit.minutes ?? '')}
+        value={String(profile.age ?? '')}
       />
-      <Text>Safe to use</Text>
+      <Text>Newsletter</Text>
       <Switch
-        accessibilityLabel="Safe to use"
-        onValueChange={(safeToUse) => setVisit({ ...visit, safeToUse })}
-        value={visit.safeToUse ?? false}
+        accessibilityLabel="Newsletter"
+        onValueChange={(newsletter) => setProfile({ ...profile, newsletter })}
+        value={profile.newsletter ?? false}
       />
       <Skiptype controller={skiptype} />
     </View>

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-dark.png">
-  <img src="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-light.png" alt="“Repair for Mrs Okafor, took two hours, safe to use” becomes Customer: Mrs Okafor, Hours: 2, Safe to use: Yes.">
+  <img src="https://raw.githubusercontent.com/benjaminharringtonrose/react-native-skiptype/main/.github/hero-light.png" alt="“I’m Maria Lopez, I’m 34, and send me the newsletter” becomes Name: Maria Lopez, Age: 34, Newsletter: Yes.">
 </picture>
 
 # react-native-skiptype
@@ -15,7 +15,7 @@ npx expo install react-native-skiptype
 ```
 
 ```tsx
-const form = useForm<Visit>();
+const form = useForm<Profile>();
 const skiptype = useSkiptype({ schema, form, engine, voice });
 
 <Skiptype controller={skiptype} />;

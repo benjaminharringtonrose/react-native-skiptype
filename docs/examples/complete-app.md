@@ -1,8 +1,8 @@
 # A complete app
 
-A service visit form with validation, saving, a real model and a fallback. It uses Expo and React Hook Form.
+A sign-up form with validation, saving, a real model and a fallback. It uses Expo and React Hook Form.
 
-Say "Repair and flue check for Mrs Okafor, took two hours, safe to use, next visit is tomorrow", then save.
+Say "My name is Maria Lopez, age 34, I like music and live events, send me the newsletter, and start tomorrow", then save.
 
 ## 1. Install and configure
 
@@ -17,7 +17,7 @@ npx expo install react-native-skiptype expo-speech-recognition zod react-hook-fo
       [
         "react-native-skiptype",
         {
-          "microphonePermission": "Speak to fill in a visit.",
+          "microphonePermission": "Speak to fill in your profile.",
           "speechRecognitionPermission": "Turns what you say into answers."
         }
       ]
@@ -35,7 +35,7 @@ One schema validates the form and tells Skiptype what to listen for.
 <<< ../snippets/schema.ts
 
 ::: tip Leave unanswered fields out
-`false` and `0` count as answers. Leave the value `undefined` until someone answers. Otherwise required fields look answered when they aren't, and a [check](/examples/review) treats "it's safe" as replacing an answer.
+`false` and `0` count as answers. Leave the value `undefined` until someone answers. Otherwise required fields look answered when they aren't, and a [check](/examples/review) treats "send me the newsletter" as replacing an answer.
 :::
 
 ## 3. Choose the engine
@@ -56,7 +56,7 @@ Every form below the provider uses the same engine, voice, language and look.
 
 Everything except the highlighted lines is an ordinary React Hook Form screen.
 
-<<< ../snippets/visit-screen.tsx{4,15-20,89}
+<<< ../snippets/profile-screen.tsx{4,15-20,89}
 
 ## 6. The inputs
 

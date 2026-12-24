@@ -10,13 +10,13 @@ Pass the result of `useForm()` as it is. See [the complete app](/examples/comple
 
 Wrap the result of `useFormik()` or `useFormikContext()` in `fromFormik`.
 
-<<< ../snippets/formik-screen.tsx{3,9,36}
+<<< ../snippets/formik-screen.tsx{3,9,32}
 
 ## TanStack Form
 
 Wrap the form in `fromTanStack`.
 
-<<< ../snippets/tanstack-screen.tsx{3,13,53}
+<<< ../snippets/tanstack-screen.tsx{3,13,49}
 
 ## useState
 
@@ -32,9 +32,9 @@ Anything with a way to read all the values and write one works. This connects a 
 import type { FormAdapter } from 'react-native-skiptype';
 
 const form: FormAdapter = {
-  getValues: () => useVisitStore.getState().visit,
-  setValue: (path, value) => useVisitStore.getState().setField(path, value),
+  getValues: () => useProfileStore.getState().profile,
+  setValue: (path, value) => useProfileStore.getState().setField(path, value),
 };
 ```
 
-`path` is dotted for nested fields, such as `customer.name`.
+`path` is dotted for nested fields, such as `address.city`.

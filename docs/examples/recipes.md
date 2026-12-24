@@ -8,7 +8,7 @@ Short answers to common needs. Each one is an option on `useSkiptype` or a prop,
 
 ```tsx
 const skiptype = useSkiptype({
-  schema: visitSchema,
+  schema: profileSchema,
   form,
   review: true,
   onApply: () => form.handleSubmit(onSave)(),
@@ -40,11 +40,11 @@ useSkiptype({
   schema,
   form,
   fields: {
-    work: { label: 'Work done', optionLabels: { flue_check: 'Flue check' } },
-    serialNumber: { hint: 'Two letters, then 8 digits. Often spelled out, as in "H for hotel"' },
-    pressure: { hint: 'In bar, usually between 1 and 2' },
+    interests: { label: 'Interests', optionLabels: { live_events: 'Live events' } },
+    memberId: { hint: 'Two letters, then 8 digits. Often spelled out, as in "H for hotel"' },
+    height: { hint: 'In centimeters. People often say feet and inches' },
   },
-  instructions: 'A heating engineer describes a visit. "Did the flue" means a flue check.',
+  instructions: 'Someone is signing up. "Gigs" and "concerts" mean live events.',
 });
 ```
 
@@ -53,7 +53,7 @@ useSkiptype({
 The engine never sees the field, or what it holds:
 
 ```tsx
-useSkiptype({ schema, form, fields: { alarmCode: false } });
+useSkiptype({ schema, form, fields: { password: false } });
 ```
 
 ## Another language

@@ -8,7 +8,7 @@ Skiptype turns your schema into a flat list of fields. Each has a path, a type, 
 
 ## 2. Listen
 
-Each time someone speaks, it becomes one input. Inputs add up: someone can describe a visit, then speak again to add or correct a detail. Every run sees all of them, and later ones win.
+Each time someone speaks, it becomes one input. Inputs add up: someone can introduce themselves, then speak again to add or correct a detail. Every run sees all of them, and later ones win.
 
 ## 3. Extract
 

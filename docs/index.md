@@ -24,8 +24,8 @@ features:
 ## The whole integration
 
 ```tsx
-const form = useForm<Visit>();
-const skiptype = useSkiptype({ schema: visitSchema, form, engine, voice });
+const form = useForm<Profile>();
+const skiptype = useSkiptype({ schema: profileSchema, form, engine, voice });
 
 return (
   <>

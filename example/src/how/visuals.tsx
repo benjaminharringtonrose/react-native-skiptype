@@ -207,24 +207,21 @@ function Controls({
 
 const HEARD = {
   iPhone: [
-    ['Annual', 'Annual'],
-    ['Annual surface', 'Annual surface'],
-    ['Annual service for', 'Annual service for'],
-    ['Annual service for Mrs O’Connor', 'Annual service for Mrs O’Connor'],
-    ['Annual service for Mrs Okafor.', 'Annual service for Mrs Okafor.'],
-    ['Annual service for Mrs Okafor. It took', 'Annual service for Mrs Okafor. It took'],
-    [
-      'Annual service for Mrs Okafor. It took two hours.',
-      'Annual service for Mrs Okafor. It took two hours.',
-    ],
+    ['I’m', 'I’m'],
+    ['I’m Marie', 'I’m Marie'],
+    ['I’m Maria', 'I’m Maria'],
+    ['I’m Maria low', 'I’m Maria low'],
+    ['I’m Maria Lopez.', 'I’m Maria Lopez.'],
+    ['I’m Maria Lopez. I live', 'I’m Maria Lopez. I live'],
+    ['I’m Maria Lopez. I live in Austin.', 'I’m Maria Lopez. I live in Austin.'],
   ],
   Android: [
-    ['Annual', 'Annual'],
-    ['Annual service', 'Annual service'],
-    ['Annual service for Mrs Okafor (final)', 'Annual service for Mrs Okafor'],
-    ['It', 'Annual service for Mrs Okafor It'],
-    ['It took two', 'Annual service for Mrs Okafor It took two'],
-    ['It took two hours (final)', 'Annual service for Mrs Okafor It took two hours'],
+    ['I’m', 'I’m'],
+    ['I’m Maria', 'I’m Maria'],
+    ['I’m Maria Lopez (final)', 'I’m Maria Lopez'],
+    ['I', 'I’m Maria Lopez I'],
+    ['I live in', 'I’m Maria Lopez I live in'],
+    ['I live in Austin (final)', 'I’m Maria Lopez I live in Austin'],
   ],
 } as const;
 
@@ -292,7 +289,7 @@ export function ReplyPlayer(): JSX.Element {
 export function QuoteTrace({ sample }: { sample: Sample }): JSX.Element {
   const theme = usePalette();
   const { suggestions, paths } = sample.direct.state;
-  const [path, setPath] = useState('customer');
+  const [path, setPath] = useState('firstName');
   const picked = suggestions[path];
   const [start, end] = picked?.evidence?.range ?? [0, 0];
   return (

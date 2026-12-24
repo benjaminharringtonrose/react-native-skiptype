@@ -7,22 +7,22 @@ import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { SkiptypeProvider } from 'react-native-skiptype';
 import { createMockEngine, createMockVoice } from 'react-native-skiptype/testing';
 
-it('fills in the hours by voice', async () => {
+it('fills in the age by voice', async () => {
   const voice = createMockVoice();
-  const engine = createMockEngine({ hours: { value: 2, quote: 'two hours' } });
+  const engine = createMockEngine({ age: { value: 34, quote: '34' } });
   await render(
     <SkiptypeProvider engine={engine} voice={voice}>
-      <VisitScreen />
+      <ProfileScreen />
     </SkiptypeProvider>,
   );
 
   const user = userEvent.setup();
   await user.press(screen.getByLabelText('Fill by voice'));
-  await act(async () => voice.say('It took two hours'));
+  await act(async () => voice.say('I’m 34'));
   await user.press(screen.getByLabelText('Stop listening'));
 
   expect(await screen.findByText('Filled 1 field')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Hours').props.value).toBe('2');
+  expect(screen.getByLabelText('Age').props.value).toBe('34');
 });
 ```
 

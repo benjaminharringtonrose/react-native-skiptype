@@ -42,7 +42,7 @@ function Hint({ controller, path }: { controller: SkiptypeController; path: stri
 
 ```tsx
 const missing = useSkiptypeState(controller, (state) => state.missing);
-// "Still needed: Customer, Hours"
+// "Still needed: Name, Age"
 ```
 
 ## Mix and match

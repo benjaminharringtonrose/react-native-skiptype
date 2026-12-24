@@ -2,6 +2,7 @@ import { type JSX, useState } from 'react';
 import { type Control, Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
+  type KeyboardTypeOptions,
   Platform,
   Pressable,
   ScrollView,
@@ -13,21 +14,27 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skiptype, type SkiptypeTheme, useSkiptype } from 'react-native-skiptype';
-import { FIELD_OVERRIDES, INSTRUCTIONS, type Visit, visitSchema, WORK_LABELS } from './schema';
+import {
+  FIELD_OVERRIDES,
+  INSTRUCTIONS,
+  INTEREST_LABELS,
+  type Profile,
+  profileSchema,
+} from './schema';
 import { engine, voice } from './speech';
 import { usePalette } from './theme';
 import { record } from './trace';
 
-export function VisitScreen(): JSX.Element {
+export function ProfileScreen(): JSX.Element {
   const [review, setReview] = useState(false);
   const theme = usePalette();
   const { bottom } = useSafeAreaInsets();
-  const form = useForm<Visit>({
-    defaultValues: { customer: '', make: '', model: '', serialNumber: '', work: [], notes: '' },
+  const form = useForm<Profile>({
+    defaultValues: { firstName: '', lastName: '', phone: '', city: '', interests: [], about: '' },
   });
 
   const skiptype = useSkiptype({
-    schema: visitSchema,
+    schema: profileSchema,
     form,
     review,
     engine,
@@ -76,18 +83,18 @@ export function VisitScreen(): JSX.Element {
           ))}
         </View>
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
-          <Field name="customer" label="Customer" {...fields} />
-          <Field name="make" label="Make" {...fields} />
-          <Field name="model" label="Model" {...fields} />
-          <Field name="serialNumber" label="Serial number" last {...fields} />
+          <Field name="firstName" label="First name" {...fields} />
+          <Field name="lastName" label="Last name" {...fields} />
+          <Field name="email" label="Email" keyboard="email-address" {...fields} />
+          <Field name="phone" label="Phone" keyboard="phone-pad" {...fields} />
+          <Field name="age" label="Age" keyboard="number-pad" {...fields} />
+          <Field name="city" label="City" last {...fields} />
         </View>
         <View style={[styles.card, { backgroundColor: theme.surface }]}>
-          <Work {...fields} />
-          <Field name="pressure" label="Pressure (bar)" numeric {...fields} />
-          <Field name="hours" label="Hours" numeric {...fields} />
-          <Safe {...fields} />
-          <Field name="nextVisit" label="Next visit" {...fields} />
-          <Field name="notes" label="Notes" last {...fields} />
+          <Interests {...fields} />
+          <Newsletter {...fields} />
+          <Field name="startDate" label="Start date" {...fields} />
+          <Field name="about" label="About you" last {...fields} />
         </View>
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: Math.max(bottom, 16) }]}>
@@ -100,13 +107,13 @@ export function VisitScreen(): JSX.Element {
 const WEB = Platform.OS === 'web';
 
 interface FieldProps {
-  control: Control<Visit>;
+  control: Control<Profile>;
   theme: SkiptypeTheme;
 }
 
 const toNumber = (text: string) => {
-  const number = Number(text.replace(',', '.'));
-  return text.trim() === '' || Number.isNaN(number) ? undefined : number;
+  const number = Number.parseInt(text, 10);
+  return Number.isNaN(number) ? undefined : number;
 };
 
 function Field({
@@ -114,16 +121,14 @@ function Field({
   theme,
   name,
   label,
-  numeric = false,
+  keyboard = 'default',
   last = false,
 }: FieldProps & {
-  name: Exclude<keyof Visit, 'work' | 'safeToUse'>;
+  name: Exclude<keyof Profile, 'interests' | 'newsletter'>;
   label: string;
-  numeric?: boolean;
+  keyboard?: KeyboardTypeOptions;
   last?: boolean;
 }): JSX.Element {
-  // Keeps "1." while someone types 1.5. A value from elsewhere, such as speech, replaces it.
-  const [draft, setDraft] = useState('');
   return (
     <Controller
       control={control}
@@ -133,14 +138,15 @@ function Field({
           <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
           <TextInput
             accessibilityLabel={label}
-            keyboardType={numeric ? 'decimal-pad' : 'default'}
+            autoCapitalize={name === 'email' ? 'none' : undefined}
+            keyboardType={keyboard}
             onBlur={field.onBlur}
-            onChangeText={(text) => {
-              setDraft(text);
-              field.onChange(numeric ? toNumber(text) : text);
-            }}
+            onChangeText={(text) =>
+              // Unanswered fields are left out, so that speech can fill them.
+              field.onChange((name === 'age' ? toNumber(text) : text) || undefined)
+            }
             style={[styles.input, { color: theme.text }]}
-            value={numeric && toNumber(draft) === field.value ? draft : String(field.value ?? '')}
+            value={String(field.value ?? '')}
           />
         </View>
       )}
@@ -148,15 +154,15 @@ function Field({
   );
 }
 
-function Work({ control, theme }: FieldProps): JSX.Element {
+function Interests({ control, theme }: FieldProps): JSX.Element {
   return (
     <Controller
       control={control}
-      name="work"
+      name="interests"
       render={({ field }) => (
         <View style={[styles.chips, { borderColor: theme.border }]}>
-          {Object.entries(WORK_LABELS).map(([key, label]) => {
-            const option = key as Visit['work'][number];
+          {Object.entries(INTEREST_LABELS).map(([key, label]) => {
+            const option = key as Profile['interests'][number];
             const on = field.value.includes(option);
             return (
               <Pressable
@@ -183,17 +189,17 @@ function Work({ control, theme }: FieldProps): JSX.Element {
   );
 }
 
-function Safe({ control, theme }: FieldProps): JSX.Element {
+function Newsletter({ control, theme }: FieldProps): JSX.Element {
   return (
     <Controller
       control={control}
-      name="safeToUse"
+      name="newsletter"
       render={({ field }) => (
         <View style={[styles.field, { borderColor: theme.border }]}>
-          <Text style={[styles.label, { color: theme.muted }]}>Safe to use</Text>
+          <Text style={[styles.label, { color: theme.muted }]}>Newsletter</Text>
           <View style={styles.switch}>
             <Switch
-              accessibilityLabel="Safe to use"
+              accessibilityLabel="Newsletter"
               onValueChange={field.onChange}
               trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
               {...(WEB && { activeThumbColor: '#fff' })}

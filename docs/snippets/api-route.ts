@@ -1,7 +1,7 @@
 import { getFields } from 'react-native-skiptype/core';
 import { anthropic, createSkiptypeHandler } from 'react-native-skiptype/server';
 import { getUser } from './auth';
-import { visitSchema } from './schema';
+import { profileSchema } from './schema';
 
 const PER_MINUTE = 20;
 // One server's memory is enough to start with. Use Redis or similar once you have several.
@@ -23,8 +23,8 @@ export const POST = createSkiptypeHandler({
     return true;
   },
   // Pinned here, so the endpoint can't be used to extract anything else.
-  fields: getFields(visitSchema),
-  instructions: 'A heating engineer describes a visit.',
+  fields: getFields(profileSchema),
+  instructions: 'Someone is signing up and describes themselves.',
   // Clients only see a status code. The reason stays here.
   onError: (error) => console.error('Skiptype:', error),
 });

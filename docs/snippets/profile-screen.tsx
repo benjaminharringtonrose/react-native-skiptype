@@ -3,20 +3,20 @@ import { Controller, useForm } from 'react-hook-form';
 import { Button, ScrollView, View } from 'react-native';
 import { Skiptype, useSkiptype } from 'react-native-skiptype';
 import { ChoicesField, NumberField, SwitchField, TextField } from './fields';
-import { emptyVisit, type Visit, visitSchema, workLabels } from './schema';
+import { emptyProfile, interestLabels, type Profile, profileSchema } from './schema';
 
-export function VisitScreen({ onSave }: { onSave: (visit: Visit) => Promise<void> }) {
-  const form = useForm<Visit>({
-    defaultValues: emptyVisit,
-    resolver: zodResolver(visitSchema),
+export function ProfileScreen({ onSave }: { onSave: (profile: Profile) => Promise<void> }) {
+  const form = useForm<Profile>({
+    defaultValues: emptyProfile,
+    resolver: zodResolver(profileSchema),
   });
   const { control, formState, handleSubmit } = form;
 
   const skiptype = useSkiptype({
-    schema: visitSchema,
+    schema: profileSchema,
     form,
-    fields: { work: { label: 'Work done', optionLabels: workLabels } },
-    instructions: 'A heating engineer describes a visit.',
+    fields: { interests: { label: 'Interests', optionLabels: interestLabels } },
+    instructions: 'Someone is signing up and describes themselves.',
   });
 
   return (
@@ -24,10 +24,10 @@ export function VisitScreen({ onSave }: { onSave: (visit: Visit) => Promise<void
       <ScrollView contentContainerStyle={{ gap: 20, padding: 20 }}>
         <Controller
           control={control}
-          name="customer"
+          name="name"
           render={({ field, fieldState }) => (
             <TextField
-              label="Customer"
+              label="Name"
               value={field.value}
               onChange={field.onChange}
               error={fieldState.error?.message}
@@ -36,11 +36,11 @@ export function VisitScreen({ onSave }: { onSave: (visit: Visit) => Promise<void
         />
         <Controller
           control={control}
-          name="work"
+          name="interests"
           render={({ field, fieldState }) => (
             <ChoicesField
-              label="Work done"
-              options={workLabels}
+              label="Interests"
+              options={interestLabels}
               value={field.value}
               onChange={field.onChange}
               error={fieldState.error?.message}
@@ -49,10 +49,10 @@ export function VisitScreen({ onSave }: { onSave: (visit: Visit) => Promise<void
         />
         <Controller
           control={control}
-          name="hours"
+          name="age"
           render={({ field, fieldState }) => (
             <NumberField
-              label="Hours"
+              label="Age"
               value={field.value}
               onChange={field.onChange}
               error={fieldState.error?.message}
@@ -61,17 +61,17 @@ export function VisitScreen({ onSave }: { onSave: (visit: Visit) => Promise<void
         />
         <Controller
           control={control}
-          name="safeToUse"
+          name="newsletter"
           render={({ field }) => (
-            <SwitchField label="Safe to use" value={field.value} onChange={field.onChange} />
+            <SwitchField label="Newsletter" value={field.value} onChange={field.onChange} />
           )}
         />
         <Controller
           control={control}
-          name="nextVisit"
+          name="startDate"
           render={({ field, fieldState }) => (
             <TextField
-              label="Next visit"
+              label="Start date"
               value={field.value}
               onChange={(text) => field.onChange(text || undefined)}
               error={fieldState.error?.message}

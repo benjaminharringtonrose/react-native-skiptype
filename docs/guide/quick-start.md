@@ -26,7 +26,7 @@ Then make a development build with `npx expo run:ios` or `npx expo run:android`.
 
 <<< ../snippets/quick-start.tsx{3-4,14-15,19,44}
 
-Tap the microphone and say "Customer is Mrs Okafor, it took 90 minutes, safe to use". Tap stop, and the form fills in. Undo is in the same place.
+Tap the microphone and say "My name is Maria Lopez, age 34, and send me the newsletter". Tap stop, and the form fills in. Undo is in the same place.
 
 Three lines do the work: `useSkiptype` connects the form, `fromState` lets it read and write your state, and `<Skiptype>` draws the microphone.
 

@@ -20,14 +20,14 @@ import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { HowItWorks } from './how';
+import { ProfileScreen } from './profile-screen';
 import { usePalette } from './theme';
-import { VisitScreen } from './visit-screen';
 
 const Drawer = createDrawerNavigator();
 
 const PAGES: Record<string, { title: string; about: string; icon: string }> = {
-  Visit: {
-    title: 'Service visit',
+  Profile: {
+    title: 'Create your profile',
     about: 'Fill a form by voice',
     icon: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
   },
@@ -72,17 +72,17 @@ export function App(): JSX.Element {
               swipeEdgeWidth: 40,
             }}
           >
-            <Drawer.Screen name="Visit">
+            <Drawer.Screen name="Profile">
               {({ navigation }) => (
-                <Page name="Visit" onMenu={navigation.openDrawer}>
-                  <VisitScreen />
+                <Page name="Profile" onMenu={navigation.openDrawer}>
+                  <ProfileScreen />
                 </Page>
               )}
             </Drawer.Screen>
             <Drawer.Screen name="HowItWorks">
               {({ navigation }) => (
                 <Page name="HowItWorks" onMenu={navigation.openDrawer}>
-                  <HowItWorks onSpeak={() => navigation.navigate('Visit')} />
+                  <HowItWorks onSpeak={() => navigation.navigate('Profile')} />
                 </Page>
               )}
             </Drawer.Screen>

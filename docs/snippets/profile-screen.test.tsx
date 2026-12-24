@@ -1,16 +1,16 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { SkiptypeError, SkiptypeProvider } from 'react-native-skiptype';
 import { createMockEngine, createMockVoice } from 'react-native-skiptype/testing';
-import { VisitScreen } from './visit-screen';
+import { ProfileScreen } from './profile-screen';
 
-const SPEECH = 'Repair for Mrs Okafor, took two hours';
+const SPEECH = 'I’m Maria Lopez, I’m 34, and I like music';
 
 async function setup(engine = createMockEngine({})) {
   const voice = createMockVoice();
   const onSave = jest.fn(async () => {});
   await render(
     <SkiptypeProvider engine={engine} voice={voice}>
-      <VisitScreen onSave={onSave} />
+      <ProfileScreen onSave={onSave} />
     </SkiptypeProvider>,
   );
   const user = userEvent.setup();
@@ -25,9 +25,9 @@ async function setup(engine = createMockEngine({})) {
 it('fills in and saves what was said', async () => {
   const { onSave, user, say } = await setup(
     createMockEngine({
-      customer: { value: 'Mrs Okafor', quote: 'Mrs Okafor' },
-      work: { value: ['repair'], quote: 'Repair' },
-      hours: { value: 2, quote: 'two hours' },
+      name: { value: 'Maria Lopez', quote: 'Maria Lopez' },
+      interests: { value: ['music'], quote: 'music' },
+      age: { value: 34, quote: '34' },
     }),
   );
   await say(SPEECH);
@@ -35,21 +35,21 @@ it('fills in and saves what was said', async () => {
   await user.press(screen.getByText('Save'));
 
   expect(onSave.mock.calls[0]).toMatchObject([
-    { customer: 'Mrs Okafor', work: ['repair'], hours: 2 },
+    { name: 'Maria Lopez', interests: ['music'], age: 34 },
   ]);
 });
 
 it('leaves out an answer nobody gave', async () => {
   const { say } = await setup(
     createMockEngine({
-      customer: { value: 'Mrs Okafor', quote: 'Mrs Okafor' },
-      hours: { value: 5, quote: 'five hours' },
+      name: { value: 'Maria Lopez', quote: 'Maria Lopez' },
+      age: { value: 25, quote: 'twenty five' },
     }),
   );
   await say(SPEECH);
 
-  expect(await screen.findByText('Not filled: Hours')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Hours').props.value).toBe('');
+  expect(await screen.findByText('Not filled: Age')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Age').props.value).toBe('');
 });
 
 it('explains a refused microphone', async () => {

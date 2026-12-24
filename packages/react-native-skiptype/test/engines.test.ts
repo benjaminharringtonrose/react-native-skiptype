@@ -56,6 +56,8 @@ describe('keyword engine', () => {
       'the boiler make is Worcester Bosch and the pressure was 1.2 hours worked 3 safe to use',
       { boilerMake: 'Worcester Bosch', pressure: 1.2, hours: 3, safe: true },
     ],
+    ['boiler make is Ideal I also changed a part', { boilerMake: 'Ideal' }],
+    ['boiler make is Ideal not safe to use', { boilerMake: 'Ideal', safe: false }],
     // A label only ends an answer when a value follows it.
     ['boiler make is High Pressure Systems', { boilerMake: 'High Pressure Systems' }],
   ])('%s', async (text, expected) => expect(await extract(text)).toEqual(expected));
