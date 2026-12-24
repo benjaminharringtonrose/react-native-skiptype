@@ -4,9 +4,9 @@ const CUT = Symbol();
 /**
  * Parse a JSON object that may have been cut off anywhere.
  *
- * Only the outermost object may be incomplete, and it contains finished values
- * only: a suggestion never appears before its quote has arrived. Text around the
- * object, such as a Markdown fence, is ignored.
+ * Only the outermost object, and a list directly inside it, may be incomplete.
+ * They contain finished values only: a suggestion never appears before its quote
+ * has arrived. Text around the object, such as a Markdown fence, is ignored.
  *
  * Returns `undefined` until an object has started.
  */
@@ -86,7 +86,7 @@ export function parsePartialJson(text: string): Record<string, unknown> | undefi
           return array;
         }
         const child = value(depth + 1);
-        if (child === CUT) return CUT;
+        if (child === CUT) return depth === 1 ? array : CUT;
         array.push(child);
       }
     }

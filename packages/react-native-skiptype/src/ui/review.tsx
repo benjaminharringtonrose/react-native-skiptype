@@ -1,5 +1,6 @@
 import { type JSX, memo, type ReactNode, useState } from 'react';
 import {
+  Image,
   Pressable,
   type StyleProp,
   StyleSheet,
@@ -72,6 +73,11 @@ interface RowProps {
 const Row = memo(function Row({ path, controller, theme, strings, render }: RowProps): ReactNode {
   const suggestion = useSuggestion(controller, path);
   const [editing, setEditing] = useState(false);
+  const source = suggestion?.evidence?.inputId;
+  const photo = useSkiptypeState(controller, (state) => {
+    const input = state.inputs.find(({ id }) => id === source);
+    return input?.kind === 'photo' ? input.uri : undefined;
+  });
   if (!suggestion) return null;
   if (render) return render(suggestion, controller);
 
@@ -130,14 +136,19 @@ const Row = memo(function Row({ path, controller, theme, strings, render }: RowP
         )}
 
         {evidence && !suggestion.edited && (
-          <Text
-            style={[
-              styles.quote,
-              { color: theme.muted, borderColor: theme.border, fontFamily: theme.fontFamily },
-            ]}
-          >
-            {evidence.kind === 'photo' ? `${strings.fromPhoto}: ` : ''}“{evidence.quote}”
-          </Text>
+          <View style={styles.evidence}>
+            {photo && (
+              <Image
+                accessibilityIgnoresInvertColors
+                accessible={false}
+                source={{ uri: photo }}
+                style={[styles.thumbnail, { backgroundColor: theme.sunken }]}
+              />
+            )}
+            <Text style={[styles.quote, { color: theme.muted, fontFamily: theme.fontFamily }]}>
+              {evidence.kind === 'photo' ? `${strings.fromPhoto}: ` : ''}“{evidence.quote}”
+            </Text>
+          </View>
         )}
         {warnings.length > 0 && (
           <View style={styles.flags}>
@@ -271,7 +282,9 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   label: { fontSize: 14, lineHeight: 19 },
   value: { fontSize: 18, lineHeight: 25, fontWeight: '600' },
-  quote: { fontSize: 14, lineHeight: 19, marginTop: 4, fontStyle: 'italic' },
+  evidence: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  thumbnail: { width: 32, height: 32, borderRadius: 6 },
+  quote: { flexShrink: 1, fontSize: 14, lineHeight: 19, fontStyle: 'italic' },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   flag: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   flagText: { fontSize: 13, fontWeight: '600' },

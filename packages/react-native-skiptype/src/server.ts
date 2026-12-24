@@ -1,3 +1,5 @@
+export { type AnthropicOptions, anthropic } from './server/anthropic';
+
 import { buildOutputSchema, buildPrompt, SYSTEM_PROMPT } from './core/prompt';
 import type { WirePhoto, WireRequest } from './core/protocol';
 import type { JsonSchema } from './core/standard';
@@ -10,7 +12,7 @@ export interface GenerateRequest {
   readonly prompt: string;
   /** Photos in the order the prompt names them. */
   readonly photos: readonly WirePhoto[];
-  /** JSON Schema of the reply, for providers with constrained output. Optional keys are used. */
+  /** JSON Schema of the reply, for providers with constrained output. */
   readonly schema: JsonSchema;
   /** Aborts when the user cancels or keeps talking. Pass it on, so you stop paying. */
   readonly signal: AbortSignal;

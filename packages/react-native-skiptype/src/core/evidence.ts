@@ -67,6 +67,12 @@ export function findEvidence(
   raw: RawSuggestion,
   inputs: readonly Input[],
 ): { evidence?: Evidence; grounded: boolean } {
+  if (Array.isArray(raw.quote)) {
+    const [first, ...rest] = raw.quote.map((quote) => findEvidence({ ...raw, quote }, inputs));
+    if (!first) return { grounded: false };
+    // One invented item is enough to make the whole list worth a look.
+    return { ...first, grounded: first.grounded && rest.every((found) => found.grounded) };
+  }
   const quote = typeof raw.quote === 'string' ? raw.quote.trim() : '';
   const needle = normalize(quote).text;
   if (needle.length < 2) return { grounded: false };

@@ -58,7 +58,7 @@ function stringOptions(schema: JsonSchema): string[] | null {
     : null;
 }
 
-function typeOf(schema: JsonSchema): { type: FieldType; options?: string[] } | null {
+function typeOf(schema: JsonSchema): { type: FieldType; options?: string[]; asDate?: true } | null {
   const options = stringOptions(schema);
   if (options) return { type: 'enum', options };
   if (schema.enum || schema.const !== undefined) return null;
@@ -67,6 +67,7 @@ function typeOf(schema: JsonSchema): { type: FieldType; options?: string[] } | n
   if (types.length !== 1) return null;
   switch (types[0]) {
     case 'string':
+      if (schema['x-date']) return { type: 'date', asDate: true };
       if (schema.format === 'date') return { type: 'date' };
       if (schema.format === 'time' || isTimePattern(schema.pattern)) return { type: 'time' };
       if (schema.format === 'date-time') return { type: 'datetime' };
@@ -96,6 +97,19 @@ function bound(value: number | undefined): number | undefined {
   return value === undefined || Math.abs(value) >= Number.MAX_SAFE_INTEGER ? undefined : value;
 }
 
+/** By default Zod throws on types JSON Schema cannot express. Skip those, and mark dates. */
+const ZOD_OPTIONS = {
+  unrepresentable: 'any',
+  override(context: {
+    zodSchema: { _zod?: { def?: { type?: string } } };
+    jsonSchema: Record<string, unknown>;
+  }) {
+    if (context.zodSchema._zod?.def?.type === 'date') {
+      Object.assign(context.jsonSchema, { type: 'string', format: 'date', 'x-date': true });
+    }
+  },
+};
+
 function warn(message: string): void {
   if (process.env.NODE_ENV !== 'production') console.warn(`[skiptype] ${message}`);
 }
@@ -124,7 +138,10 @@ export function getFields(input: SchemaInput, overrides: FieldOverrides = {}): F
         `This ${standard.vendor} schema cannot describe itself as JSON Schema. Use Zod 4.2 or newer, or pass JSON Schema.`,
       );
     }
-    root = standard.jsonSchema.input({ target: 'draft-2020-12' }) as JsonSchema;
+    root = standard.jsonSchema.input({
+      target: 'draft-2020-12',
+      ...(standard.vendor === 'zod' && { libraryOptions: ZOD_OPTIONS }),
+    }) as JsonSchema;
   } else {
     root = input as JsonSchema;
   }

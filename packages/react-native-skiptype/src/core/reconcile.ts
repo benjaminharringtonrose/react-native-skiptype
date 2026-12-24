@@ -2,7 +2,7 @@ import { findEvidence } from './evidence';
 import { getPath, isEmpty, setPath } from './paths';
 import type { StandardJsonSchema, StandardResult } from './standard';
 import type { Field, FieldValue, Flag, Input, RawExtraction, Suggestion } from './types';
-import { coerce, sameValue } from './values';
+import { coerce, fromFormValue, sameValue, toFormValue } from './values';
 
 /** What the user decided about a field, and the engine value they were looking at. */
 export interface Decision {
@@ -53,7 +53,7 @@ export function reconcile(options: ReconcileOptions): Record<string, Suggestion>
     const settled = settle(field, raw, decisions.get(path));
     if (!settled) continue;
     const { value, decision } = settled;
-    const current = getPath(values, path);
+    const current = fromFormValue(getPath(values, path), field);
     if (sameValue(current, value)) continue;
 
     const edited = decision?.value !== undefined;
@@ -129,7 +129,7 @@ export function validate(
     const settled = settle(field, raw, decisions.get(field.path));
     if (!settled) continue;
     paths.push(field.path);
-    candidate = setPath(candidate, field.path, settled.value);
+    candidate = setPath(candidate, field.path, toFormValue(settled.value, field));
   }
 
   const collect = (result: StandardResult): ReadonlyMap<string, string> => {

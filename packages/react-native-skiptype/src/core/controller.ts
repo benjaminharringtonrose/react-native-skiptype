@@ -18,7 +18,7 @@ import {
   type VoiceSession,
   type VoiceSource,
 } from './types';
-import { coerce, sameValue } from './values';
+import { coerce, fromFormValue, sameValue, toFormValue, toIsoDate } from './values';
 
 export interface ExtractInfo {
   readonly engine: string;
@@ -74,6 +74,8 @@ export interface SkiptypeController {
   /** Microphone level from 0 to 1. Kept out of state so it never causes a render. */
   onLevel(listener: (level: number) => void): () => void;
   getFields(): readonly Field[];
+  /** Whether a photo source is configured. */
+  readonly hasPhotos: boolean;
 
   /** Open the microphone. Safe to call from a press handler. */
   listen(): Promise<void>;
@@ -92,7 +94,7 @@ export interface SkiptypeController {
   edit(path: string, value: unknown): void;
   /** Write included suggestions to the form and return them. */
   apply(): Readonly<Record<string, FieldValue>>;
-  /** Put back the values that `apply()` replaced. */
+  /** Put back the values that `apply()` replaced, except where the user has typed since. */
   undo(): void;
   /** Stop whatever is running, keeping suggestions that have already arrived. */
   cancel(): void;
@@ -131,12 +133,6 @@ const FINAL_TRANSCRIPT_MS = 1500;
 const defaultInclude: IncludePolicy = (suggestion) => suggestion.flags.length === 0;
 const defaultSetValueOptions = { shouldDirty: true, shouldTouch: true, shouldValidate: true };
 
-function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /**
  * Runs that would give the engine the same information share a key. Recognizers
  * often fix capitals and punctuation at the very end, which should not throw away
@@ -174,7 +170,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   let raw: RawExtraction = {};
   let validation = 0;
   const decisions = new Map<string, Decision>();
-  let undoStack: Array<readonly [path: string, value: unknown]> = [];
+  let undoStack: Array<{ field: Field; before: unknown; written: FieldValue }> = [];
 
   const set = (patch: Partial<SkiptypeState>): void => {
     state = { ...state, ...patch };
@@ -314,8 +310,10 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     const request: ExtractRequest = {
       fields: all,
       inputs,
-      values: Object.fromEntries(all.map((field) => [field.path, getPath(values, field.path)])),
-      today: today(),
+      values: Object.fromEntries(
+        all.map((field) => [field.path, fromFormValue(getPath(values, field.path), field)]),
+      ),
+      today: toIsoDate(new Date()),
       ...(options.instructions && { instructions: options.instructions }),
       ...(options.locale && { locale: options.locale }),
     };
@@ -470,6 +468,9 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       return () => void levelListeners.delete(listener);
     },
     getFields: loadFields,
+    get hasPhotos() {
+      return options.photos !== undefined;
+    },
 
     async listen() {
       if (voice) return;
@@ -590,9 +591,13 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       abandon(run);
       const before = options.form.getValues();
       const writeOptions = options.setValueOptions ?? defaultSetValueOptions;
-      undoStack = included.map(({ path }) => [path, getPath(before, path)]);
-      for (const { path, value } of included) {
-        options.form.setValue(path, value, writeOptions);
+      undoStack = included.map(({ path, field, value }) => ({
+        field,
+        before: getPath(before, path),
+        written: value,
+      }));
+      for (const { path, field, value } of included) {
+        options.form.setValue(path, toFormValue(value, field), writeOptions);
         applied[path] = value;
       }
       set({ status: 'applied', error: null });
@@ -603,8 +608,11 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     undo() {
       if (state.status !== 'applied') return;
       const writeOptions = options.setValueOptions ?? defaultSetValueOptions;
-      for (const [path, value] of undoStack.reverse()) {
-        options.form.setValue(path, value, writeOptions);
+      const now = options.form.getValues();
+      for (const { field, before, written } of undoStack) {
+        // Whatever the user typed since then is theirs. Leave it alone.
+        const current = fromFormValue(getPath(now, field.path), field);
+        if (sameValue(current, written)) options.form.setValue(field.path, before, writeOptions);
       }
       undoStack = [];
       set({ status: 'review' });

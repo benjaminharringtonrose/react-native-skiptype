@@ -30,11 +30,13 @@ export interface Field {
   readonly required?: boolean;
   readonly minimum?: number;
   readonly maximum?: number;
+  /** The form stores a `Date`, so write one. Suggestions still use ISO strings. */
+  readonly asDate?: boolean;
 }
 
 /** Per-field overrides, or `false` to keep a field away from Skiptype entirely. */
 export type FieldOverride =
-  false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type'>>;
+  false | Partial<Pick<Field, 'label' | 'hint' | 'optionLabels' | 'type' | 'asDate'>>;
 
 export interface SpeechInput {
   readonly kind: 'speech' | 'text';
@@ -63,8 +65,8 @@ export type Input = SpeechInput | PhotoInput;
 /** One field as reported by an engine, before Skiptype has checked it. */
 export interface RawSuggestion {
   readonly value: unknown;
-  /** The exact words or printed text the value came from. */
-  readonly quote?: string;
+  /** The exact words or printed text the value came from. A list can have one per item. */
+  readonly quote?: string | readonly string[];
   /** The `id` of the input the quote came from. */
   readonly from?: string;
   /** `false` when the engine is guessing. */

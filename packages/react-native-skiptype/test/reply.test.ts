@@ -1,0 +1,158 @@
+import { z } from 'zod';
+import {
+  buildOutputSchema,
+  createSkiptype,
+  type Field,
+  getFields,
+  parseReply,
+  type RawExtraction,
+} from '../src/core';
+import { coerce } from '../src/core/values';
+import { createMockEngine, createMockForm } from '../src/testing';
+
+const fields: Field[] = [
+  { path: 'make', type: 'string', label: 'Make' },
+  { path: 'work', type: 'enum[]', label: 'Work', options: ['flue_clean', 'repair'] },
+];
+const entry = (path: string, value: string, extra = {}) => ({
+  path,
+  quote: value,
+  value,
+  ...extra,
+});
+
+describe('parseReply', () => {
+  it('collects list items and lets the last word win elsewhere', () => {
+    const text = JSON.stringify({
+      entries: [
+        entry('make', 'Ideal'),
+        entry('work', 'repair', { sure: false }),
+        entry('work', 'flue clean'),
+        entry('make', 'Vaillant'),
+        { value: 'no path' },
+      ],
+    });
+    expect(parseReply(text, fields)).toEqual({
+      make: { quote: 'Vaillant', value: 'Vaillant' },
+      work: {
+        quote: ['repair', 'flue clean'],
+        value: ['repair', 'flue clean'],
+        sure: false,
+      },
+    });
+  });
+
+  it('shows only finished entries, whatever the cut', () => {
+    const entries = [entry('make', 'Vaillant {x}'), entry('work', 'repair')];
+    const text = JSON.stringify({ entries });
+    for (let end = 0; end < text.length; end++) {
+      const partial = parseReply(text.slice(0, end), fields) ?? {};
+      for (const [path, found] of Object.entries(partial)) {
+        expect({ path, ...found }).toEqual(entries.find((e) => e.path === path));
+      }
+    }
+    expect(Object.keys(parseReply(text.slice(0, -3), fields) ?? {})).toEqual(['make']);
+  });
+
+  it('is undefined when there is no list', () => {
+    expect(parseReply('Sorry, no.', fields)).toBeUndefined();
+    expect(parseReply('{"make":{"value":"x"}}', fields)).toBeUndefined();
+  });
+
+  it('keeps the schema the same size for any number of fields', () => {
+    const request = { fields, inputs: [], values: {}, today: '2026-01-31' };
+    const optional = (schema: string) => schema.split('"type"').length;
+    const many = Array.from({ length: 80 }, (_, i) => ({ ...fields[0], path: `f${i}` }) as Field);
+    expect(optional(JSON.stringify(buildOutputSchema({ ...request, fields: many })))).toBe(
+      optional(JSON.stringify(buildOutputSchema(request))),
+    );
+  });
+});
+
+describe('values people actually say', () => {
+  const number: Field = { path: 'n', type: 'number', label: 'N' };
+  test.each([
+    ['1,250', 1250],
+    ['£40', 40],
+    ['2.5 hours', 2.5],
+    ['-3', -3],
+    ['1,250,000.50', 1250000.5],
+    ['3-4', undefined],
+    ['1.2.3', undefined],
+    ['12,34', undefined],
+    ['about', undefined],
+    ['', undefined],
+  ])('reads %p as %p', (text, expected) => {
+    expect(coerce(text, number)).toBe(expected);
+  });
+
+  it('matches options however they are written', () => {
+    expect(coerce(['Flue Clean', 'flue-clean', 'REPAIR'], fields[1] as Field)).toEqual([
+      'flue_clean',
+      'repair',
+    ]);
+  });
+});
+
+describe('z.date()', () => {
+  const schema = z.object({ due: z.date(), note: z.string().optional(), extra: z.any() });
+  const raw: RawExtraction = { due: { value: '2026-03-04', quote: 'the fourth of March' } };
+
+  it('is read as a date field instead of throwing', () => {
+    const [due] = getFields(schema, { extra: false });
+    expect(due).toMatchObject({ path: 'due', type: 'date', asDate: true });
+  });
+
+  it('writes, compares and restores real dates', async () => {
+    const old = new Date(2026, 0, 2);
+    const form = createMockForm({ due: old });
+    const engine = createMockEngine(raw);
+    const skiptype = createSkiptype({ schema, form, engine, fields: { extra: false } });
+    await skiptype.addText('Due the fourth of March');
+
+    expect(engine.requests[0]?.values).toMatchObject({ due: '2026-01-02' });
+    expect(skiptype.getState().suggestions.due).toMatchObject({
+      value: '2026-03-04',
+      flags: ['overwrites'],
+    });
+    skiptype.include('due');
+    skiptype.apply();
+    expect(form.values.due).toEqual(new Date(2026, 2, 4));
+    skiptype.undo();
+    expect(form.values.due).toBe(old);
+  });
+});
+
+describe('undo', () => {
+  it('leaves alone what the user typed after applying', async () => {
+    const form = createMockForm({ make: '', model: '' });
+    const skiptype = createSkiptype({
+      schema: z.object({ make: z.string(), model: z.string() }),
+      form,
+      engine: createMockEngine({
+        make: { value: 'Ideal', quote: 'Ideal' },
+        model: { value: 'Logic', quote: 'Logic' },
+      }),
+    });
+    await skiptype.addText('Ideal Logic');
+    skiptype.apply();
+    form.setValue('model', 'Logic Max');
+    skiptype.undo();
+    expect(form.values).toEqual({ make: '', model: 'Logic Max' });
+  });
+});
+
+it('flags a list when any of its quotes was never said', async () => {
+  const skiptype = createSkiptype({
+    schema: fields,
+    form: createMockForm(),
+    engine: createMockEngine({
+      work: { value: ['repair', 'flue_clean'], quote: ['a repair', 'flue clean'] },
+    }),
+  });
+  await skiptype.addText('It was a repair');
+  expect(skiptype.getState().suggestions.work).toMatchObject({
+    flags: ['ungrounded'],
+    evidence: { quote: 'a repair' },
+  });
+});

@@ -219,26 +219,28 @@ describe('createOnDeviceEngine', () => {
     today: '2026-01-31',
   };
 
-  it('gives the model safe keys and maps them back, while streaming too', async () => {
+  it('streams and returns entries keyed by path', async () => {
+    const bo = { path: 'customer.name', quote: 'Bo', value: 'Bo' };
     mockModel.generateAsync.mockImplementation(
       async (_: string, options: { onUpdate(update: { text: string }): void }) => {
-        options.onUpdate({ text: '{"customer_name":{"value":"Bo","quote":"Bo"},"cust' });
+        options.onUpdate({ text: `{"entries":[${JSON.stringify(bo)},{"path":"cust` });
         options.onUpdate({ text: '' });
-        return {
-          value: { customer_name: { value: 'Bo' }, customer_name_2: { value: 'Cy' }, x: {} },
-        };
+        return { value: { entries: [bo, { path: 'customer_name', quote: 'Cy', value: 'Cy' }] } };
       },
     );
     const onPartial = jest.fn();
     const signal = new AbortController().signal;
     await expect(createOnDeviceEngine().extract(request, { signal, onPartial })).resolves.toEqual({
-      'customer.name': { value: 'Bo' },
-      customer_name: { value: 'Cy' },
+      'customer.name': { quote: 'Bo', value: 'Bo' },
+      customer_name: { quote: 'Cy', value: 'Cy' },
     });
-    expect(onPartial.mock.calls).toEqual([[{ 'customer.name': { value: 'Bo', quote: 'Bo' } }]]);
+    expect(onPartial.mock.calls).toEqual([[{ 'customer.name': { quote: 'Bo', value: 'Bo' } }]]);
     const [prompt, options] = mockModel.generateAsync.mock.calls[0];
     expect(prompt).toContain('Current value: "Ann"');
-    expect(Object.keys(options.schema.properties)).toEqual(['customer_name', 'customer_name_2']);
+    expect(options.schema.properties.entries.items.properties.path.enum).toEqual([
+      'customer.name',
+      'customer_name',
+    ]);
     expect(options.images).toEqual([{ uri: 'file://x.jpg', label: 'photo-1' }]);
   });
 
@@ -250,6 +252,8 @@ describe('createOnDeviceEngine', () => {
     mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('unsupported'));
     await expect(engine.isAvailable?.(request)).resolves.toBe(false);
     mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('unknown'));
+    await expect(engine.isAvailable?.(request)).resolves.toBe(false);
+    mockModel.getAvailabilityAsync.mockResolvedValueOnce(available('supported'));
     await expect(engine.isAvailable?.(request)).resolves.toBe(true);
   });
 

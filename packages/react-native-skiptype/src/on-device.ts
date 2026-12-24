@@ -1,7 +1,12 @@
 import { generateAsync, getAvailabilityAsync, type ModelSchema, prepareAsync } from 'expo-ai';
-import { parsePartialJson } from './core/partial-json';
-import { buildOutputSchema, buildPrompt, getPhotos, SYSTEM_PROMPT } from './core/prompt';
-import type { Engine, ExtractRequest, RawExtraction } from './core/types';
+import {
+  buildOutputSchema,
+  buildPrompt,
+  getPhotos,
+  parseReply,
+  SYSTEM_PROMPT,
+} from './core/prompt';
+import type { Engine } from './core/types';
 
 export interface OnDeviceEngineOptions {
   /** Let Android download Gemini Nano when it is missing. Default false. */
@@ -26,7 +31,9 @@ export function createOnDeviceEngine(options: OnDeviceEngineOptions = {}): Engin
       const needsImages = getPhotos(request).length > 0;
       const availability = await getAvailabilityAsync();
       if (availability.status !== 'available') return false;
-      return !needsImages || availability.capabilities.images !== 'unsupported';
+      // Some models ignore images without saying so, and then invent answers.
+      // Android reports `unknown` for those, so only a clear yes counts.
+      return !needsImages || availability.capabilities.images === 'supported';
     },
 
     async warmup() {
@@ -34,48 +41,20 @@ export function createOnDeviceEngine(options: OnDeviceEngineOptions = {}): Engin
     },
 
     async extract(request, { signal, onPartial }) {
-      const { renamed, restore } = renameFields(request);
       const photos = getPhotos(request);
-      const result = await generateAsync(buildPrompt(renamed), {
+      const result = await generateAsync(buildPrompt(request), {
         instructions: SYSTEM_PROMPT,
-        schema: buildOutputSchema(renamed) as ModelSchema,
+        schema: buildOutputSchema(request) as ModelSchema,
         signal,
         onUpdate: ({ text }) => {
-          const partial = parsePartialJson(text);
-          if (partial) onPartial(restore(partial as RawExtraction));
+          const partial = parseReply(text, request.fields);
+          if (partial) onPartial(partial);
         },
         ...(photos.length > 0 && {
           images: photos.map((photo) => ({ uri: photo.uri, label: photo.id })),
         }),
       });
-      return restore(result.value as unknown as RawExtraction);
+      return parseReply(JSON.stringify(result.value), request.fields) ?? {};
     },
-  };
-}
-
-/** Native schema builders expect identifier-like keys, so `customer.name` needs an alias. */
-function renameFields(request: ExtractRequest): {
-  renamed: ExtractRequest;
-  restore: (raw: RawExtraction) => RawExtraction;
-} {
-  const paths = new Map<string, string>();
-  const values: Record<string, unknown> = {};
-  const fields = request.fields.map((field) => {
-    const base = field.path.replace(/\W/g, '_');
-    let alias = base;
-    for (let n = 2; paths.has(alias); n++) alias = `${base}_${n}`;
-    paths.set(alias, field.path);
-    values[alias] = request.values[field.path];
-    return { ...field, path: alias };
-  });
-  return {
-    renamed: { ...request, fields, values },
-    restore: (raw) =>
-      Object.fromEntries(
-        Object.entries(raw).flatMap(([alias, suggestion]) => {
-          const path = paths.get(alias);
-          return path ? [[path, suggestion]] : [];
-        }),
-      ),
   };
 }

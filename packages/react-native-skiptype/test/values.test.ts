@@ -103,9 +103,9 @@ describe('findEvidence', () => {
     ).toBe(true);
   });
 
-  it('always reports a range that contains the quoted words', () => {
+  it('always reports a range that contains the quoted words', async () => {
     const word = fc.stringMatching(/^[a-zA-ZÀ-ÖØ-öø-ž0-9]{1,8}$/);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(word, { minLength: 1, maxLength: 12 }),
         fc.nat(),

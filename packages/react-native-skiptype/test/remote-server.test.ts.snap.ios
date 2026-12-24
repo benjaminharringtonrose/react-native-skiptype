@@ -16,72 +16,41 @@ exports[`remote engine and server handler together round-trips a plain reply 2`]
 {
   "additionalProperties": false,
   "properties": {
-    "hours": {
-      "additionalProperties": false,
-      "description": "Hours. On site",
-      "properties": {
-        "quote": {
-          "type": "string",
+    "entries": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "enum": [
+              "make",
+              "hours",
+              "work",
+            ],
+            "type": "string",
+          },
+          "quote": {
+            "type": "string",
+          },
+          "sure": {
+            "type": "boolean",
+          },
+          "value": {
+            "type": "string",
+          },
         },
-        "sure": {
-          "type": "boolean",
-        },
-        "value": {
-          "minimum": 0,
-          "type": "number",
-        },
+        "required": [
+          "path",
+          "quote",
+          "value",
+        ],
+        "type": "object",
       },
-      "required": [
-        "value",
-        "quote",
-      ],
-      "type": "object",
-    },
-    "make": {
-      "additionalProperties": false,
-      "description": "Make",
-      "properties": {
-        "quote": {
-          "type": "string",
-        },
-        "sure": {
-          "type": "boolean",
-        },
-        "value": {
-          "type": "string",
-        },
-      },
-      "required": [
-        "value",
-        "quote",
-      ],
-      "type": "object",
-    },
-    "work": {
-      "additionalProperties": false,
-      "description": "Work",
-      "properties": {
-        "quote": {
-          "type": "string",
-        },
-        "sure": {
-          "type": "boolean",
-        },
-        "value": {
-          "enum": [
-            "a",
-            "b",
-          ],
-          "type": "string",
-        },
-      },
-      "required": [
-        "value",
-        "quote",
-      ],
-      "type": "object",
+      "type": "array",
     },
   },
+  "required": [
+    "entries",
+  ],
   "type": "object",
 }
 `;

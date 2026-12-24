@@ -7,7 +7,7 @@ export {
 } from './core/controller';
 export { type FieldOverrides, getFields, type SchemaInput } from './core/fields';
 export { parsePartialJson } from './core/partial-json';
-export { buildOutputSchema, buildPrompt, SYSTEM_PROMPT } from './core/prompt';
+export { buildOutputSchema, buildPrompt, parseReply, SYSTEM_PROMPT } from './core/prompt';
 export type { IncludePolicy } from './core/reconcile';
 export type { JsonSchema, StandardJsonSchema } from './core/standard';
 export * from './core/types';

@@ -1,6 +1,6 @@
-import { parsePartialJson } from '../core/partial-json';
+import { parseReply } from '../core/prompt';
 import type { WireRequest } from '../core/protocol';
-import { type Engine, type RawExtraction, SkiptypeError } from '../core/types';
+import { type Engine, SkiptypeError } from '../core/types';
 
 export interface RemoteEngineOptions {
   /** Your endpoint, served by `createSkiptypeHandler`. */
@@ -121,15 +121,15 @@ export function createRemoteEngine(options: RemoteEngineOptions): Engine {
       }
 
       const text = await read(response, (partial) => {
-        const parsed = parsePartialJson(partial);
-        if (parsed) onPartial(parsed as RawExtraction);
+        const parsed = parseReply(partial, request.fields);
+        if (parsed) onPartial(parsed);
       });
-      const result = parsePartialJson(text);
+      const result = parseReply(text, request.fields);
       // A cut-off reply would silently lose fields, so it counts as a failure.
       if (!result || !/\}\s*(```)?\s*$/.test(text)) {
         throw new SkiptypeError('bad-response', 'The server reply was not complete JSON.', text);
       }
-      return result as RawExtraction;
+      return result;
     },
   };
 }

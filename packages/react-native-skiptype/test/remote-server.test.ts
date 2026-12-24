@@ -1,5 +1,5 @@
 import { createRemoteEngine, type ExtractRequest, type RemoteEngineOptions } from '../src/core';
-import { createSkiptypeHandler, type SkiptypeHandlerOptions } from '../src/server';
+import { anthropic, createSkiptypeHandler, type SkiptypeHandlerOptions } from '../src/server';
 
 const REQUEST: ExtractRequest = {
   fields: [
@@ -22,6 +22,11 @@ const REPLY = {
   hours: { value: 2, quote: 'two hours' },
 };
 
+/** The same reply the way a model writes it. */
+const WIRE = JSON.stringify({
+  entries: Object.entries(REPLY).map(([path, { value, quote }]) => ({ path, quote, value })),
+});
+
 const chunks = (text: string, size: number) =>
   Array.from({ length: Math.ceil(text.length / size) }, (_, i) =>
     text.slice(i * size, (i + 1) * size),
@@ -36,7 +41,7 @@ function connect(
   handler: Partial<SkiptypeHandlerOptions> = {},
   engine: Partial<RemoteEngineOptions> = {},
 ) {
-  const generate = jest.fn(async (_: unknown) => JSON.stringify(REPLY));
+  const generate = jest.fn(async (_: unknown) => WIRE);
   const handle = createSkiptypeHandler({ generate, authorize: () => true, ...handler } as never);
   const fetch = jest.fn((url: string, init: object) => handle(new Request(url, init)));
   const remote = createRemoteEngine({
@@ -66,7 +71,7 @@ describe('remote engine and server handler together', () => {
   });
 
   it('streams suggestions as they are generated', async () => {
-    const { remote } = connect({ generate: () => stream(JSON.stringify(REPLY)) });
+    const { remote } = connect({ generate: () => stream(WIRE) });
     const onPartial = jest.fn();
     await expect(remote.extract(REQUEST, context(onPartial))).resolves.toEqual(REPLY);
     expect(onPartial.mock.calls[0][0]).toEqual({ make: REPLY.make });
@@ -112,7 +117,7 @@ describe('remote engine', () => {
     });
 
   it('retries a busy server once', async () => {
-    const fetch = respond(new Response('', { status: 503 }), Response.json(REPLY));
+    const fetch = respond(new Response('', { status: 503 }), new Response(WIRE));
     const { remote } = connect({}, { fetch: fetch as never });
     await expect(remote.extract(REQUEST, context())).resolves.toEqual(REPLY);
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -149,7 +154,7 @@ describe('remote engine', () => {
   });
 
   it('treats a cut-off reply as a failure, not as fewer fields', async () => {
-    const cut = JSON.stringify(REPLY).slice(0, -20);
+    const cut = WIRE.slice(0, -20);
     const { remote } = connect({ generate: async () => cut });
     await expect(remote.extract(REQUEST, context())).rejects.toMatchObject({
       code: 'bad-response',
@@ -161,7 +166,7 @@ describe('remote engine', () => {
   });
 
   it('works without streaming support', async () => {
-    const fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify(REPLY) });
+    const fetch = async () => ({ ok: true, status: 200, text: async () => WIRE });
     const { remote } = connect({}, { fetch });
     await expect(remote.extract(REQUEST, context())).resolves.toEqual(REPLY);
   });
@@ -183,6 +188,71 @@ describe('remote engine', () => {
       remote.extract(REQUEST, { signal: abort.signal, onPartial: jest.fn() }),
     ).rejects.toMatchObject({ code: 'engine-failed' });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('anthropic', () => {
+  const event = (data: object) => `event: x\ndata: ${JSON.stringify(data)}\n\n`;
+  const text = (value: string) =>
+    event({ type: 'content_block_delta', delta: { type: 'text_delta', text: value } });
+  const stop = (reason: string) =>
+    event({ type: 'message_delta', delta: { stop_reason: reason } }) +
+    event({ type: 'message_stop' });
+  const answer = (body: string, status = 200) =>
+    jest.fn(async (_url: string, _init: RequestInit) => {
+      // Cut at awkward places, as a network does.
+      const parts = chunks(body, 11).map((part) => new TextEncoder().encode(part));
+      const stream = new ReadableStream({
+        pull(controller) {
+          const part = parts.shift();
+          if (part) controller.enqueue(part);
+          else controller.close();
+        },
+      });
+      return new Response(stream, { status });
+    });
+  const ask = (fetch: unknown) =>
+    connect({ generate: anthropic({ apiKey: 'key', fetch: fetch as never }) }).remote;
+
+  it('streams a reply, skipping thinking and pings', async () => {
+    const fetch = answer(
+      event({ type: 'ping' }) +
+        event({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'x' } }) +
+        text(WIRE.slice(0, 30)) +
+        text(WIRE.slice(30)) +
+        stop('end_turn'),
+    );
+    const inputs = [
+      ...REQUEST.inputs,
+      { kind: 'photo', id: 'photo-2', uri: 'file://x', base64: 'AAAA' } as const,
+    ];
+    await expect(ask(fetch).extract({ ...REQUEST, inputs }, context())).resolves.toEqual(REPLY);
+
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.anthropic.com/v1/messages');
+    const body = JSON.parse(init.body as string);
+    expect(body).toMatchObject({ model: 'claude-haiku-5-5', stream: true });
+    expect(body.messages[0].content.map((part: { type: string }) => part.type)).toEqual([
+      'text',
+      'image',
+      'text',
+    ]);
+    // The API answers 400 to these.
+    expect(JSON.stringify(body.output_config.format.schema)).not.toMatch(/minimum|maximum|oneOf/);
+    expect(body).not.toHaveProperty('temperature');
+  });
+
+  test.each([
+    ['a refusal', text(WIRE) + stop('refusal')],
+    ['a full token budget', text(WIRE) + stop('max_tokens')],
+    ['a lost connection', text(WIRE)],
+    ['an error event', text(WIRE) + event({ type: 'error', error: { message: 'overloaded' } })],
+  ])('treats %s as a failure', async (_, body) => {
+    await expect(ask(answer(body)).extract(REQUEST, context())).rejects.toThrow();
+  });
+
+  it('reports a bad key as a server failure', async () => {
+    await expect(ask(answer('bad key', 401)).extract(REQUEST, context())).rejects.toThrow('502');
   });
 });
 
@@ -290,7 +360,7 @@ describe('server handler', () => {
     const { remote } = connect({
       onError,
       async *generate() {
-        yield '{"make":';
+        yield '{"entries":';
         throw new Error('lost');
       },
     } as never);

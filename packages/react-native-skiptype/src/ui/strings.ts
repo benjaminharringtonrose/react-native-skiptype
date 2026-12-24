@@ -14,6 +14,8 @@ export interface SkiptypeStrings {
   speak: string;
   stop: string;
   takePhoto: string;
+  useCamera: string;
+  useLibrary: string;
   undo: string;
   retry: string;
   cancel: string;
@@ -53,6 +55,8 @@ export const defaultStrings: SkiptypeStrings = {
   speak: 'Fill by voice',
   stop: 'Stop listening',
   takePhoto: 'Fill from a photo',
+  useCamera: 'Take a photo',
+  useLibrary: 'Choose a photo',
   undo: 'Undo',
   retry: 'Try again',
   cancel: 'Cancel',

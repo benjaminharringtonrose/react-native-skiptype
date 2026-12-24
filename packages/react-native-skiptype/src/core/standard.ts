@@ -16,7 +16,10 @@ export interface StandardJsonSchema {
     readonly vendor: string;
     readonly validate?: (value: unknown) => StandardResult | Promise<StandardResult>;
     readonly jsonSchema: {
-      readonly input: (options: { readonly target: 'draft-2020-12' }) => Record<string, unknown>;
+      readonly input: (options: {
+        readonly target: 'draft-2020-12';
+        readonly libraryOptions?: Record<string, unknown>;
+      }) => Record<string, unknown>;
     };
   };
 }
@@ -40,4 +43,6 @@ export interface JsonSchema {
   readonly allOf?: readonly JsonSchema[];
   readonly $ref?: string;
   readonly $defs?: Readonly<Record<string, JsonSchema>>;
+  /** Added by Skiptype to `z.date()`, which JSON Schema has no word for. */
+  readonly 'x-date'?: boolean;
 }

@@ -38,17 +38,21 @@ describe('parsePartialJson', () => {
   });
 
   it('gives up on absurd nesting instead of overflowing the stack', () => {
-    expect(parsePartialJson(`{"a":${'['.repeat(100_000)}`)).toEqual({});
+    expect(parsePartialJson(`{"a":${'['.repeat(100_000)}`)).toEqual({ a: [] });
   });
 
-  it('only ever reports values from the final object, wherever the text is cut', () => {
+  it('only ever reports values from the final object, wherever the text is cut', async () => {
     const key = fc.string({ minLength: 1 }).filter((k) => k !== '__proto__');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.dictionary(key, fc.jsonValue()), fc.nat(), (object, cut) => {
         const text = JSON.stringify(object);
         const partial = parsePartialJson(text.slice(0, cut % (text.length + 1))) ?? {};
         const whole = JSON.parse(text);
-        for (const [name, value] of Object.entries(partial)) expect(value).toEqual(whole[name]);
+        for (const [name, value] of Object.entries(partial)) {
+          // A list directly inside the object may still be growing.
+          const sofar = Array.isArray(value) ? whole[name].slice(0, value.length) : whole[name];
+          expect(value).toEqual(sofar);
+        }
       }),
       { numRuns: 500 },
     );

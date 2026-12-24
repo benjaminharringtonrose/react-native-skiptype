@@ -1,11 +1,11 @@
 import type { JSX } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { SkiptypeBar } from './bar';
+import { SkiptypeBar, type SkiptypeBarProps } from './bar';
 import { SkiptypeSheet, type SkiptypeSheetProps } from './sheet';
 
 export interface SkiptypeProps extends SkiptypeSheetProps {
-  /** Hide the camera button. */
-  camera?: boolean;
+  /** What the camera button opens, or `false` to hide it. Default `ask`. */
+  camera?: SkiptypeBarProps['camera'];
   /** Style of the bar. */
   style?: StyleProp<ViewStyle>;
 }
@@ -22,7 +22,7 @@ export function Skiptype({ camera, style, ...shared }: SkiptypeProps): JSX.Eleme
         strings={strings}
         style={style}
       />
-      <SkiptypeSheet {...shared} />
+      <SkiptypeSheet camera={camera} {...shared} />
     </>
   );
 }

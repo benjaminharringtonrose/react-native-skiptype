@@ -4,6 +4,7 @@ import {
   type ExpoSpeechRecognitionOptions,
   ExpoSpeechRecognitionModule as Speech,
 } from 'expo-speech-recognition';
+import { Platform } from 'react-native';
 import { type PhotoSource, SkiptypeError, type VoiceSource } from './core/types';
 
 export interface ExpoVoiceOptions {
@@ -66,7 +67,8 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
       try {
         Speech.start({
           interimResults: true,
-          continuous: true,
+          // Android 12 and older cannot, and end at the first long pause instead.
+          continuous: Platform.OS !== 'android' || Number(Platform.Version) >= 33,
           addsPunctuation: true,
           contextualStrings: vocabulary.slice(0, 100),
           requiresOnDeviceRecognition: options.onDevice ?? false,

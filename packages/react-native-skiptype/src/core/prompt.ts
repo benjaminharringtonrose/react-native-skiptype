@@ -1,6 +1,7 @@
+import { parsePartialJson } from './partial-json';
 import { isEmpty } from './paths';
 import type { JsonSchema } from './standard';
-import type { ExtractRequest, Field, PhotoInput } from './types';
+import type { ExtractRequest, Field, PhotoInput, RawExtraction, RawSuggestion } from './types';
 
 /**
  * Constant, so providers that cache prompt prefixes only process it once.
@@ -9,9 +10,10 @@ import type { ExtractRequest, Field, PhotoInput } from './types';
  */
 export const SYSTEM_PROMPT = `You fill in form fields from what a person said, typed or photographed.
 
-Reply with one JSON object and nothing else. Each key is a field name. Each value is an object with these keys, in this order:
-- "value": the field's value, in the type the field asks for.
+Reply with one JSON object and nothing else: {"entries": [...]}. Add one entry for each value you find, with these keys, in this order:
+- "path": the field's name.
 - "quote": the shortest exact words the value came from. Copy them character for character from the text, or from the print in the photo. Never paraphrase.
+- "value": the field's value as text, in the form the field asks for. For a list field, add one entry per item and repeat the path.
 - "from": the name of the input containing the quote. Include it only when there is more than one input.
 - "sure": false. Include it only when the words are ambiguous, partly unreadable, or you had to guess.
 
@@ -64,45 +66,61 @@ export function getPhotos(request: ExtractRequest): PhotoInput[] {
   return request.inputs.filter((input) => input.kind === 'photo');
 }
 
-function valueSchema(field: Field): JsonSchema {
-  switch (field.type) {
-    case 'number':
-    case 'integer':
-      return {
-        type: field.type,
-        ...(field.minimum !== undefined && { minimum: field.minimum }),
-        ...(field.maximum !== undefined && { maximum: field.maximum }),
-      };
-    case 'boolean':
-      return { type: 'boolean' };
-    case 'enum':
-      return { type: 'string', enum: field.options };
-    case 'enum[]':
-      return { type: 'array', items: { type: 'string', enum: field.options } };
-    case 'string[]':
-      return { type: 'array', items: { type: 'string' } };
-    default:
-      return { type: 'string' };
-  }
-}
-
-/** JSON Schema for the reply, for models that support constrained output. */
+/**
+ * JSON Schema for the reply, for models that support constrained output.
+ *
+ * It is a flat list on purpose. An object with one optional key per field runs
+ * into providers' limits on optional keys, and some models can only write keys
+ * in schema order, so they lose whatever they notice late.
+ */
 export function buildOutputSchema(request: ExtractRequest): JsonSchema {
   const many = request.inputs.length > 1;
-  const properties: Record<string, JsonSchema> = {};
-  for (const field of request.fields) {
-    properties[field.path] = {
-      type: 'object',
-      description: field.hint ? `${field.label}. ${field.hint}` : field.label,
-      properties: {
-        value: valueSchema(field),
-        quote: { type: 'string' },
-        ...(many && { from: { type: 'string', enum: request.inputs.map((input) => input.id) } }),
-        sure: { type: 'boolean' },
-      },
-      required: ['value', 'quote'],
-      additionalProperties: false,
-    } as JsonSchema;
+  const entry = {
+    type: 'object',
+    properties: {
+      path: { type: 'string', enum: request.fields.map((field) => field.path) },
+      quote: { type: 'string' },
+      value: { type: 'string' },
+      ...(many && { from: { type: 'string', enum: request.inputs.map((input) => input.id) } }),
+      sure: { type: 'boolean' },
+    },
+    required: ['path', 'quote', 'value', ...(many ? ['from'] : [])],
+    additionalProperties: false,
+  };
+  return {
+    type: 'object',
+    properties: { entries: { type: 'array', items: entry } },
+    required: ['entries'],
+    additionalProperties: false,
+  } as JsonSchema;
+}
+
+/**
+ * Read a reply that follows `buildOutputSchema`, finished or still arriving.
+ * Returns `undefined` when there is no list of entries in it.
+ */
+export function parseReply(text: string, fields: readonly Field[]): RawExtraction | undefined {
+  const entries = parsePartialJson(text)?.entries;
+  if (!Array.isArray(entries)) return undefined;
+
+  const lists = new Set(fields.filter((f) => f.type.endsWith('[]')).map((f) => f.path));
+  const result = new Map<string, RawSuggestion>();
+  for (const entry of entries) {
+    if (typeof entry?.path !== 'string') continue;
+    const { path, ...suggestion } = entry as RawSuggestion & { path: string };
+    const earlier = lists.has(path) ? result.get(path) : undefined;
+    // List fields arrive one item at a time. For the rest, the last word counts.
+    result.set(
+      path,
+      earlier
+        ? {
+            ...suggestion,
+            value: [earlier.value, suggestion.value].flat(),
+            quote: [earlier.quote ?? '', suggestion.quote ?? ''].flat(),
+            ...(earlier.sure === false && { sure: false }),
+          }
+        : suggestion,
+    );
   }
-  return { type: 'object', properties, additionalProperties: false } as JsonSchema;
+  return Object.fromEntries(result);
 }
