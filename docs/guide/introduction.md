@@ -1,6 +1,6 @@
 # What it does
 
-Forms on phones are slow. Someone standing next to a boiler with cold hands would rather say what they did than type it into ten fields.
+Forms on phones are slow. Someone signing up would rather say who they are than type it into ten fields.
 
 Skiptype lets them. They speak, and your existing form fills in.
 

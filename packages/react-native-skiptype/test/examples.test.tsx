@@ -9,7 +9,7 @@ import { InlineReviewScreen } from '../../../docs/snippets/inline-review';
 import { ollama } from '../../../docs/snippets/ollama';
 import QuickStart from '../../../docs/snippets/quick-start';
 import ReviewScreen from '../../../docs/snippets/review-screen';
-import { emptyVisit, type Visit, visitSchema } from '../../../docs/snippets/schema';
+import { emptyProfile, type Profile, profileSchema } from '../../../docs/snippets/schema';
 import { StateScreen } from '../../../docs/snippets/state-screen';
 import { StepsScreen } from '../../../docs/snippets/steps';
 import { StillNeeded } from '../../../docs/snippets/still-needed';
@@ -26,7 +26,7 @@ import {
 import { createSkiptypeHandler } from '../src/server';
 import { createMockEngine, createMockForm, createMockVoice, type MockVoice } from '../src/testing';
 // The test shown in the docs, run as it is.
-import '../../../docs/snippets/visit-screen.test';
+import '../../../docs/snippets/profile-screen.test';
 
 // The files the documentation shows. If one stops working here, readers would find out next.
 
@@ -35,14 +35,14 @@ jest.mock('react-native-skiptype/expo', () => ({
   expoVoice: () => ({ start: (...args: [never, never]) => mockVoice.start(...args) }),
 }));
 
-const SPEECH = 'Repair for Mrs Okafor, took two hours, safe to use';
+const SPEECH = 'I’m Maria Lopez, I’m 34, I like music, and send me the newsletter';
 const REPLY: RawExtraction = {
-  customer: { value: 'Mrs Okafor', quote: 'Mrs Okafor' },
-  work: { value: ['repair'], quote: 'Repair' },
-  hours: { value: 2, quote: 'two hours' },
-  safeToUse: { value: true, quote: 'safe to use' },
+  name: { value: 'Maria Lopez', quote: 'Maria Lopez' },
+  interests: { value: ['music'], quote: 'music' },
+  age: { value: 34, quote: 'I’m 34' },
+  newsletter: { value: true, quote: 'send me the newsletter' },
 };
-const VISIT = { customer: 'Mrs Okafor', work: ['repair'], hours: 2, safeToUse: true };
+const PROFILE = { name: 'Maria Lopez', interests: ['music'], age: 34, newsletter: true };
 
 async function show(children: ReactNode, engine = createMockEngine(REPLY)) {
   await render(
@@ -61,20 +61,20 @@ async function show(children: ReactNode, engine = createMockEngine(REPLY)) {
 
 it('with a check: fills nothing until the person agrees', async () => {
   const { user, say } = await show(<ReviewScreen />);
-  await say('Customer is Mrs Okafor, it took 90 minutes, safe to use');
+  await say('My name is Maria Lopez, age 34, and send me the newsletter');
   expect(await screen.findByText('Fill 3 fields')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Customer').props.value).toBe('');
+  expect(screen.getByLabelText('Name').props.value).toBe('');
   await user.press(screen.getByText('Fill 3 fields'));
-  expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
+  expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
 });
 
 it('quick start: works as pasted, with the sentence it suggests', async () => {
   const { say } = await show(<QuickStart />);
-  await say('Customer is Mrs Okafor, it took 90 minutes, safe to use');
+  await say('My name is Maria Lopez, age 34, and send me the newsletter');
   expect(await screen.findByText('Filled 3 fields')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
-  expect(screen.getByLabelText('Minutes').props.value).toBe('90');
-  expect(screen.getByLabelText('Safe to use').props.value).toBe(true);
+  expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
+  expect(screen.getByLabelText('Age').props.value).toBe('34');
+  expect(screen.getByLabelText('Newsletter').props.value).toBe(true);
 });
 
 it.each([
@@ -86,30 +86,30 @@ it.each([
   const { user, say } = await show(<Screen onSave={onSave} />);
   await say();
   expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
+  expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
   await user.press(screen.getByText('Undo'));
-  expect(screen.getByLabelText('Customer').props.value).toBe('');
+  expect(screen.getByLabelText('Name').props.value).toBe('');
   await say();
   expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await user.press(screen.getByText('Save'));
   await act(async () => {});
-  expect(onSave.mock.calls[0]?.at(0 as never)).toEqual(VISIT);
+  expect(onSave.mock.calls[0]?.at(0 as never)).toEqual(PROFILE);
 });
 
 it('number fields keep the dot while someone types', async () => {
   const { user } = await show(<StateScreen onSave={async () => {}} />);
-  await user.type(screen.getByLabelText('Hours'), '1.5');
-  expect(screen.getByLabelText('Hours').props.value).toBe('1.5');
+  await user.type(screen.getByLabelText('Age'), '1.5');
+  expect(screen.getByLabelText('Age').props.value).toBe('1.5');
 });
 
 it('inline review: shows answers under the fields, and skips one', async () => {
   const { user, say } = await show(<InlineReviewScreen />);
   await say();
-  expect(await screen.findByText(/you said “two hours”/)).toBeOnTheScreen();
-  await user.press(screen.getByLabelText('Skip Hours'));
+  expect(await screen.findByText(/you said “I’m 34”/)).toBeOnTheScreen();
+  await user.press(screen.getByLabelText('Skip Age'));
   await user.press(screen.getByText('Use 1'));
-  expect(screen.getByLabelText('Customer').props.value).toBe('Mrs Okafor');
-  expect(screen.getByLabelText('Hours').props.value).toBe('');
+  expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
+  expect(screen.getByLabelText('Age').props.value).toBe('');
 });
 
 it('steps: one sentence fills both steps', async () => {
@@ -117,13 +117,13 @@ it('steps: one sentence fills both steps', async () => {
   await say();
   expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await user.press(screen.getByText('Next'));
-  expect(screen.getByLabelText('Hours').props.value).toBe('2');
+  expect(screen.getByLabelText('Age').props.value).toBe('34');
 });
 
 it('hold to talk, with custom rows and what is still needed', async () => {
-  const form = createMockForm({ ...emptyVisit });
+  const form = createMockForm({ ...emptyProfile });
   function Screen() {
-    const controller = useSkiptype({ schema: visitSchema, form, review: true });
+    const controller = useSkiptype({ schema: profileSchema, form, review: true });
     return (
       <>
         <HoldToTalk controller={controller} />
@@ -131,7 +131,7 @@ it('hold to talk, with custom rows and what is still needed', async () => {
       </>
     );
   }
-  const { user } = await show(<Screen />, createMockEngine({ customer: REPLY.customer as never }));
+  const { user } = await show(<Screen />, createMockEngine({ name: REPLY.name as never }));
   const button = screen.getByText('Hold to talk');
   const { fireEvent } = jest.requireActual('@testing-library/react-native');
   await fireEvent(button, 'pressIn');
@@ -139,19 +139,19 @@ it('hold to talk, with custom rows and what is still needed', async () => {
   expect(screen.getByText(SPEECH)).toBeOnTheScreen();
   await fireEvent(screen.getByText('Let go when you’re done'), 'pressOut');
   // Once from the example, once from the sheet.
-  expect(await screen.findAllByText('Still needed: Work')).toHaveLength(2);
+  expect(await screen.findAllByText('Still needed: Interests')).toHaveLength(2);
   await user.press(await screen.findByText('Fill 1 field'));
-  expect(form.values).toMatchObject({ customer: 'Mrs Okafor' });
+  expect(form.values).toMatchObject({ name: 'Maria Lopez' });
 });
 
 it('recipe: saves as soon as the answers are filled in', async () => {
   const onSave = jest.fn();
   function Screen() {
-    const form = useForm<Visit>({ defaultValues: emptyVisit });
+    const form = useForm<Profile>({ defaultValues: emptyProfile });
     const controller = useSkiptype({
-      schema: visitSchema,
+      schema: profileSchema,
       form,
-      onApply: () => form.handleSubmit((visit) => onSave(visit))(),
+      onApply: () => form.handleSubmit((profile) => onSave(profile))(),
     });
     return <Skiptype controller={controller} />;
   }
@@ -159,23 +159,23 @@ it('recipe: saves as soon as the answers are filled in', async () => {
   await say();
   expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
   await act(async () => {});
-  expect(onSave).toHaveBeenCalledWith(VISIT);
+  expect(onSave).toHaveBeenCalledWith(PROFILE);
 });
 
 it('custom rows show the value, the quote and the switch', async () => {
   function Screen() {
     const controller = useSkiptype({
-      schema: visitSchema,
+      schema: profileSchema,
       form: createMockForm(),
       review: true,
     });
     return <Skiptype controller={controller} renderSuggestion={renderRow} />;
   }
-  const { say } = await show(<Screen />, createMockEngine({ hours: { value: 2, quote: 'nine' } }));
+  const { say } = await show(<Screen />, createMockEngine({ age: { value: 34, quote: 'nine' } }));
   await say();
-  expect(await screen.findByText('Hours: 2')).toBeOnTheScreen();
+  expect(await screen.findByText('Age: 34')).toBeOnTheScreen();
   expect(screen.getByText(defaultStrings.flags.ungrounded)).toBeOnTheScreen();
-  expect(screen.getByLabelText('Use Hours').props.value).toBe(false);
+  expect(screen.getByLabelText('Use Age').props.value).toBe(false);
 });
 
 it('example app: "How it works" shows what the page says it shows', async () => {
@@ -184,27 +184,27 @@ it('example app: "How it works" shows what the page says it shows', async () => 
     direct.state.paths.map((path) => [path, direct.state.suggestions[path]?.flags]),
   );
   expect(flags).toMatchObject({
-    make: ['overwrites'],
-    serialNumber: ['ungrounded'],
-    pressure: ['invalid'],
-    hours: ['unsure'],
-    customer: [],
+    city: ['overwrites'],
+    phone: ['ungrounded'],
+    age: ['invalid'],
+    interests: ['unsure'],
+    firstName: [],
   });
-  expect(direct.values).toMatchObject({ make: 'Halden', hours: 2 });
-  expect(direct.values).not.toHaveProperty('pressure');
-  expect(direct.values).not.toHaveProperty('serialNumber');
-  expect(reviewed.values).toEqual({ customer: '', make: 'Brightwell', work: [] });
+  expect(direct.values).toMatchObject({ city: 'Austin', interests: ['music'] });
+  expect(direct.values).not.toHaveProperty('age');
+  expect(direct.values).not.toHaveProperty('phone');
+  expect(reviewed.values).toEqual({ firstName: '', city: 'Chicago', interests: [] });
   expect(conversions.filter(({ to }) => to === null).map(({ from }) => from)).toEqual([
     '"3-4"',
     '"2.5"',
     '"maybe"',
-    '"boiler swap"',
+    '"gardening"',
     '"2026-02-30"',
     '"25:00"',
   ]);
   expect(quotes.filter(({ found }) => !found).map(({ quote }) => quote)).toEqual([
-    'Haldon Comfort',
-    'Hald',
+    'Maria Lopes',
+    'Mari',
   ]);
 });
 

@@ -10,7 +10,7 @@ import {
   type SkiptypeOptions,
   type SkiptypeState,
 } from 'react-native-skiptype/core';
-import { FIELD_OVERRIDES, INSTRUCTIONS, visitSchema } from '../schema';
+import { FIELD_OVERRIDES, INSTRUCTIONS, profileSchema } from '../schema';
 
 /**
  * The example that runs through the page. Only the sentence and the model's reply are
@@ -18,11 +18,11 @@ import { FIELD_OVERRIDES, INSTRUCTIONS, visitSchema } from '../schema';
  */
 
 export const SAID =
-  'Annual service for Mrs Okafor, it’s a Halden Comfort. Pressure was seven bar. ' +
-  'Took about two hours, safe to use. Next visit tomorrow.';
+  'I’m Maria Lopez, I’m seventeen, and I live in Austin now. My email is maria at example ' +
+  'dot com. I’m mostly into music. Send me the newsletter. I’d like to start tomorrow.';
 
-/** Someone had already typed a make, so there is something to replace. */
-export const BEFORE = { customer: '', make: 'Brightwell', work: [] as string[] };
+/** Someone had already typed a city, so there is something to replace. */
+export const BEFORE = { firstName: '', city: 'Chicago', interests: [] as string[] };
 
 const day = (offset: number): string => {
   const date = new Date();
@@ -31,21 +31,21 @@ const day = (offset: number): string => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-/** A plausible reply with mistakes in it: an invented serial number and an odd pressure. */
+/** A plausible reply with two mistakes in it: an invented phone number, and an age the form refuses. */
 const ENTRIES = [
-  { path: 'work', quote: 'Annual service', value: 'service' },
-  { path: 'customer', quote: 'Mrs Okafor', value: 'Mrs Okafor' },
-  { path: 'make', quote: 'Halden', value: 'Halden' },
-  { path: 'model', quote: 'Comfort', value: 'Comfort' },
-  { path: 'serialNumber', quote: 'serial HC 2041', value: 'HC2041' },
-  { path: 'pressure', quote: 'seven bar', value: '7' },
-  { path: 'hours', quote: 'about two hours', value: '2', sure: false },
-  { path: 'safeToUse', quote: 'safe to use', value: 'true' },
-  { path: 'nextVisit', quote: 'tomorrow', value: day(1) },
+  { path: 'firstName', quote: 'I’m Maria', value: 'Maria' },
+  { path: 'lastName', quote: 'Lopez', value: 'Lopez' },
+  { path: 'age', quote: 'seventeen', value: '17' },
+  { path: 'city', quote: 'Austin', value: 'Austin' },
+  { path: 'email', quote: 'maria at example dot com', value: 'maria@example.com' },
+  { path: 'phone', quote: 'call me on 555 0142', value: '555 0142' },
+  { path: 'interests', quote: 'mostly into music', value: 'music', sure: false },
+  { path: 'newsletter', quote: 'Send me the newsletter', value: 'true' },
+  { path: 'startDate', quote: 'tomorrow', value: day(1) },
 ];
 export const REPLY = `{"entries": [\n${ENTRIES.map((entry) => `  ${JSON.stringify(entry)}`).join(',\n')}\n]}`;
 
-export const FIELDS = getFields(visitSchema, FIELD_OVERRIDES);
+export const FIELDS = getFields(profileSchema, FIELD_OVERRIDES);
 
 const REQUEST: ExtractRequest = {
   fields: FIELDS,
@@ -105,7 +105,7 @@ const field = (path: string, type: Field['type'], extra: Partial<Field> = {}): F
   label: path,
   ...extra,
 });
-const WORK = { options: ['service', 'flue_check'], optionLabels: { flue_check: 'Flue check' } };
+const EVENTS = { options: ['music', 'live_events'], optionLabels: { live_events: 'Live events' } };
 
 const CONVERSIONS: { type: Field['type']; from: unknown; extra?: Partial<Field> }[] = [
   { type: 'number', from: '1,250' },
@@ -115,16 +115,16 @@ const CONVERSIONS: { type: Field['type']; from: unknown; extra?: Partial<Field> 
   { type: 'integer', from: '2.5' },
   { type: 'boolean', from: 'yes' },
   { type: 'boolean', from: 'maybe' },
-  { type: 'enum', from: 'Flue Check', extra: WORK },
-  { type: 'enum', from: 'boiler swap', extra: WORK },
+  { type: 'enum', from: 'Live Events', extra: EVENTS },
+  { type: 'enum', from: 'gardening', extra: EVENTS },
   { type: 'date', from: '2026-02-30' },
   { type: 'time', from: '14:30' },
   { type: 'time', from: '25:00' },
-  { type: 'string[]', from: ['valve', 'valve'] },
+  { type: 'string[]', from: ['nuts', 'nuts'] },
 ];
 
-export const QUOTE_SAID = 'It’s a Halden Comfort, running at 2.5 bar.';
-const QUOTES = ['its a halden comfort', 'HALDEN, COMFORT!', '2.5 bar', 'Haldon Comfort', 'Hald'];
+export const QUOTE_SAID = 'It’s Maria Lopez, and I run 2.5 miles a day.';
+const QUOTES = ['its maria lopez', 'MARIA, LOPEZ!', '2.5 miles', 'Maria Lopes', 'Mari'];
 
 export interface Sample {
   readonly direct: Awaited<ReturnType<typeof round>>;
@@ -135,10 +135,10 @@ export interface Sample {
 
 export async function loadSample(): Promise<Sample> {
   const raw = parseReply(REPLY, FIELDS) ?? {};
-  const visit = { schema: visitSchema, fields: FIELD_OVERRIDES };
+  const profile = { schema: profileSchema, fields: FIELD_OVERRIDES };
   const [direct, reviewed, converted, quoted] = await Promise.all([
-    round(visit, SAID, raw, BEFORE),
-    round({ ...visit, review: true }, SAID, raw, BEFORE),
+    round(profile, SAID, raw, BEFORE),
+    round({ ...profile, review: true }, SAID, raw, BEFORE),
     round(
       { schema: CONVERSIONS.map(({ type, extra }, i) => field(`c${i}`, type, extra)) },
       'x',

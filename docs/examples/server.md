@@ -28,8 +28,8 @@ curl https://your.app/api/skiptype \
   -H "authorization: Bearer $TOKEN" \
   -d '{
     "v": 1,
-    "fields": [{ "path": "hours", "type": "number", "label": "Hours" }],
-    "inputs": [{ "id": "speech-1", "text": "It took two hours" }],
+    "fields": [{ "path": "age", "type": "integer", "label": "Age" }],
+    "inputs": [{ "id": "speech-1", "text": "I’m thirty four" }],
     "values": {},
     "today": "2026-01-31"
   }'
@@ -38,7 +38,7 @@ curl https://your.app/api/skiptype \
 The answer looks like this:
 
 ```json
-{ "entries": [{ "path": "hours", "quote": "two hours", "value": "2" }] }
+{ "entries": [{ "path": "age", "quote": "thirty four", "value": "34" }] }
 ```
 
 A `401` means `authorize` said no. A `502` means the model failed, and `onError` has the reason.

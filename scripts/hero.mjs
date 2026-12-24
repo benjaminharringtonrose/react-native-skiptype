@@ -15,12 +15,12 @@ const dark = { page: '#0d1117', text: '#e8efeb', muted: '#8b9a93', line: '#6fd6a
 
 /** What was said. Marked words carry the field and value they became. */
 const said = [
-  'Repair for ',
-  ['Mrs Okafor', 'Customer', 'Mrs Okafor'],
-  ', took ',
-  ['two hours', 'Hours', '2'],
-  ', ',
-  ['safe to use', 'Safe to use', 'Yes'],
+  'I’m ',
+  ['Maria Lopez', 'Name', 'Maria Lopez'],
+  ', I’m ',
+  ['34', 'Age', '34'],
+  ', and ',
+  ['send me the newsletter', 'Newsletter', 'Yes'],
 ];
 
 const sentence = said

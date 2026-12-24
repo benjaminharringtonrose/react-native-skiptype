@@ -6,23 +6,23 @@ import type { Engine, RawExtraction, RawSuggestion, VoiceSource } from 'react-na
  */
 
 const SPEECH =
-  'Annual service for Mrs Okafor, it’s a Halden Comfort. Pressure was low so I topped it up ' +
-  'to one point five bar. Flue check done, safe to use. Took about two hours. ' +
-  'Next visit December third next year.';
+  'I’m Maria Lopez, I’m thirty four, and I live in Austin. My email is maria at example dot ' +
+  'com. I’m into music, and travel when I can. Send me the newsletter. ' +
+  'I’d like to start on the third of March.';
 
 export const ENGINES = ['scripted'];
 
 const nextYear = new Date().getFullYear() + 1;
 
 const SPOKEN: RawExtraction = {
-  customer: { value: 'Mrs Okafor', quote: 'Mrs Okafor' },
-  make: { value: 'Halden', quote: 'Halden' },
-  model: { value: 'Comfort', quote: 'Comfort' },
-  work: { value: ['service', 'flue_check'], quote: ['Annual service', 'Flue check done'] },
-  pressure: { value: 1.5, quote: 'one point five bar' },
-  hours: { value: 2, quote: 'about two hours', sure: false },
-  safeToUse: { value: true, quote: 'safe to use' },
-  nextVisit: { value: `${nextYear}-12-03`, quote: 'December third next year' },
+  firstName: { value: 'Maria', quote: 'Maria' },
+  lastName: { value: 'Lopez', quote: 'Lopez' },
+  email: { value: 'maria@example.com', quote: 'maria at example dot com' },
+  age: { value: 34, quote: 'thirty four' },
+  city: { value: 'Austin', quote: 'Austin' },
+  interests: { value: ['music', 'travel'], quote: ['music', 'travel when I can'] },
+  newsletter: { value: true, quote: 'Send me the newsletter' },
+  startDate: { value: `${nextYear}-03-03`, quote: 'the third of March', sure: false },
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

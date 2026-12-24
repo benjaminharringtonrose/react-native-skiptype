@@ -10,7 +10,7 @@ import {
   useSuggestion,
 } from 'react-native-skiptype';
 import { NumberField, TextField } from './fields';
-import { emptyVisit, visitSchema } from './schema';
+import { emptyProfile, profileSchema } from './schema';
 
 /** Shows what was heard for one field. Only this renders when that changes. */
 function Heard({ controller, path }: { controller: SkiptypeController; path: string }) {
@@ -41,27 +41,27 @@ function UseAnswers({ controller }: { controller: SkiptypeController }) {
 }
 
 export function InlineReviewScreen() {
-  const [visit, setVisit] = useState(emptyVisit);
+  const [profile, setProfile] = useState(emptyProfile);
   const skiptype = useSkiptype({
-    schema: visitSchema.pick({ customer: true, hours: true }),
-    form: fromState(visit, setVisit),
+    schema: profileSchema.pick({ name: true, age: true }),
+    form: fromState(profile, setProfile),
     review: true,
   });
 
   return (
     <View style={{ gap: 12, padding: 20 }}>
       <TextField
-        label="Customer"
-        value={visit.customer}
-        onChange={(customer) => setVisit({ ...visit, customer })}
+        label="Name"
+        value={profile.name}
+        onChange={(name) => setProfile({ ...profile, name })}
       />
-      <Heard controller={skiptype} path="customer" />
+      <Heard controller={skiptype} path="name" />
       <NumberField
-        label="Hours"
-        value={visit.hours}
-        onChange={(hours) => setVisit({ ...visit, hours })}
+        label="Age"
+        value={profile.age}
+        onChange={(age) => setProfile({ ...profile, age })}
       />
-      <Heard controller={skiptype} path="hours" />
+      <Heard controller={skiptype} path="age" />
       <UseAnswers controller={skiptype} />
       {/* The bar without the sheet. */}
       <SkiptypeBar controller={skiptype} />

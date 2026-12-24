@@ -13,7 +13,7 @@ This is the default, and the same file as in the [quick start](/guide/quick-star
   { src: '/shots/filled.png', alt: 'The form, filled in, with an undo button', caption: 'It’s filled in.' },
 ]" />
 
-Values that were never said, or that your schema refuses, are left out. The bar names them, as in "Not filled: Minutes".
+Values that were never said, or that your schema refuses, are left out. The bar names them, as in "Not filled: Age".
 
 ## With a check
 

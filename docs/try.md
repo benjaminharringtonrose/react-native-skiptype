@@ -6,7 +6,7 @@ import { withBase } from 'vitepress';
 
 This is the [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example), running in your browser with your own microphone. Tap the microphone, allow access, and say something like:
 
-> Customer is Mrs Okafor, make is Halden, pressure was 1.5, hours 2, safe to use
+> First name is Maria, last name is Lopez, age 34, city is Austin, I like music and travel, and send me the newsletter
 
 Tap stop, and the form fills in.
 

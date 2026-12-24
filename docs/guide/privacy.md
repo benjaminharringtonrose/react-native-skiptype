@@ -14,7 +14,7 @@ Skiptype has no server and no analytics of its own. It sends nothing anywhere, e
 
 For a form that must never leave the phone, use `expoVoice({ onDevice: true })` with `createOnDeviceEngine()`, and no remote engine in the fallback list.
 
-**Current form values are sent too**, so that "add two more hours" can work. Leave out private fields with `fields: { ssn: false }`. The engine then never sees the field or its value.
+**Current form values are sent too**, so that "I'm a year older than that" can work. Leave out private fields with `fields: { ssn: false }`. The engine then never sees the field or its value.
 
 ## Protect your server
 

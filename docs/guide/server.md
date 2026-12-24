@@ -76,8 +76,8 @@ The app normally sends its list of fields. Pin them on the server so that nobody
 import { getFields } from 'react-native-skiptype/core';
 
 createSkiptypeHandler({
-  fields: getFields(visitSchema),
-  instructions: 'A heating engineer describes a visit. Pressure is in bar.',
+  fields: getFields(profileSchema),
+  instructions: 'Someone is signing up and describes themselves.',
   // …
 });
 ```

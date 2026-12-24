@@ -138,8 +138,8 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
           </Section>
 
           <Section id="example" title="The example on this page">
-            <P>Say someone has just serviced a boiler, and tells the app:</P>
-            <Figure caption="The make field already holds “Brightwell”, typed earlier. That matters later.">
+            <P>Say someone is signing up, and tells the app:</P>
+            <Figure caption="The city field already holds “Chicago”, typed earlier. That matters later.">
               <Text style={[styles.quote, { color: theme.text }]}>“{SAID}”</Text>
             </Figure>
             <P>
@@ -165,7 +165,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               rows={[
                 [
                   <C key="c">path</C>,
-                  'Where to write the value. A nested field has dots, as in customer.name.',
+                  'Where to write the value. A nested field has dots, as in address.city.',
                 ],
                 [
                   <C key="c">type</C>,
@@ -173,7 +173,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 ],
                 [
                   <C key="c">label</C>,
-                  'What people see, and what the engine and recognizer listen for. “serialNumber” becomes “Serial number”.',
+                  'What people see, and what the engine and recognizer listen for. “firstName” becomes “First name”.',
                 ],
                 [
                   <C key="c">hint</C>,
@@ -273,9 +273,9 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             <Table
               head={['Early text', 'Final text', 'Result']}
               rows={[
-                ['it took 2 hours', 'It took 2 hours.', 'Kept'],
-                ['it took 2 hours', 'It took 2 hours. Safe', 'Run again'],
-                ['it took 2.5 hours', 'it took 25 hours', 'Run again'],
+                ['i’m 34', 'I’m 34.', 'Kept'],
+                ['i’m 34', 'I’m 34. My email', 'Run again'],
+                ['i run 2.5 miles', 'I run 25 miles', 'Run again'],
               ]}
             />
             <P>
@@ -314,7 +314,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 [
                   <C key="c">keyword</C>,
                   'Plain rules, with no model at all.',
-                  'Instant, English only. Needs phrases like “customer is…” or “hours 2”.',
+                  'Instant, English only. Needs phrases like “city is…” or “age 34”.',
                 ],
               ]}
             />
@@ -327,8 +327,8 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             <List
               items={[
                 <>
-                  <Text style={styles.bold}>Choices:</Text> looks for each option’s name. “repaired”
-                  and “repair” count as the same word.
+                  <Text style={styles.bold}>Choices:</Text> looks for each option’s name. “travel”
+                  and “travels” count as the same word.
                 </>,
                 <>
                   <Text style={styles.bold}>Numbers:</Text> takes the nearest number within three
@@ -344,7 +344,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 </>,
                 <>
                   <Text style={styles.bold}>Text:</Text> needs the label and a linking word, as in
-                  “make is Halden”, and stops at the end of the clause, or where the next field’s
+                  “city is Austin”, and stops at the end of the clause, or where the next field’s
                   name begins.
                 </>,
               ]}
@@ -369,7 +369,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             <List
               items={[
                 'The rules never change, so providers that remember the start of a prompt only read them once.',
-                'What the form holds now is included. That’s how “add two more hours” can work.',
+                'What the form holds now is included. That’s how “I’m a year older than that” can work.',
                 'Today’s date is included, so “tomorrow” can become a real date.',
                 'Your words go inside input tags, and the rules say to ignore any orders in them.',
                 'Every answer must come with the exact words it’s based on. The next steps depend on that.',
@@ -393,7 +393,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               nothing is written until the whole reply has arrived.
             </P>
             <P>
-              A list field, such as Work done, comes as one entry per item. They’re joined into one
+              A list field, such as Interests, comes as one entry per item. They’re joined into one
               answer. If a single field appears twice, the later entry wins.
             </P>
             <P>
@@ -430,13 +430,18 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               so every quote is looked up.
             </P>
             {sample && (
-              <Figure caption="Tap a field to see its words. Try Serial number.">
+              <Figure caption="Tap a field to see its words. Try Phone.">
                 <QuoteTrace sample={sample} />
               </Figure>
             )}
             <P>
               Capitals, punctuation and apostrophes don’t matter. Whole words do. If words appear
-              more than once, the last place counts, because people correct themselves.
+              more than once, the last place counts, because people correct themselves. Words inside
+              an email address don’t count, so a name in your address isn’t taken for your name.
+            </P>
+            <P>
+              “Let’s leave it empty” says what to do with a field. It isn’t an answer, so it’s never
+              written into one.
             </P>
             {sample && (
               <Table
@@ -448,8 +453,8 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               />
             )}
             <Note>
-              This proves the words were said, not that they were understood. “Two hours” could
-              still land in the wrong field.
+              This proves the words were said, not that they were understood. A city you left could
+              still land in the field for where you live.
             </Note>
             <H3>Does the form allow it?</H3>
             <P>
@@ -487,9 +492,8 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               ]}
             />
             <P>
-              The bar names what it left out, as in “Not filled: Pressure”, so you know what to
-              type. There’s also a third setting, which only opens the sheet when something is
-              doubtful.
+              The bar names what it left out, as in “Not filled: Age”, so you know what to type.
+              There’s also a third setting, which only opens the sheet when something is doubtful.
             </P>
             <H3>Writing the values</H3>
             <P>
@@ -526,9 +530,9 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
             <Table
               head={['Before', 'Filled in', 'Then you typed', 'After Undo']}
               rows={[
-                ['Brightwell', 'Halden', 'nothing', 'Brightwell'],
-                ['empty', '2', 'nothing', 'empty'],
-                ['empty', 'Comfort', 'Comfort 24', 'Comfort 24'],
+                ['Chicago', 'Austin', 'nothing', 'Chicago'],
+                ['empty', 'Maria', 'nothing', 'empty'],
+                ['empty', 'Lopez', 'Lopez-Diaz', 'Lopez-Diaz'],
               ]}
             />
             <P>
