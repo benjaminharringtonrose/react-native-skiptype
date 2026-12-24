@@ -1,7 +1,8 @@
 import { declines } from '../core/blank';
 import type { Field } from '../core/types';
+import { findDates, findTimes } from './dates';
 import { findNumbers } from './numbers';
-import { listen, type Mention, type Speech, sequence, stem, tokenize } from './words';
+import { isDistinct, listen, type Mention, type Speech, sequence, stem, tokenize } from './words';
 
 export interface Answer {
   readonly value: string;
@@ -21,7 +22,10 @@ const TRAILING =
   /[\s,]{1,8}(?:uh+|um+|er+m?|hmm+|please|thanks|thank you|okay|ok|i think|actually)$/i;
 /** "Tom, no, Tim": only the last one counts. A plain "no" needs commas, as in "No Frills". */
 const CORRECTION =
-  /(?:[\s,]{1,8}(?:sorry|i mean|scratch that|make that|no,? (?:sorry|wait|actually|i mean|make that))|,\s*(?:no|wait|actually|or rather)(?=,))(?:[\s,]{1,8}(?:no|sorry|wait|i mean|actually|make that|not \p{L}+|it['’]s|it (?:is|was)|that['’]s))*[\s,]{1,8}(?!(?:about|for|if|to|i|can|could|what|the|we|you|hang|hold)\b)/giu;
+  /(?:[\s,]{1,8}(?:sorry|i mean|scratch that|make (?:that|it)|no,? (?:sorry|wait|actually|i mean|make that))|,\s*(?:no|wait|actually|or rather)(?=,))(?:[\s,]{1,8}(?:no|sorry|wait|i mean|actually|make (?:that|it)|not \p{L}+|it['’]s|it (?:is|was)|that['’]s))*[\s,]{1,8}(?!(?:about|for|if|to|i|can|could|what|the|we|you|hang|hold)\b)/giu;
+/** The full stop in "Rome. Actually, make that Milan". A plain "No" may start something else. */
+const CONTINUED =
+  /[.;](?=\s(?:(?:actually|sorry|wait|no|oh)[\s,]{1,3}){0,3}(?:i mean|scratch that|make (?:that|it))\b)/gi;
 const SPELLED =
   /[\s,]{1,8}(?:(?:and )?(?:that['’]s|it['’]s)\s+)?(?:(?:spelled|spelt)[\s,:]{1,8})?((?:\p{L}[\s.,-]{1,8}){2,}\p{L})(?=[\s.,;!?]{0,8}$)/iu;
 
@@ -29,12 +33,20 @@ const SPELLED =
 const LONG =
   /\b(?:address|street|notes?|details?|description|comments?|message|about|bio|reason|summary|feedback|requests?|instructions?)\b/i;
 const ADDRESS = /\b(?:address|street)\b/i;
+/** Where something else starts: "Tom, …", "Tom and my …", "Tom and send me …". */
+const NEXT =
+  /,\s|\s{1,8}and\s{1,8}(?:the|my|i|i['’]\p{L}{1,3}|we|we['’]\p{L}{1,3}|please|send|deliver|do|don['’]t|no|yes|not|it['’]?s|also|then|add|remove|put|pay|make|set|change|leave|keep|skip)\s/iu;
 const PHONE = /\b(?:phone|mobile|cell|telephone|fax)\b/i;
 const CODE =
   /\b(?:zip|postal|post ?code|postcode|pin|code|number|coupon|plate|passport|serial|reference)\b/i;
 
-const names = (field: Field): string => `${field.label} ${field.path.replace(/([A-Z])/g, ' $1')}`;
-const matches = (field: Field, kind: RegExp): boolean => kind.test(names(field));
+/** Without the groups it's in: the city in `address.city` isn't an address. */
+const names = (field: Field): string =>
+  `${field.label} ${field.path.replace(/^.*\./, '').replace(/([A-Z])/g, ' $1')}`;
+/** "Home address city" is a city, when there are two of them. */
+const PART = /\b(?:city|town|state|province|county|country|zip|post ?code|code|name)$/i;
+const matches = (field: Field, kind: RegExp): boolean =>
+  kind.test(names(field)) && !((kind === LONG || kind === ADDRESS) && PART.test(field.label));
 
 /** Notes can mention anything, so what's in them may still be meant for other fields. */
 export const isProse = (field: Field): boolean => matches(field, LONG) && !matches(field, ADDRESS);
@@ -126,37 +138,44 @@ function endOfAnswer(
     let last = index - 1;
     while (
       last >= 0 &&
-      /^(?:and|the|for|with|no|not|my|our|but|also)$/.test(tokens[last]?.text ?? '')
+      /^(?:and|an?|the|for|with|no|not|my|our|but|also|please)$/.test(tokens[last]?.text ?? '')
     ) {
       last--;
     }
     return clause.slice(0, tokens[last]?.end ?? 0).trim();
   };
 
+  const capital = (index: number) => /^\p{Lu}/u.test(clause.slice(tokens[index]?.start));
   const known = others.map((field) => ({
     field,
     label: sequence(field.label),
-    options: punctuated
-      ? []
-      : (field.options ?? []).flatMap((o) => [sequence(o), sequence(field.optionLabels?.[o] ?? o)]),
+    // "A" is also a blood type, but not in "a cough and a fever".
+    choices: (field.options ?? [])
+      .filter(isDistinct)
+      .flatMap((option) => [sequence(option), sequence(field.optionLabels?.[option] ?? option)]),
   }));
 
-  const dated = others.some((field) => field.type === 'date');
+  // "Lee at half past two", when the form asks for a time.
+  const speech = listen(clause);
+  const asks = (type: Field['type']) => !prose && others.some((field) => field.type === type);
+  const moments = [
+    ...(asks('date') ? findDates(speech, '2000-01-01') : []),
+    ...(asks('time') ? findTimes(speech) : []),
+  ].map(({ from }) => from);
   for (let index = 1; index < tokens.length; index++) {
     if (
       !punctuated &&
-      /^(?:i|i'm|i've|i'd|my|let's|leave|skip|add|remove)$/.test(tokens[index]?.text ?? '')
+      /^(?:i|i'm|i've|i'd|i'll|we|we'll|my|let's|leave|skip|add|remove|send|please|don't|pay|deliver)$/.test(
+        tokens[index]?.text ?? '',
+      )
     ) {
       return { value: cut(index), sure: false };
     }
-    if (
-      !punctuated &&
-      dated &&
-      /^(?:today|tonight|tomorrow|yesterday)$/.test(tokens[index]?.text ?? '')
-    ) {
-      return { value: cut(index), sure: false };
+    if (moments.some((from) => from === index)) {
+      const lead = /^(?:at|on|by|for|from)$/.test(tokens[index - 1]?.text ?? '');
+      return { value: cut(lead && index > 1 ? index - 1 : index), sure: false };
     }
-    for (const { field, label, options } of known) {
+    for (const { field, label, choices } of known) {
       if (at(label, index)) {
         const next = index + label.length;
         const rest = clause.slice(tokens[next - 1]?.end);
@@ -164,6 +183,10 @@ function endOfAnswer(
         const follows =
           field.type === 'boolean' ||
           LINK.test(rest) ||
+          // "Last name's Lee", "last name Lee", "colors green"
+          tokens[next - 1]?.text.endsWith("'s") ||
+          (field.type === 'string' && label.length > 1 && next < tokens.length && !prose) ||
+          choices.some((option) => at(option, next)) ||
           findNumbers(following)[0]?.from === 0 ||
           tokens[next]?.text.includes('@');
         if (follows) return { value: cut(index), sure: true };
@@ -174,7 +197,11 @@ function endOfAnswer(
           return { value: cut(index - 1), sure: true };
         }
       }
-      if (options.some((option) => at(option, index))) {
+      // The color in "a blue shirt" isn't the end of it.
+      const bare = index === 1 && /^(?:an?|the)$/.test(tokens[0]?.text ?? '');
+      // "Big Go Meetup" is one name.
+      const name = capital(index) && capital(index - 1);
+      if (!punctuated && !bare && !name && choices.some((option) => at(option, index))) {
         return { value: cut(index), sure: false };
       }
     }
@@ -194,6 +221,52 @@ function spell(answer: string, letters: string): string {
   return parts.join(' ');
 }
 
+/**
+ * "First name Ann last name Lee", as people fill in a form out loud. A label of one word is
+ * too common for this: "city council". So is a label on its own: "my last name changed".
+ */
+function readBare(
+  { text, tokens }: Speech,
+  { field, from, to }: Mention,
+  fields: readonly Field[],
+): Answer | undefined {
+  const several = (other: Field) => other.type === 'string' && sequence(other.label).length > 1;
+  if (!several(field) || matches(field, LONG)) return undefined;
+  const stems = tokens.map((token) => stem(token.text));
+  const pair = fields.some((other) => {
+    const label = sequence(other.label);
+    return (
+      other !== field &&
+      several(other) &&
+      stems.some((_, index) => label.every((word, n) => stems[index + n] === word))
+    );
+  });
+  const before = text.slice(0, tokens[from]?.start).slice(-20);
+  if (!pair && !/(?:^|[.,;!?]\s)$/.test(before)) return undefined;
+
+  const start = tokens[to + 1]?.start;
+  if (start === undefined || !/^\s+$/.test(text.slice(tokens[to]?.end, start))) return undefined;
+  const others = fields.filter((other) => other !== field);
+  const clause = sentence(text.slice(start), false);
+  const [part = ''] = clause.split(NEXT);
+  if (
+    others.some((other) => sequence(other.label).every((word, n) => stems[to + 1 + n] === word))
+  ) {
+    return undefined;
+  }
+  const { value } = endOfAnswer(part, others, false);
+  const words = value.split(/\s+/);
+  if (words.length > 3 || !value || declines(value)) return undefined;
+  if (
+    /^(?:is|was|are|and|or|but|not|no|field|for|of|to|in|on|at|the|a|i|my|with|has|please|sorry|should|goes|comes)$|n['’]t$|[a-z]{2}ed$/.test(
+      words[0] ?? '',
+    )
+  ) {
+    return undefined;
+  }
+  return { value, quote: value, end: start + value.length, sure: false };
+}
+
 /** What comes after "the city is", or `undefined` when that isn't an answer. */
 export function readAnswer(
   speech: Speech,
@@ -211,8 +284,9 @@ export function readAnswer(
     (change ? /^\s+to\s+/i.exec(rest)?.[0] : undefined) ??
     (label.text.endsWith("'s") ? /^\s*/.exec(rest)?.[0] : null);
   if (link === null || link === undefined) {
+    if (field.type !== 'string') return undefined;
     // "Phone 555 010 0199" needs no "is".
-    if (field.type !== 'string' || !matches(field, PHONE)) return undefined;
+    if (!matches(field, PHONE)) return readBare(speech, { field, from, to }, fields);
     const digits = spokenDigits(rest.slice(0, 120));
     const gap = /^[\s(+]*/.exec(rest)?.[0].replace(/[(+]/g, '').length ?? 0;
     if (!digits || digits.value.replace(/\D/g, '').length < 7) return undefined;
@@ -249,10 +323,14 @@ export function readAnswer(
       return undefined;
   }
 
+  if (!long) tail = tail.replace(CONTINUED, ',');
   tail = sentence(tail, matches(field, ADDRESS));
   if (declines(tail)) return undefined;
   const others = fields.filter((other) => other !== field);
-  const punctuated = /[.,;!?](?:\s|$)/.test(text);
+  // "St. Louis" and "March 9, 2026" have some even when the recognizer adds none.
+  const punctuated = /[.,;!?](?:\s|$)/.test(
+    text.replace(/\b(?:st|mt|ft|dr|mrs?|ms)\.|(?<=\d),(?= \d{4})/gi, ''),
+  );
   if (!long) {
     // Look for corrections only up to where the next field starts.
     const own = endOfAnswer(tail, others, true).value;
@@ -267,7 +345,7 @@ export function readAnswer(
       skip(/^(?:not [^,]*,\s*)?(?:(?:it['’]s|it (?:is|was))\s+)?/i.exec(tail)?.[0].length ?? 0);
     }
     if (field.type === 'string') {
-      const end = /,\s|\s{1,8}and\s{1,8}(?:the|my|i|i['’]\p{L}+|we)\s/iu.exec(tail);
+      const end = NEXT.exec(tail);
       if (end) tail = tail.slice(0, end.index);
     }
   }

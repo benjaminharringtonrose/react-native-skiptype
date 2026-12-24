@@ -234,7 +234,7 @@ form(
     ['It’s billing, not login', { tags: ['billing'] }],
     ['I don’t have a crash, just a login problem', { tags: ['login'] }],
     ['Everything except billing and login', {}],
-    ['Details are it crashed. Then it came back.', { details: 'it crashed', tags: ['crash'] }],
+    ['Details are it crashed. Then it came back.', { details: 'it crashed' }],
   ],
 );
 
@@ -510,6 +510,74 @@ form(
     ['reason is my knee hurts', { reason: 'my knee hurts' }],
   ],
 );
+
+form(
+  'medical, developer and loan forms',
+  z.object({
+    bloodType: z.enum(['A+', 'A-', 'B+', 'O+', 'O-']).optional(),
+    smoker: yes,
+    symptoms: text,
+    languages: z.array(z.enum(['C', 'C++', 'C#', 'Go', 'Java'])).optional(),
+    price: number,
+    visits: z.enum(['weekly', 'never']).optional(),
+    comments: text,
+  }),
+  [
+    ['Blood type is A negative', { bloodType: 'A-' }],
+    ['blood type is o plus', { bloodType: 'O+' }],
+    ['My blood type is A+, thanks', { bloodType: 'A+' }],
+    ['Blood type is A', {}],
+    ['Blood type is B negative', {}],
+    ['Blood type is A+, not a smoker', { bloodType: 'A+', smoker: false }],
+    ['Symptoms are a cough and a fever', { symptoms: 'a cough and a fever' }],
+    ['Languages are C sharp and Go', { languages: ['C#', 'Go'] }],
+    ['I know C and Java', { languages: ['C', 'Java'] }],
+    ['I know C++', { languages: ['C++'] }],
+    ['I go to work', {}],
+    ['Price is 12 grand', { price: 12000 }],
+    ['Price is two hundred k', { price: 200000 }],
+    ['Comments are never had a problem', { comments: 'never had a problem' }],
+    ['I visit weekly', { visits: 'weekly' }],
+  ],
+);
+
+form(
+  'answers without punctuation',
+  z.object({
+    firstName: text,
+    lastName: text,
+    city: text,
+    item: text,
+    newsletter: yes,
+    giftWrap: yes,
+    colors: z.array(z.enum(['red', 'blue'])).optional(),
+    size: z.enum(['large', 'extra_large']).optional(),
+    pickUpTime: z.iso.time({ precision: -1 }).optional(),
+    payment: z.enum(['cash', 'card']).optional(),
+  }),
+  [
+    ['first name ann last name lee', { firstName: 'ann', lastName: 'lee' }],
+    ['first name is ann last name’s lee', { firstName: 'ann', lastName: 'lee' }],
+    ['my last name changed', {}],
+    ['the item is a blue shirt', { item: 'a blue shirt' }],
+    ['first name is Ann and send me the newsletter', { firstName: 'Ann', newsletter: true }],
+    ['my city is St. Louis I don’t want the newsletter', { city: 'St. Louis', newsletter: false }],
+    ['no gift wrap extra large', { giftWrap: false, size: 'extra_large' }],
+    ['red but no blue gift wrap it', { colors: ['red'], giftWrap: true }],
+    ['item is lamp pay by card', { item: 'lamp', payment: 'card' }],
+    ['item is lamp at half past two pm', { item: 'lamp', pickUpTime: '14:30' }],
+    ['item is the Big Red Box', { item: 'the Big Red Box' }],
+    ['City is Rome. Actually, make that Milan.', { city: 'Milan' }],
+    ['City is Rome. No, two bags.', { city: 'Rome' }],
+  ],
+);
+
+it('reads parts of an address like any other field', async () => {
+  const schema = z.object({ address: z.object({ city: text, zip: text }) });
+  expect(await fill(schema, 'City is Rome, no, Milan. Zip is oh two one three nine.')).toEqual({
+    address: { city: 'Milan', zip: '02139' },
+  });
+});
 
 it('stays fast on long and repetitive speech', async () => {
   const schema = z.object({

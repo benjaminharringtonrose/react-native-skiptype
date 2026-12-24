@@ -179,6 +179,8 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
   let raw: RawExtraction = {};
   /** What `cancel()` goes back to: everything from before the latest recording. */
   let earlier: { raw: RawExtraction; inputs: readonly Input[] } = { raw: {}, inputs: NONE };
+  /** Whether what was said before the latest recording still has no answer. */
+  let unanswered = false;
   /** What the form held when the latest recording began. */
   let started: ReadonlyMap<string, unknown> = new Map();
   let validation = 0;
@@ -450,6 +452,7 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     abandon(run);
     raw = {};
     earlier = { raw: {}, inputs: NONE };
+    unanswered = false;
     started = new Map();
     decisions.clear();
     undoStack = [];
@@ -478,6 +481,14 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     set({ status: options.review && state.paths.length > 0 ? 'review' : 'idle', error: null });
   };
 
+  /** Go back to what was there before the latest recording. */
+  const forgetLatest = (): void => {
+    abandon(run);
+    raw = earlier.raw;
+    refresh({ inputs: earlier.inputs, transcript: '' });
+    rest();
+  };
+
   /** The microphone has closed: use what was heard. */
   const finishListening = (): void => {
     if (!voice) return;
@@ -486,8 +497,11 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
     const heard = state.transcript.trim() !== '';
     const inputs = withSpeech();
     voice = null;
-    if (heard) void extract(inputs, true);
-    else rest();
+    if (heard) return void extract(inputs, true);
+    // A recognizer can take back all it heard, after a pause already found answers in it.
+    forgetLatest();
+    // Tapping the microphone again and saying nothing must not lose the sentence before.
+    if (unanswered && state.inputs.length > 0) void extract(state.inputs, true);
   };
 
   const controller: SkiptypeController = {
@@ -507,6 +521,9 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       if (voice) return;
       beginRound();
       abandon(run);
+      unanswered =
+        state.status === 'thinking' ||
+        (state.error !== null && (unanswered || !MICROPHONE.has(state.error.code)));
       earlier = { raw, inputs: state.inputs };
       const ticket = ++epoch;
       const mine = {
@@ -626,9 +643,18 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
         before: getPath(before, path),
         written: value,
       }));
-      for (const { path, field, value } of included) {
-        options.form.setValue(path, toFormValue(value, field), writeOptions);
-        applied[path] = value;
+      try {
+        for (const { path, field, value } of included) {
+          options.form.setValue(path, toFormValue(value, field), writeOptions);
+          applied[path] = value;
+        }
+      } catch (error) {
+        // All or nothing: half a form can't be undone, and nobody would know which half.
+        for (const { field, before: old } of undoStack) {
+          if (field.path in applied) options.form.setValue(field.path, old, writeOptions);
+        }
+        undoStack = [];
+        throw error;
       }
       set({ status: 'applied', error: null });
       options.onApply?.(applied);
@@ -656,11 +682,8 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
       const busy = state.status !== 'review' && state.status !== 'applied';
       if (busy && earlier.inputs.length === 0) return controller.reset();
       closeMicrophone();
-      abandon(run);
-      if (!busy) return;
-      raw = earlier.raw;
-      refresh({ inputs: earlier.inputs });
-      rest();
+      if (busy) forgetLatest();
+      else abandon(run);
     },
 
     reset() {

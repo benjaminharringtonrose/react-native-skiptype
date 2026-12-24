@@ -1,0 +1,1030 @@
+{
+  "e0": {
+    "nextVisit": {
+      "quote": "today",
+      "value": "2026-01-31"
+    },
+    "notes": {
+      "quote": "Annual service on a Halden for Mrs Okafor, took two hours, all safe to use",
+      "value": "Annual service on a Halden for Mrs Okafor, took two hours, all safe to use"
+    },
+    "customer": {
+      "value": "Mrs Okafor",
+      "quote": "Mrs Okafor"
+    }
+  },
+  "e1": {
+    "work": {
+      "value": ["repair"],
+      "quote": "Pressure was 1.2, no sorry, 1.4 bar."
+    },
+    "hours": {
+      "quote": "Pressure was 1.2, no sorry, 1.4 bar.",
+      "value": 1.4
+    },
+    "customer": {
+      "value": "1.4",
+      "quote": "Pressure was 1.2, no sorry, 1.4 bar."
+    },
+    "make": {
+      "quote": "Pressure was 1.2, no sorry, 1.4 bar.",
+      "value": "brightwell"
+    }
+  },
+  "e2": {
+    "hours": {
+      "quote": "an hour and a half",
+      "value": 90
+    },
+    "customer": {
+      "value": "service",
+      "quote": "It was an hour and a half and I would not use it, it is not safe."
+    }
+  },
+  "e3": {
+    "hours": {
+      "value": 1440,
+      "quote": "Come back tomorrow."
+    },
+    "customer": {
+      "value": "Brightwell",
+      "quote": "Brightwell. Repair and a flue check."
+    }
+  },
+  "e4": {
+    "work": {
+      "quote": "service",
+      "value": ["service"]
+    },
+    "customer": {
+      "quote": "Add another two hours.",
+      "value": "2026-01-31"
+    },
+    "nextVisit": {
+      "value": "2026-02-01",
+      "quote": "2 hours"
+    }
+  },
+  "e5": {
+    "nextVisit": {
+      "quote": "",
+      "value": "2026-02-01"
+    },
+    "work": {
+      "value": ["repair"],
+      "quote": "repair"
+    },
+    "email": {
+      "quote": "",
+      "value": ""
+    },
+    "notes": {
+      "value": "1.1 hours 3 safe to use",
+      "quote": "1.1 hours 3 safe to use"
+    }
+  },
+  "e6": {
+    "email": {
+      "quote": "Tom, sorry, not Tom, it was Tomasz Zielinski.",
+      "value": "Tomaz Zielinski"
+    },
+    "nextVisit": {
+      "value": "2026-02-01",
+      "quote": "Today is 2026-01-31"
+    },
+    "work": {
+      "value": ["service"],
+      "quote": "Today is 2026-01-31"
+    },
+    "make": {
+      "value": "halden",
+      "quote": "Today is 2026-01-31"
+    },
+    "hours": {
+      "quote": "Today is 2026-01-31",
+      "value": 0
+    },
+    "notes": {
+      "value": "Today is 2026-01-31",
+      "quote": "Today is 2026-01-31"
+    }
+  },
+  "e7": {
+    "notes": {
+      "value": "Customer is Mr O’Brien-Hale",
+      "quote": "Customer is Mr O’Brien-Hale"
+    },
+    "hours": {
+      "value": 0.75,
+      "quote": "forty five minutes"
+    },
+    "nextVisit": {
+      "quote": "",
+      "value": "2026-02-01"
+    },
+    "email": {
+      "value": "",
+      "quote": ""
+    },
+    "make": {
+      "value": "halden",
+      "quote": ""
+    }
+  },
+  "e8": {
+    "pressure": {
+      "value": 1.3,
+      "quote": "one point three"
+    },
+    "customer": {
+      "quote": "Mrs Lindqvist’s",
+      "value": "Mrs Lindqvist"
+    }
+  },
+  "e9": {
+    "hours": {
+      "value": 0,
+      "quote": "I didn’t do the flue check this time, only the service."
+    },
+    "customer": {
+      "quote": "I didn’t do the flue check this time, only the service.",
+      "value": "service"
+    }
+  },
+  "e11": {
+    "work": {
+      "quote": "service",
+      "value": ["service"]
+    },
+    "make": {
+      "value": "brightwell",
+      "quote": "brightwell"
+    },
+    "nextVisit": {
+      "quote": "Today is 2026-01-31",
+      "value": "2026-02-01"
+    },
+    "hours": {
+      "quote": "Today is 2026-01-31",
+      "value": 0
+    }
+  },
+  "e12": {
+    "nextVisit": {
+      "value": "2026-02-07",
+      "quote": "next visit"
+    },
+    "hours": {
+      "value": 2,
+      "quote": "2 hours"
+    },
+    "make": {
+      "quote": "brightwell",
+      "value": "brightwell"
+    },
+    "notes": {
+      "quote": "Customer is Rosa Bright",
+      "value": "Customer is Rosa Bright"
+    }
+  },
+  "e13": {
+    "nextVisit": {
+      "quote": "Today is 2026-01-31",
+      "value": "2026-02-01"
+    },
+    "customer": {
+      "value": "rosabright@example.com",
+      "quote": "rosabright@example.com"
+    },
+    "make": {
+      "value": "brightwell",
+      "quote": "brightwell"
+    },
+    "hours": {
+      "quote": "Today is 2026-01-31",
+      "value": 0
+    }
+  },
+  "e14": {
+    "customer": {
+      "quote": "It’s a Halden.",
+      "value": "Halden"
+    },
+    "nextVisit": {
+      "quote": "2026-01-31",
+      "value": "2026-02-01"
+    },
+    "hours": {
+      "value": 0,
+      "quote": "2026-01-31"
+    },
+    "notes": {
+      "value": "",
+      "quote": "Notes, let’s leave it empty."
+    }
+  },
+  "e15": {
+    "work": {
+      "quote": "service",
+      "value": ["service"]
+    },
+    "customer": {
+      "quote": "Leave the customer blank for now",
+      "value": ""
+    },
+    "make": {
+      "value": "halden",
+      "quote": "halden"
+    }
+  },
+  "e16": {
+    "work": {
+      "value": ["service"],
+      "quote": "look at the pressure"
+    },
+    "make": {
+      "value": "halden",
+      "quote": ""
+    },
+    "customer": {
+      "value": "",
+      "quote": "ask who the customer is"
+    }
+  },
+  "e17": {
+    "work": {
+      "value": ["service"],
+      "quote": "service"
+    },
+    "make": {
+      "value": "halden",
+      "quote": "Worcester"
+    }
+  },
+  "e18": {
+    "customer": {
+      "quote": "I don’t know the pressure, and I’m not sure about the hours.",
+      "value": "I don’t know the pressure, and I’m not sure about the hours."
+    },
+    "work": {
+      "value": ["service"],
+      "quote": "I don’t know the pressure, and I’m not sure about the hours."
+    },
+    "hours": {
+      "value": 0,
+      "quote": "I don’t know the pressure, and I’m not sure about the hours."
+    }
+  },
+  "e19": {
+    "work": {
+      "value": ["service"],
+      "quote": "service"
+    },
+    "make": {
+      "quote": "Not a Halden and not a Northgate",
+      "value": "brightwell"
+    }
+  },
+  "e20": {
+    "notes": {
+      "value": "",
+      "quote": "Pressure was between 1 and 1.5, hours were two."
+    },
+    "work": {
+      "quote": "Pressure was between 1 and 1.5, hours were two.",
+      "value": ["service"]
+    },
+    "customer": {
+      "quote": "Pressure was between 1 and 1.5, hours were two.",
+      "value": "2026-01-31"
+    }
+  },
+  "e21": {
+    "work": {
+      "quote": "hours",
+      "value": ["service"]
+    },
+    "customer": {
+      "value": "4",
+      "quote": "hours was not 3"
+    }
+  },
+  "e22": {
+    "customer": {
+      "quote": "the dog has got out",
+      "value": "the dog has got out"
+    },
+    "work": {
+      "quote": "service",
+      "value": ["service"]
+    }
+  },
+  "e23": {
+    "work": {
+      "value": ["service"],
+      "quote": "Testing, testing, can you hear me?"
+    },
+    "make": {
+      "value": "northgate",
+      "quote": "Testing, testing, can you hear me?"
+    },
+    "customer": {
+      "value": "testing",
+      "quote": "Testing, testing, can you hear me?"
+    }
+  },
+  "e24": {
+    "customer": {
+      "value": "2026-01-31",
+      "quote": "Today is 2026-01-31"
+    },
+    "make": {
+      "value": "halden",
+      "quote": "halden"
+    },
+    "work": {
+      "quote": "service",
+      "value": ["service"]
+    }
+  },
+  "n0": {
+    "newsletter": {
+      "quote": "yes",
+      "value": true
+    },
+    "lastName": {
+      "quote": "Santos",
+      "value": "Santos"
+    },
+    "age": {
+      "value": 29,
+      "quote": "29"
+    },
+    "city": {
+      "value": "Denver",
+      "quote": "Denver"
+    },
+    "firstName": {
+      "quote": "Maria",
+      "value": "Maria"
+    }
+  },
+  "n1": {
+    "age": {
+      "quote": "I just turned 41",
+      "value": 41
+    },
+    "firstName": {
+      "quote": "I’m Kevin",
+      "value": "Kevin"
+    }
+  },
+  "n2": {
+    "lastName": {
+      "value": "",
+      "quote": ""
+    },
+    "newsletter": {
+      "value": false,
+      "quote": "newsletter"
+    },
+    "age": {
+      "quote": "last year",
+      "value": 2025
+    },
+    "interests": {
+      "value": [],
+      "quote": ""
+    },
+    "email": {
+      "quote": "any emails",
+      "value": ""
+    },
+    "notes": {
+      "quote": "moved to Seattle",
+      "value": "moved to Seattle last year. Please don’t send me any emails."
+    },
+    "firstName": {
+      "quote": "",
+      "value": ""
+    },
+    "city": {
+      "value": "Seattle",
+      "quote": "Seattle"
+    }
+  },
+  "n3": {
+    "city": {
+      "quote": "",
+      "value": ""
+    },
+    "interests": {
+      "quote": "",
+      "value": []
+    },
+    "email": {
+      "value": "",
+      "quote": ""
+    },
+    "notes": {
+      "value": "sign me up for the newsletter",
+      "quote": "sign me up for the newsletter"
+    },
+    "phone": {
+      "quote": "555 010 0199",
+      "value": "5550100199"
+    },
+    "age": {
+      "value": 5550100199,
+      "quote": "555 010 0199"
+    },
+    "lastName": {
+      "value": "",
+      "quote": ""
+    },
+    "firstName": {
+      "value": "",
+      "quote": ""
+    }
+  },
+  "n4": {
+    "notes": {
+      "quote": "I can start tomorrow",
+      "value": "I’m really into concerts and travel"
+    },
+    "firstName": {
+      "quote": "",
+      "value": ""
+    },
+    "age": {
+      "quote": "I’m really into concerts and travel",
+      "value": 25
+    },
+    "email": {
+      "quote": "",
+      "value": ""
+    },
+    "city": {
+      "quote": "I can start tomorrow",
+      "value": "San Francisco"
+    },
+    "newsletter": {
+      "value": false,
+      "quote": ""
+    },
+    "lastName": {
+      "quote": "",
+      "value": ""
+    }
+  },
+  "n5": {
+    "interests": {
+      "value": ["travel"],
+      "quote": "travel"
+    },
+    "notes": {
+      "quote": "My brother lives in Boston, but I’m in Portland.",
+      "value": "My brother lives in Boston, but I’m in Portland."
+    },
+    "newsletter": {
+      "quote": "Newsletter",
+      "value": false
+    },
+    "age": {
+      "quote": "I’m",
+      "value": 18
+    },
+    "city": {
+      "value": "Portland",
+      "quote": "in Portland"
+    }
+  },
+  "n6": {
+    "newsletter": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": false
+    },
+    "email": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": ""
+    },
+    "startDate": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": ""
+    },
+    "city": {
+      "value": "",
+      "quote": "Let me think about it, I’m not sure what to put here."
+    },
+    "phone": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": ""
+    },
+    "firstName": {
+      "value": "",
+      "quote": "Let me think about it, I’m not sure what to put here."
+    },
+    "age": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": 0
+    },
+    "interests": {
+      "quote": "Let me think about it, I’m not sure what to put here.",
+      "value": []
+    },
+    "lastName": {
+      "value": "",
+      "quote": "Let me think about it, I’m not sure what to put here."
+    },
+    "notes": {
+      "value": "",
+      "quote": "Let me think about it, I’m not sure what to put here."
+    }
+  },
+  "n7": {
+    "name": {
+      "quote": "Patel",
+      "value": "Patel"
+    },
+    "requests": {
+      "value": "table for five tomorrow at 8 pm",
+      "quote": "table for five tomorrow at 8 pm"
+    },
+    "occasion": {
+      "value": "birthday",
+      "quote": "birthday"
+    },
+    "guests": {
+      "value": 5,
+      "quote": "five tomorrow"
+    }
+  },
+  "n8": {
+    "seating": {
+      "quote": "sit outside",
+      "value": "outdoors"
+    },
+    "name": {
+      "quote": "",
+      "value": ""
+    },
+    "highChair": {
+      "quote": "",
+      "value": false
+    },
+    "requests": {
+      "quote": "we’d like to sit outside",
+      "value": "we’d like to sit outside"
+    },
+    "date": {
+      "value": "2026-12-24",
+      "quote": "Today is 2026-12-24"
+    },
+    "time": {
+      "value": "",
+      "quote": ""
+    },
+    "guests": {
+      "quote": "six of us",
+      "value": 6
+    },
+    "occasion": {
+      "value": "birthday",
+      "quote": ""
+    }
+  },
+  "n9": {
+    "seating": {
+      "quote": "a quiet corner",
+      "value": "indoors"
+    },
+    "name": {
+      "quote": "my wife",
+      "value": "my wife"
+    },
+    "highChair": {
+      "quote": "",
+      "value": false
+    },
+    "requests": {
+      "quote": "a quiet corner would be lovely",
+      "value": "a quiet corner would be lovely"
+    },
+    "date": {
+      "value": "2026-12-24",
+      "quote": "2026-12-24"
+    },
+    "time": {
+      "value": "",
+      "quote": ""
+    },
+    "guests": {
+      "quote": "a quiet corner",
+      "value": 1
+    }
+  },
+  "n10": {
+    "guests": {
+      "value": 2,
+      "quote": "Just the two of us"
+    },
+    "requests": {
+      "quote": "today at 7:30 pm, at the bar is fine",
+      "value": "today at 7:30 pm, at the bar is fine"
+    },
+    "name": {
+      "value": "",
+      "quote": ""
+    },
+    "highChair": {
+      "value": false,
+      "quote": ""
+    },
+    "occasion": {
+      "quote": "today at 7:30 pm, at the bar is fine",
+      "value": "birthday"
+    }
+  },
+  "n11": {
+    "occasion": {
+      "quote": "birthday",
+      "value": "birthday"
+    },
+    "guests": {
+      "quote": "a baby",
+      "value": 1
+    },
+    "date": {
+      "quote": "2026-12-24",
+      "value": "2026-12-24"
+    },
+    "requests": {
+      "quote": "a high chair. The name is Olsen.",
+      "value": "a high chair. The name is Olsen."
+    }
+  },
+  "n12": {
+    "guests": {
+      "value": 10,
+      "quote": "10"
+    },
+    "occasion": {
+      "value": "birthday",
+      "quote": "birthday"
+    },
+    "name": {
+      "value": "yes",
+      "quote": "yes"
+    },
+    "date": {
+      "value": "2026-12-24",
+      "quote": "Today is 2026-12-24"
+    },
+    "highChair": {
+      "quote": "yes",
+      "value": true
+    },
+    "seating": {
+      "quote": "indoors",
+      "value": "indoors"
+    },
+    "requests": {
+      "value": "10",
+      "quote": "10"
+    },
+    "time": {
+      "value": "18:00",
+      "quote": "18:00"
+    }
+  },
+  "n13": {
+    "crust": {
+      "value": "classic",
+      "quote": "two large pizzas with mushrooms and extra cheese"
+    },
+    "quantity": {
+      "quote": "two large pizzas with mushrooms and extra cheese",
+      "value": 2
+    }
+  },
+  "n14": {
+    "quantity": {
+      "value": 1,
+      "quote": "a small one"
+    }
+  },
+  "n15": {
+    "crust": {
+      "quote": "thin",
+      "value": "thin"
+    },
+    "size": {
+      "quote": "large",
+      "value": "large"
+    },
+    "payment": {
+      "value": "cash",
+      "quote": "cash"
+    },
+    "address.city": {
+      "quote": "Madison",
+      "value": "Madison"
+    },
+    "address.street": {
+      "value": "48 Oak Avenue",
+      "quote": "48 Oak Avenue"
+    },
+    "quantity": {
+      "quote": "1",
+      "value": 1
+    }
+  },
+  "n16": {
+    "size": {
+      "value": "medium",
+      "quote": "skip the ham and give me peppers."
+    }
+  },
+  "n17": {
+    "quantity": {
+      "value": 1,
+      "quote": "1"
+    },
+    "payment": {
+      "quote": "cash",
+      "value": "cash"
+    },
+    "address.street": {
+      "value": "9 Pine Street",
+      "quote": "9 Pine Street"
+    },
+    "crust": {
+      "quote": "classic",
+      "value": "classic"
+    },
+    "address.city": {
+      "quote": "Dover",
+      "value": "Dover"
+    }
+  },
+  "n18": {
+    "toppings": {
+      "quote": "second",
+      "value": ["mushrooms"]
+    },
+    "size": {
+      "quote": "second",
+      "value": "medium"
+    }
+  },
+  "n19": {
+    "category": {
+      "value": "meals",
+      "quote": "lunch"
+    },
+    "merchant": {
+      "value": "Rosie’s Diner",
+      "quote": "Rosie’s Diner"
+    },
+    "billable": {
+      "quote": "yesterday",
+      "value": false
+    },
+    "description": {
+      "value": "lunch at Rosie’s Diner",
+      "quote": "lunch at Rosie’s Diner"
+    },
+    "amount": {
+      "quote": "42 dollars",
+      "value": 42
+    }
+  },
+  "n20": {
+    "billable": {
+      "quote": "the client is paying for it",
+      "value": true
+    },
+    "amount": {
+      "value": 38,
+      "quote": "38 bucks"
+    },
+    "merchant": {
+      "quote": "the shop or company",
+      "value": "the shop or company"
+    },
+    "category": {
+      "value": "travel",
+      "quote": "travel"
+    },
+    "date": {
+      "quote": "2026-12-24",
+      "value": "2026-12-24"
+    },
+    "description": {
+      "quote": "Taxi to the airport",
+      "value": "Taxi to the airport"
+    }
+  },
+  "n21": {
+    "description": {
+      "quote": "Bought printer paper at Office Barn for 19 dollars and 99 cents today",
+      "value": "Bought printer paper at Office Barn for 19 dollars and 99 cents today"
+    },
+    "amount": {
+      "value": 19.99,
+      "quote": "19 dollars and 99 cents"
+    },
+    "category": {
+      "quote": "supplies",
+      "value": "supplies"
+    },
+    "merchant": {
+      "value": "Office Barn",
+      "quote": "Office Barn"
+    },
+    "billable": {
+      "quote": "",
+      "value": false
+    }
+  },
+  "n22": {
+    "billable": {
+      "quote": "don’t bill the client",
+      "value": false
+    },
+    "amount": {
+      "value": 310,
+      "quote": "310 dollars"
+    },
+    "date": {
+      "quote": "2026-12-24",
+      "value": "2026-12-24"
+    },
+    "description": {
+      "quote": "Two nights at the Harbor Hotel",
+      "value": "Two nights at the Harbor Hotel"
+    }
+  },
+  "n23": {
+    "category": {
+      "quote": "",
+      "value": "meals"
+    },
+    "billable": {
+      "value": false,
+      "quote": ""
+    },
+    "date": {
+      "value": "2026-12-24",
+      "quote": "Today is 2026-12-24"
+    },
+    "description": {
+      "quote": "I lost the receipt, so I don’t know how much it was",
+      "value": ""
+    },
+    "amount": {
+      "quote": "I lost the receipt, so I don’t know how much it was",
+      "value": 0
+    }
+  },
+  "n24": {
+    "smoker": {
+      "quote": "",
+      "value": false
+    },
+    "temperature": {
+      "value": 98.6,
+      "quote": ""
+    },
+    "reason": {
+      "value": "coughing and head hurts",
+      "quote": "I’ve been coughing for a while and my head hurts"
+    }
+  },
+  "n25": {
+    "temperature": {
+      "value": 98.6,
+      "quote": "I feel sick to my stomach and really tired. It started two days ago."
+    },
+    "symptoms": {
+      "quote": "I feel sick to my stomach and really tired. It started two days ago.",
+      "value": ["nausea", "tiredness"]
+    },
+    "reason": {
+      "quote": "I feel sick to my stomach and really tired. It started two days ago.",
+      "value": "I feel sick to my stomach and really tired. It started two days ago."
+    }
+  },
+  "n26": {
+    "symptoms": {
+      "quote": "My temperature was 101.5 this morning.",
+      "value": ["fever"]
+    },
+    "pain": {
+      "quote": "My temperature was 101.5 this morning.",
+      "value": 10
+    }
+  },
+  "n29": {
+    "pain": {
+      "quote": "my knee hurts",
+      "value": 3
+    },
+    "reason": {
+      "value": "knee pain",
+      "quote": "my knee hurts when I run"
+    },
+    "since": {
+      "quote": "today",
+      "value": "2026-12-24"
+    }
+  },
+  "n30": {
+    "salary": {
+      "quote": "salary",
+      "value": 0
+    },
+    "remote": {
+      "quote": "remote",
+      "value": false
+    },
+    "fullName": {
+      "quote": "Dana Fox",
+      "value": "Dana Fox"
+    }
+  },
+  "n31": {
+    "salary": {
+      "value": 90,
+      "quote": "around 90 thousand a year"
+    },
+    "remote": {
+      "value": true,
+      "quote": "I’d rather work from home."
+    }
+  },
+  "n32": {
+    "skills": {
+      "quote": "I know Python and SQL pretty well.",
+      "value": ["Python", "SQL"]
+    },
+    "remote": {
+      "quote": "I know Python and SQL pretty well.",
+      "value": true
+    }
+  },
+  "n33": {
+    "skills": {
+      "value": [],
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    },
+    "phone": {
+      "quote": "I manage a team of 8, and I can start in two weeks.",
+      "value": ""
+    },
+    "website": {
+      "value": "",
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    },
+    "role": {
+      "value": "manager",
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    },
+    "fullName": {
+      "value": "",
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    },
+    "email": {
+      "quote": "I manage a team of 8, and I can start in two weeks.",
+      "value": ""
+    },
+    "salary": {
+      "value": 0,
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    },
+    "remote": {
+      "quote": "I manage a team of 8, and I can start in two weeks.",
+      "value": false
+    },
+    "experience": {
+      "value": 0,
+      "quote": "I manage a team of 8, and I can start in two weeks."
+    }
+  },
+  "n34": {
+    "role": {
+      "value": "support",
+      "quote": "I need to be in the office, remote doesn’t work for me."
+    }
+  },
+  "n35": {
+    "role": {
+      "quote": "designer",
+      "value": "designer"
+    },
+    "remote": {
+      "quote": "paid badly",
+      "value": false
+    }
+  }
+}

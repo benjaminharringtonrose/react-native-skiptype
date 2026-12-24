@@ -19,5 +19,9 @@
   },
   "include": ["src", "test", "bench", "evals", "*.config.ts"],
   // Checked with the documentation, because these read files that follow an app’s rules and not the library's.
-  "exclude": ["test/examples.test.tsx", "test/example-app.test.ts"]
+  "exclude": [
+    "test/examples.test.tsx",
+    "test/example-app.test.ts",
+    "test/on-device-answers.test.ts"
+  ]
 }

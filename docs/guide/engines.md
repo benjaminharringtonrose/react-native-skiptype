@@ -5,10 +5,10 @@ An engine turns words into values.
 |                                 | Cost| Works offline | Understands |
 | --- | --- | --- | --- |
 | [Your server](#your-server)     | Per request | No            | Natural speech, any language the model knows |
-| [On the phone](#on-the-phone)   | Free        | Yes           | Natural speech |
+| [On the phone](#on-the-phone)   | Free        | Yes           | Most natural speech, in English |
 | [Keyword rules](#keyword-rules) | Free        | Yes           | Simple English phrases |
 
-**Most apps should start with their server**, then add the phone's model in front of it.
+**Most apps should use their server**, with the phone's model and the keyword rules behind it for when there's no signal.
 
 ## Your server
 
@@ -43,19 +43,37 @@ This uses Apple Foundation Models on iOS 26 and newer, and Gemini Nano on suppor
 
 Set `onDevice: true` in the [config plugin](/guide/installation#config-plugin). Many phones have no such model, so combine it with a fallback.
 
+These models are small, and by themselves they fill in fields nobody mentioned. So this engine works in three steps:
+
+1. The [keyword rules](#keyword-rules) answer what they are sure of.
+2. The model looks for the rest, such as "it's under Patel" for a name, or "lunch" for the category "meals".
+3. Every answer from the model is checked against what was said. If its quote wasn't said, answers something else, or doesn't have the value in it, the answer is dropped.
+
+This is what 61 sentences gave on an iPhone 17. Most of them are said the way people talk, without naming the field:
+
+| | Right | Missed | Wrong or invented |
+| --- | --- | --- | --- |
+| Rules, then the model, with the check | 94 | 16 | 8 |
+| Rules only | 60 | 51 | 4 |
+| Rules, then the model, without the check | 96 | 10 | 83 |
+
+It takes one to three seconds. The model sometimes gets stuck repeating itself. It's stopped when that happens, or after 8 seconds, and what the rules found is used.
+
+The rules and the check know English. In other languages, expect more answers to be left out.
+
 ## Several, in order
 
 ```tsx
 import { createFallbackEngine, createKeywordEngine } from 'react-native-skiptype';
 
 const engine = createFallbackEngine([
-  createOnDeviceEngine(),
   createRemoteEngine({ url, fetch }),
+  createOnDeviceEngine(),
   createKeywordEngine(),
 ]);
 ```
 
-The first available engine runs. If it fails, the next one takes over.
+The first available engine runs. If it fails, or takes longer than 10 seconds, the next one takes over. Change the limit with `timeout`.
 
 If a remote engine is in the list, words can leave the phone. Make sure [your users know](/guide/privacy).
 

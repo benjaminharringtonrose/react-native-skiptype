@@ -13,6 +13,10 @@ export interface Span {
   readonly to: number;
 }
 
+/** Options that turn up in any sentence, such as "OR" for Oregon. They need their label. */
+export const isDistinct = (option: string): boolean =>
+  !/^(?:yes|no|other|none|may|any|all|new|one|not|and|the|.{1,2})$/i.test(option);
+
 const FILLER = new Set(
   'a an and by for in is of on or the to was were i me my you your are'.split(' '),
 );
@@ -157,6 +161,9 @@ export function align<S extends Span>(
     if (!first && value.to >= mention.from) return 0;
     const [from, to] = first ? [mention.to, value.from] : [value.to, mention.from];
     if (to - from > 3) return 0;
+    // "A medium one, price is twelve fifty": the price comes after.
+    if (!first && AHEAD.test(speech.text.slice(speech.tokens[mention.to]?.end).slice(0, 24)))
+      return 0;
     const gap = between(speech, from, to);
     // "Three hours. Pressure was 1.2" must not give a pressure of three.
     if (/[.;!?]\s/.test(gap)) return 0;
@@ -190,6 +197,8 @@ export function align<S extends Span>(
   return pairs;
 }
 
+const AHEAD =
+  /^(?:'s|’s|\s+(?:is|was)|:)\s+[$£€]?(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b)/i;
 const NEGATION =
   /^(?:no|non|not|nope|never|without|neither|nor|none|except|excluding|hate|dislike|stop|cancel|unsubscribe|(?:do|did|was|is|are|were|does|would|has|have|had|wo|should)n't)$/;
 const CLAUSE = /[.,;:!?]\s/;
@@ -204,12 +213,14 @@ export function negation(speech: Speech, { from }: Span): number | undefined {
     if (CLAUSE.test(between(speech, index, index + 1))) return undefined;
     const word = tokens[index]?.text ?? '';
     if (NEGATION.test(word)) return index;
-    if (word === 'but') return undefined;
+    if (word === 'but' || word === 'please') return undefined;
     // "I don't smoke and I want ..." starts over. "Not the first and second" does not.
     const next = tokens[index + 1]?.text ?? '';
     if (
       word === 'and' &&
-      /^(?:i|i'm|i'd|we|it|it's|is|please|send|give|add|yes|do|want)$/.test(next)
+      /^(?:i|i'm|i'd|i'll|i've|we|we'll|my|it|it's|is|please|send|deliver|pay|give|add|yes|do|want)$/.test(
+        next,
+      )
     ) {
       return undefined;
     }

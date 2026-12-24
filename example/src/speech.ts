@@ -11,10 +11,10 @@ import { noteSkipped, startRun } from './trace';
 
 const url = process.env.EXPO_PUBLIC_SKIPTYPE_URL;
 
-// The phone's own model, then your server if there is one, then plain rules.
+// Your server if there is one, then the phone's own model, then plain rules.
 const chain = [
-  createOnDeviceEngine(),
   ...(url ? [createRemoteEngine({ url, fetch })] : []),
+  createOnDeviceEngine(),
   createKeywordEngine(),
 ];
 export const ENGINES = chain.map((engine) => engine.name);

@@ -305,7 +305,7 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
                 [
                   <C key="c">on-device</C>,
                   'The phone’s own language model: Apple’s on iOS 26 or newer, Gemini Nano on some Android phones, or the one built into Chrome on some computers.',
-                  'Free, private and works offline. Many phones don’t have one.',
+                  'Free, private and works offline. The keyword rules go first, and the model looks for what they left. Its answers are checked against your words. Many phones don’t have one.',
                 ],
                 [
                   <C key="c">remote</C>,
@@ -320,9 +320,27 @@ export function HowItWorks({ onSpeak }: { onSpeak: () => void }): JSX.Element {
               ]}
             />
             <P>
-              An engine is skipped if it says it isn’t available, or if it fails partway. The next
-              one starts from the beginning with the same words. You only see an error when the last
-              one fails too.
+              An engine is skipped if it says it isn’t available, fails partway, or takes longer
+              than 10 seconds. The next one starts from the beginning with the same words. You only
+              see an error when the last one fails too.
+            </P>
+            <H3>How the phone’s model is kept honest</H3>
+            <P>
+              The model is small. It finds answers no rule would, such as “it’s under Patel” for a
+              name, but it also fills in fields nobody mentioned. So it has to quote the words each
+              answer came from, and an answer is dropped if:
+            </P>
+            <List
+              items={[
+                'You didn’t say those words, or they already answered another field.',
+                'The number, date or name isn’t in them.',
+                'You said no, weren’t sure, or were talking about someone else.',
+                'It quotes everything you said, which means it was guessing.',
+              ]}
+            />
+            <P>
+              Now and then it gets stuck and repeats itself. It’s stopped as soon as that shows, or
+              after 8 seconds, and you get what the rules found.
             </P>
             <H3>How the keyword rules decide</H3>
             <List

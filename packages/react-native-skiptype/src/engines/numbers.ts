@@ -18,6 +18,7 @@ const SCALES = new Map([
   ['thousand', 1e3],
   ['million', 1e6],
   ['billion', 1e9],
+  ['grand', 1e3],
 ]);
 export const CORRECTION: RegExp = /^(?:no|sorry|wait|mean|actually|rather|scratch)$/;
 /** Words that can stand between a mistake and its correction. */
@@ -66,13 +67,13 @@ export function findNumbers(speech: Speech): NumberSpan[] {
         group *= 100;
       } else if (next === 'dozen') {
         group *= 12;
-      } else if (SCALES.has(next) || (next === 'k' && digits(index - 1) !== undefined)) {
+      } else if (SCALES.has(next) || next === 'k') {
         total += group * (SCALES.get(next) ?? 1000);
         group = 0;
       } else if (
         value !== undefined &&
         ((TENS.includes(previous) && value > 0 && value < 10) ||
-          /^(?:hundred|thousand|million|billion|and)$/.test(previous))
+          /^(?:hundred|thousand|grand|million|billion|and)$/.test(previous))
       ) {
         group += value;
         if (!TENS.includes(previous)) simple = false;

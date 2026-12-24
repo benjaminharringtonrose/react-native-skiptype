@@ -2,6 +2,8 @@
 
 The components are thin. Everything they do is on the controller, so you can replace any part. For whole files to copy, see [Custom interfaces](/examples/custom-ui).
 
+If you only want a different bar, [`renderBar`](/guide/customize#a-bar-of-your-own) is less work.
+
 ```tsx
 import { Pressable, Text } from 'react-native';
 import { useSkiptypeState, type SkiptypeController } from 'react-native-skiptype';

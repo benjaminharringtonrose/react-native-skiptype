@@ -150,3 +150,9 @@ describe('paths', () => {
     expect([undefined, null, '', []].every(isEmpty)).toBe(true);
   });
 });
+
+it('does not take "A" for "A-"', () => {
+  const field = { path: 'x', label: 'X', type: 'enum', options: ['A+', 'A-'] } as Field;
+  expect(coerce('A', field)).toBeUndefined();
+  expect(coerce('a-', field)).toBe('A-');
+});

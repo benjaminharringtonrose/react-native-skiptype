@@ -9,6 +9,7 @@
   "include": [
     "snippets",
     "../packages/react-native-skiptype/test/examples.test.tsx",
-    "../packages/react-native-skiptype/test/example-app.test.ts"
+    "../packages/react-native-skiptype/test/example-app.test.ts",
+    "../packages/react-native-skiptype/test/on-device-answers.test.ts"
   ]
 }

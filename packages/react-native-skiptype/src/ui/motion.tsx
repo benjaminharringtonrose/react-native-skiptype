@@ -1,5 +1,13 @@
 import { type JSX, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import type { SkiptypeController } from '../core/controller';
 
 export const NATIVE_DRIVER: boolean = Platform.OS !== 'web';
@@ -25,9 +33,11 @@ export function useReduceMotion(): boolean {
 export function LevelRing({
   controller,
   color,
+  radius,
 }: {
   controller: SkiptypeController;
   color: string;
+  radius: ViewStyle['borderRadius'];
 }): JSX.Element {
   const [scale] = useState(() => new Animated.Value(1));
   useEffect(
@@ -47,7 +57,7 @@ export function LevelRing({
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
-        { borderRadius: 999, backgroundColor: color, opacity: 0.25, transform: [{ scale }] },
+        { borderRadius: radius, backgroundColor: color, opacity: 0.25, transform: [{ scale }] },
       ]}
     />
   );

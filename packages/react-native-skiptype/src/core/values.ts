@@ -92,7 +92,8 @@ const plain = (text: string): string =>
     .toLowerCase()
     .replace(/&/g, ' and ')
     .replace(/[.,!?]{1,8}$/, '')
-    .replace(/[\s_-]+/g, ' ')
+    // Only between words: "A-" isn't "A", and "-5" isn't "5".
+    .replace(/(?<=[^\s_-])[\s_-]+(?=[^\s_-])/g, ' ')
     .trim();
 
 /** Options match by value or label, ignoring case, accents, spaces, dashes and underscores. */

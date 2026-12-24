@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Skiptype, type SkiptypeController } from 'react-native-skiptype';
+import { Skiptype, type SkiptypeController, type SkiptypeProps } from 'react-native-skiptype';
 import { usePalette } from '../theme';
 
 const WEB = Platform.OS === 'web';
@@ -25,6 +25,7 @@ export function Screen({
   say,
   onClear,
   bar,
+  look,
   children,
 }: {
   controller: SkiptypeController;
@@ -33,6 +34,7 @@ export function Screen({
   onClear: () => void;
   /** Goes in place of `<Skiptype>`. */
   bar?: ReactNode;
+  look?: Pick<SkiptypeProps, 'bar' | 'renderBar'>;
   children: ReactNode;
 }): JSX.Element {
   const theme = usePalette();
@@ -66,7 +68,7 @@ export function Screen({
         </Pressable>
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: inset }]}>
-        {bar ?? <Skiptype controller={controller} bottomInset={inset} />}
+        {bar ?? <Skiptype controller={controller} bottomInset={inset} {...look} />}
       </View>
     </KeyboardAvoidingView>
   );

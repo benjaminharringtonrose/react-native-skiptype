@@ -44,6 +44,66 @@ const theme = (scheme) =>
   { src: '/shots/dark.png', alt: 'The review sheet in the dark theme', caption: 'Dark' },
 ]" />
 
+## The bar
+
+`bar` changes the parts of the bar, and keeps how it works:
+
+```tsx
+<Skiptype
+  controller={skiptype}
+  bar={{
+    styles: {
+      bar: { flexDirection: 'row-reverse', borderRadius: 14 }, // button on the right
+      button: { width: 56, height: 56, borderRadius: 10 },
+      text: { fontSize: 18 },
+    },
+    renderIcon: (status, color) =>
+      status === 'idle' ? <Icon name="mic" color={color} /> : undefined,
+    lines: 1,
+  }}
+/>
+```
+
+<Shots :shots="[
+  { src: '/shots/bar-restyled.png', alt: 'The bar with square corners, and the microphone on the right', caption: 'Restyled with bar' },
+  { src: '/shots/bar-own.png', alt: 'A dark, rounded bar with an orange button', caption: 'Drawn with renderBar' },
+]" />
+
+| Style                   | Part                                             |
+| ----------------------- | ------------------------------------------------ |
+| `bar`                   | The whole row                                    |
+| `button`                | The microphone button                            |
+| `message`               | The box around the text                          |
+| `text`, `detail`        | The text, and the smaller line under it          |
+| `action`, `actionLabel` | The Undo, Try again and Cancel button, and its text |
+
+`renderIcon` is called with each [status](/api/types#skiptypestate). Return `undefined` to keep the usual icon for that one.
+
+The review sheet has a bar too, and it changes along. `style` only applies to the bar in your form, so use that for its place on the screen.
+
+## A bar of your own
+
+`renderBar` replaces the bar. It gets the text to show and what the buttons do, so you only draw:
+
+```tsx
+<Skiptype
+  controller={skiptype}
+  renderBar={({ message, button, action }) => (
+    <View style={styles.bar}>
+      <MyButton title={button.label} onPress={button.onPress} disabled={button.disabled} />
+      <Text accessibilityLiveRegion="polite">{message}</Text>
+      {action && <MyButton title={action.label} onPress={action.onPress} />}
+    </View>
+  )}
+/>
+```
+
+See [a complete one](/examples/custom-ui#your-own-bar) that moves with the voice, and [everything it gets](/api/components#your-own-bar).
+
+- Show `message` somewhere. It has the errors, and says what was not filled in.
+- With `review`, the sheet draws your bar as well. Check `inSheet` if yours floats over the screen, and return `undefined` to use the normal bar there.
+- Return `null` for no bar at all, and call `skiptype.listen()` from a button of your own.
+
 ## Text and translation
 
 ```tsx
