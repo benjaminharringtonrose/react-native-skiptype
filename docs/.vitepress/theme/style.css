@@ -58,3 +58,13 @@ mark {
     height: auto !important;
   }
 }
+
+.try {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 800px;
+  margin: 28px auto;
+  border: 1px solid var(--sk-border);
+  border-radius: 32px;
+}

@@ -65,7 +65,7 @@ If a remote engine is in the list, words can leave the phone. Make sure [your us
 const engine = createKeywordEngine();
 ```
 
-Plain rules that find options, numbers, dates and phrases like "the make is Halden". It's instant and good for demos, tests and as a last resort. It only knows English.
+Plain rules that find options, numbers, dates and phrases like "the make is Halden". An answer ends at the end of the clause, or where the next field's name begins. It's instant and good for demos, tests and as a last resort. It only knows English.
 
 ## Your own
 

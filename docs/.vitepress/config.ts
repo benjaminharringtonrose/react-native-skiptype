@@ -62,6 +62,7 @@ export default defineConfig({
           { text: 'Choosing an engine', link: '/guide/engines' },
           { text: 'Your server', link: '/guide/server' },
           { text: 'Voice', link: '/guide/voice' },
+          { text: 'Web', link: '/guide/web' },
           { text: 'Look and language', link: '/guide/customize' },
           { text: 'Build your own UI', link: '/guide/headless' },
           { text: 'Testing', link: '/guide/testing' },

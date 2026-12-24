@@ -210,6 +210,8 @@ export interface SkiptypeState {
 // #region error
 export type SkiptypeErrorCode =
   | 'permission-denied'
+  /** There is no speech recognizer here, as in some browsers. */
+  | 'voice-unavailable'
   | 'voice-failed'
   | 'engine-unavailable'
   | 'engine-failed'

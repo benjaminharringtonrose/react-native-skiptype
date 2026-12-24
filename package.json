@@ -24,7 +24,7 @@
     "check:package": "npm run check:package -w react-native-skiptype",
     "check": "npm run lint && npm run build && npm run typecheck && npm test && npm run size && npm run check:package",
     "docs": "npm run dev -w skiptype-docs",
-    "docs:build": "npm run build -w skiptype-docs",
+    "docs:build": "npm run web:docs -w skiptype-example && npm run build -w skiptype-docs",
     "changeset": "changeset",
     "version-packages": "changeset version && npm install --package-lock-only && biome format --write packages/react-native-skiptype/package.json",
     "release": "npm run build && changeset publish"

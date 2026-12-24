@@ -22,6 +22,11 @@
           "onDevice": true
         }
       ]
-    ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Skiptype example"
+    }
   }
 }

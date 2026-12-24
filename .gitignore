@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 docs/.vitepress/cache/
+docs/public/app/
 .expo/
 example/ios/
 example/android/

@@ -61,4 +61,4 @@ await skiptype.listen();
 skiptype.stopListening(); // extracts, then fills the form
 ```
 
-`react-native-skiptype/core` doesn't import React or React Native. The [demo on this site](/try) uses it with Vue.
+`react-native-skiptype/core` doesn't import React or React Native.

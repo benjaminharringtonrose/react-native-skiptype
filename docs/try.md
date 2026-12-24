@@ -1,15 +1,20 @@
 # Try it
 
-This page runs the real library, with its built-in [keyword engine](/guide/engines#keyword-rules) in place of a language model. Nothing you type leaves your browser.
+<script setup>
+import { withBase } from 'vitepress';
+</script>
 
-Play a sentence, or write your own to be read out. No microphone is used here. Then choose **Check first** and play it again.
+This is the [example app](https://github.com/benjaminharringtonrose/react-native-skiptype/tree/main/example), running in your browser with your own microphone. Tap the microphone, allow access, and say something like:
 
-<Demo />
+> Customer is Mrs Okafor, make is Halden, pressure was 1.5, hours 2, safe to use
 
-A few things to notice:
+Tap stop, and the form fills in.
 
-- **The second sentence has a mistake in it.** A pressure of 6 breaks the schema's limit, so it is left out. With a check, it's flagged and starts unticked.
-- **Say something different afterwards.** It replaces the earlier answer at once. With a check, it asks first.
-- **Undo puts everything back,** except what was changed by hand since.
+<iframe class="try" :src="withBase('/app/index.html')" title="The example app" allow="microphone"></iframe>
 
-The keyword engine only knows simple phrases such as "pressure was 1.5". A [language model](/guide/engines) handles the way people really talk.
+[Open it on its own page](/app/index.html){target="_blank" rel="noopener"} if the microphone doesn't work here.
+
+- **Use Chrome, Edge or Safari.** Firefox has no speech recognition.
+- **Your browser recognizes the speech.** Chrome sends the audio to Google to do that, and Safari may send it to Apple.
+- **Say the name of the field.** Most browsers have no language model of their own, so [simple rules](/guide/engines#keyword-rules) find the answers. A real app would use the phone's model or [your server](/guide/server), which handle the way people really talk.
+- **Look inside.** The menu has a page on how it all works, including what happened to the last thing you said.

@@ -1,3 +1,4 @@
+import type { FieldOverrides } from 'react-native-skiptype';
 import { z } from 'zod';
 
 /** One schema validates the form and tells Skiptype what to listen for. */
@@ -22,3 +23,9 @@ export const WORK_LABELS: Record<Visit['work'][number], string> = {
   flue_check: 'Flue check',
   part_replaced: 'Part replaced',
 };
+
+/** What the engine is told on top of the schema. "How it works" shows the same. */
+export const FIELD_OVERRIDES: FieldOverrides = {
+  work: { label: 'Work done', optionLabels: WORK_LABELS },
+};
+export const INSTRUCTIONS = 'A heating engineer describes a visit to service a boiler.';

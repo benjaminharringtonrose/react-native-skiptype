@@ -10,6 +10,8 @@ const SPEECH =
   'to one point five bar. Flue check done, safe to use. Took about two hours. ' +
   'Next visit December third next year.';
 
+export const ENGINES = ['scripted'];
+
 const nextYear = new Date().getFullYear() + 1;
 
 const SPOKEN: RawExtraction = {

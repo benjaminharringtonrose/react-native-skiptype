@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { ExtractRequest } from '../src/core';
 import { expoVoice } from '../src/expo';
 import { createOnDeviceEngine } from '../src/on-device';
@@ -8,6 +9,7 @@ const emit = (name: string, event: unknown = null) => {
   for (const listener of [...(mockListeners.get(name) ?? [])]) listener(event);
 };
 const mockSpeech = {
+  isRecognitionAvailable: jest.fn(() => true),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   start: jest.fn(),
   stop: jest.fn(),
@@ -141,6 +143,31 @@ describe('expoVoice', () => {
     });
     await expect(start()).rejects.toThrow('busy');
     expect(open()).toBe(0);
+  });
+});
+
+describe('expoVoice in a browser', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web' as 'ios');
+    jest.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const start = (options = {}) => expoVoice(options).start(handlers(), { vocabulary: [] });
+
+  it('uses the browser’s language, and leaves permission to the browser', async () => {
+    await start();
+    expect(mockSpeech.start).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fr-FR' }));
+    expect(mockSpeech.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('says so when the browser cannot recognize speech', async () => {
+    mockSpeech.isRecognitionAvailable.mockReturnValueOnce(false);
+    await expect(start()).rejects.toMatchObject({ code: 'voice-unavailable' });
+  });
+
+  it('refuses when audio has to stay on the device', async () => {
+    await expect(start({ onDevice: true })).rejects.toMatchObject({ code: 'voice-unavailable' });
+    expect(mockSpeech.start).not.toHaveBeenCalled();
   });
 });
 

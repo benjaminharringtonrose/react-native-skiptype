@@ -6,18 +6,30 @@ import { Platform } from 'react-native';
 import { SkiptypeError, type VoiceSource } from './core/types';
 
 export interface ExpoVoiceOptions {
-  /** Refuse to send audio to Apple or Google. Fails if the language is not on the phone. */
+  /**
+   * Refuse to send audio to Apple or Google. Fails if the language is not on the phone,
+   * and always fails in browsers, which can't promise it.
+   */
   onDevice?: boolean;
   /** Anything else `expo-speech-recognition` accepts. */
   recognizer?: Partial<ExpoSpeechRecognitionOptions>;
 }
 
-/** Speech recognition through `expo-speech-recognition`. */
+/** Speech recognition through `expo-speech-recognition`, including browsers that have it. */
 export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
+  const web = Platform.OS === 'web';
   return {
     async start(handlers, { locale, vocabulary }) {
-      const permission = await Speech.requestPermissionsAsync();
-      if (!permission.granted) {
+      if (web && (options.onDevice || !Speech.isRecognitionAvailable())) {
+        throw new SkiptypeError(
+          'voice-unavailable',
+          options.onDevice
+            ? 'Browsers can’t promise to keep audio on the device.'
+            : 'This browser has no speech recognition.',
+        );
+      }
+      // Browsers ask by themselves when recognition starts.
+      if (!web && !(await Speech.requestPermissionsAsync()).granted) {
         throw new SkiptypeError(
           'permission-denied',
           'Microphone or speech recognition access was refused.',
@@ -71,7 +83,8 @@ export function expoVoice(options: ExpoVoiceOptions = {}): VoiceSource {
           contextualStrings: vocabulary.slice(0, 100),
           requiresOnDeviceRecognition: options.onDevice ?? false,
           volumeChangeEventOptions: { enabled: true, intervalMillis: 80 },
-          ...(locale && { lang: locale }),
+          // Browsers would otherwise expect American English from everyone.
+          ...((locale || web) && { lang: locale ?? navigator.language }),
           ...options.recognizer,
         });
       } catch (error) {
