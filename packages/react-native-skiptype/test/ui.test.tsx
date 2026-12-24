@@ -10,10 +10,12 @@ import {
   type RawExtraction,
   type ReviewMode,
   Skiptype,
+  SkiptypeBar,
   type SkiptypeController,
   SkiptypeProvider,
   SkiptypeReview,
   useSkiptype,
+  useSkiptypeBar,
   useSuggestion,
 } from '../src';
 import { createMockEngine, createMockForm, createMockVoice, speak } from '../src/testing';
@@ -287,5 +289,104 @@ describe('form adapters', () => {
     expect(fromTanStack({ state: { values: { a: 1 } }, setFieldValue }).getValues()).toEqual({
       a: 1,
     });
+  });
+});
+
+describe('a custom bar', () => {
+  const Own = ({ controller }: { controller: SkiptypeController }) => (
+    <Skiptype
+      controller={controller}
+      renderBar={({ message, detail, button, action, inSheet }) => (
+        <>
+          <Text>{`${inSheet ? 'sheet' : 'form'}: ${message}`}</Text>
+          <Text testID="detail">{detail}</Text>
+          <Text accessibilityRole="button" onPress={button.onPress}>
+            {button.label}
+          </Text>
+          {action && (
+            <Text accessibilityRole="button" onPress={action.onPress}>
+              {action.kind}
+            </Text>
+          )}
+        </>
+      )}
+    />
+  );
+
+  it('gets the text, the buttons and the outcome', async () => {
+    const { voice, form } = await setup((own) => <Own controller={own} />, false);
+    expect(screen.getByText('form: Speak up')).toBeOnTheScreen();
+    expect(screen.queryByTestId('skiptype-mic')).toBeNull();
+    await press('Fill by voice');
+    expect(screen.getByRole('button', { name: 'cancel' })).toBeOnTheScreen();
+    await act(async () => voice.say(SPEECH));
+    expect(screen.getByText(`form: ${SPEECH}`)).toBeOnTheScreen();
+    await press('Stop listening');
+    expect(await screen.findByText('form: Filled 4 fields')).toBeOnTheScreen();
+    expect(screen.getByTestId('detail')).toHaveTextContent('Not filled: Hours');
+    expect(form.values).toMatchObject({ make: 'Vaillant' });
+    await press('undo');
+    expect(form.values).toMatchObject({ make: undefined });
+    expect(screen.queryByRole('button', { name: 'undo' })).toBeNull();
+  });
+
+  it('offers to try again after an error, and says what went wrong', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const { voice } = await setup((own) => <Own controller={own} />, false);
+    await press('Fill by voice');
+    await act(async () => voice.fail(new Error('no')));
+    expect(screen.getByText('form: Couldn’t hear you. Try again.')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Couldn’t hear you. Try again.');
+    await press('retry');
+    expect(voice.listening).toBe(true);
+  });
+
+  it('is in the review sheet too', async () => {
+    const { voice } = await setup((own) => <Own controller={own} />);
+    await press('Fill by voice');
+    await act(async () => voice.say(SPEECH));
+    await press('Stop listening');
+    expect(await screen.findByText('sheet: Add or correct')).toBeOnTheScreen();
+  });
+
+  it('can leave the usual bar in place, or have none', async () => {
+    let drawn: undefined | null;
+    await setup((own) => <Skiptype controller={own} renderBar={() => drawn} />);
+    expect(screen.getByTestId('skiptype-mic')).toBeOnTheScreen();
+    await screen.unmount();
+    drawn = null;
+    await setup((own) => <Skiptype controller={own} renderBar={() => drawn} />);
+    expect(screen.queryByTestId('skiptype-mic')).toBeNull();
+  });
+
+  it('does not make the form render', async () => {
+    function Bar() {
+      return <Text>{useSkiptypeBar(controller).message}</Text>;
+    }
+    const { voice, onParentRender } = await setup(() => <Bar />, false);
+    const renders = onParentRender.mock.calls.length;
+    await act(async () => controller.listen());
+    await act(async () => voice.say('one'));
+    await act(async () => voice.say('one two'));
+    expect(screen.getByText('one two')).toBeOnTheScreen();
+    expect(onParentRender).toHaveBeenCalledTimes(renders);
+  });
+
+  it('can be restyled, part by part', async () => {
+    await setup((own) => (
+      <SkiptypeBar
+        controller={own}
+        renderIcon={(status) => (status === 'idle' ? <Text>icon</Text> : undefined)}
+        styles={{ button: { borderRadius: 4 }, text: { fontSize: 30 }, bar: { padding: 1 } }}
+        style={{ padding: 2 }}
+        lines={1}
+      />
+    ));
+    expect(screen.getByText('icon')).toBeOnTheScreen();
+    expect(screen.getByTestId('skiptype-mic')).toHaveStyle({ borderRadius: 4, width: 48 });
+    // Taller lines, so that bigger text isn't cut off.
+    expect(screen.getByText('Speak up')).toHaveStyle({ fontSize: 30, lineHeight: 39 });
+    await press('Fill by voice');
+    expect(screen.queryByText('icon')).toBeNull();
   });
 });

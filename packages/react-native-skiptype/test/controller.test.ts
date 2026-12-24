@@ -690,3 +690,61 @@ describe('options', () => {
     expect(state()).toMatchObject({ status: 'idle', inputs: [], paths: [], transcript: '' });
   });
 });
+
+describe('recordings that come to nothing', () => {
+  const start = (reply: RawExtraction, options: Partial<SkiptypeOptions> = {}) => {
+    const voice = createMockVoice();
+    const form = createMockForm();
+    const engine = createMockEngine(reply, { delay: 50, speculative: true });
+    const schema = z.object({ name: z.string().optional(), city: z.string().optional() });
+    const controller = createSkiptype({ schema, form, voice, engine, pause: 0, ...options });
+    return { voice, form, engine, controller };
+  };
+  const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+
+  it('keeps the sentence before, if nobody says anything else', async () => {
+    const { controller, voice, form } = start({ name: { value: 'Ann', quote: 'Ann' } });
+    await controller.listen();
+    voice.say('Name is Ann');
+    controller.stopListening();
+    await controller.listen();
+    voice.end();
+    await wait(100);
+    expect(form.values).toEqual({ name: 'Ann' });
+  });
+
+  it('forgets words the recognizer took back', async () => {
+    const { controller, voice, form } = start({ name: { value: 'Ann', quote: 'Ann' } });
+    await controller.listen();
+    voice.say('Name is Ann');
+    await wait(100);
+    expect(controller.getState().paths).toEqual(['name']);
+    voice.say('');
+    voice.end();
+    await wait(100);
+    expect(controller.getState()).toMatchObject({ status: 'idle', paths: [], transcript: '' });
+    expect(form.values).toEqual({});
+  });
+
+  it('writes all of the answers or none, if the form breaks', async () => {
+    const values: Record<string, unknown> = { name: 'Zoe' };
+    const { controller, voice } = start(
+      { name: { value: 'Ann', quote: 'Ann' }, city: { value: 'Rome', quote: 'Rome' } },
+      {
+        form: {
+          getValues: () => values,
+          setValue: (path: string, value: unknown) => {
+            if (path === 'city') throw new Error('broken');
+            values[path] = value;
+          },
+        },
+      },
+    );
+    await controller.listen();
+    voice.say('Ann from Rome');
+    voice.end();
+    await wait(100);
+    expect(controller.getState().status).toBe('error');
+    expect(values).toEqual({ name: 'Zoe' });
+  });
+});

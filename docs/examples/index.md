@@ -9,6 +9,7 @@ Most of these are whole files you can copy. The library's own checks compile the
 | Let people check the answers first | [Check before filling](/examples/review) |
 | Use Formik, TanStack Form or `useState` | [Form libraries](/examples/form-libraries) |
 | Check answers inside my form instead of in a sheet | [Review inside the form](/examples/custom-ui#review-inside-the-form) |
+| Draw my own bar | [Your own bar](/examples/custom-ui#your-own-bar) |
 | Hold a button to talk | [Hold to talk](/examples/custom-ui#hold-to-talk) |
 | Change how each answer looks | [Your own rows](/examples/custom-ui#your-own-rows) |
 | Fill a form that has several steps | [Several steps](/examples/custom-ui#several-steps) |

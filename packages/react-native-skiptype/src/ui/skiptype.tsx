@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { SkiptypeBar } from './bar';
+import { BarSlot } from './bar';
 import { SkiptypeSheet, type SkiptypeSheetProps } from './sheet';
 
 export interface SkiptypeProps extends SkiptypeSheetProps {
@@ -10,10 +10,17 @@ export interface SkiptypeProps extends SkiptypeSheetProps {
 
 /** Everything in one component: the bar, and the sheet it opens if you ask for a review. */
 export function Skiptype({ style, ...shared }: SkiptypeProps): JSX.Element {
-  const { controller, theme, strings } = shared;
+  const { controller, theme, strings, bar, renderBar } = shared;
   return (
     <>
-      <SkiptypeBar controller={controller} theme={theme} strings={strings} style={style} />
+      <BarSlot
+        {...bar}
+        controller={controller}
+        renderBar={renderBar}
+        theme={theme}
+        strings={strings}
+        style={style}
+      />
       <SkiptypeSheet {...shared} />
     </>
   );

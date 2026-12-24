@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSkiptypeState } from '../react/hooks';
-import { SkiptypeBar, TextButton } from './bar';
+import { BarSlot, type RenderBar, type SkiptypeBarOptions, TextButton } from './bar';
 import { NATIVE_DRIVER, useReduceMotion } from './motion';
 import { SkiptypeReview, type SkiptypeReviewProps } from './review';
 import { useStrings } from './strings';
@@ -22,6 +22,10 @@ import { useTheme } from './theme';
 export interface SkiptypeSheetProps extends Omit<SkiptypeReviewProps, 'style'> {
   /** Space below the buttons, for the home indicator. Pass your safe area inset. Default 24. */
   bottomInset?: number;
+  /** Style the parts of the bar, or change its icons. */
+  bar?: SkiptypeBarOptions;
+  /** Draw your own bar. The sheet has one too: see `inSheet`. */
+  renderBar?: RenderBar;
 }
 
 /** A bottom sheet that opens when there is something to check. Needs the `review` option. */
@@ -31,6 +35,8 @@ export function SkiptypeSheet({
   theme: themeOverride,
   strings: stringsOverride,
   bottomInset = 24,
+  bar,
+  renderBar,
 }: SkiptypeSheetProps): JSX.Element {
   const theme = useTheme(themeOverride);
   const strings = useStrings(stringsOverride);
@@ -127,7 +133,10 @@ export function SkiptypeSheet({
           </ScrollView>
 
           <View style={styles.footer}>
-            <SkiptypeBar
+            <BarSlot
+              {...bar}
+              inSheet
+              renderBar={renderBar}
               controller={controller}
               theme={themeOverride}
               strings={{

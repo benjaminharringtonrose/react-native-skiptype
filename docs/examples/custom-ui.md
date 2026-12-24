@@ -10,6 +10,21 @@ Shows each answer under its own field, with no sheet. It needs `review: true`, a
 
 `Heard` only renders again when its own field changes, so long forms stay smooth.
 
+## Your own bar
+
+A bar with its own look, and lines that move with the voice. This one is from the example app, under "Book a table".
+
+<<< ../../example/src/examples/wave-bar.tsx
+
+```tsx
+<Skiptype
+  controller={skiptype}
+  renderBar={(bar, controller) => <WaveBar bar={bar} controller={controller} />}
+/>
+```
+
+To only change colors, shapes or icons, [restyle the usual bar](/guide/customize#the-bar) instead.
+
 ## Hold to talk
 
 A button to hold while speaking, in place of the bar.

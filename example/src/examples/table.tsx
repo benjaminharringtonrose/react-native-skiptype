@@ -1,25 +1,61 @@
 import { type JSX, useState } from 'react';
-import { fromState } from 'react-native-skiptype';
+import {
+  fromState,
+  type SkiptypeBarOptions,
+  type SkiptypeController,
+  type SkiptypeProps,
+} from 'react-native-skiptype';
 import type { z } from 'zod';
-import { Card, ChoiceRow, NumberRow, Screen, SwitchRow, TextRow } from './parts';
+import { Card, ChoiceRow, NumberRow, Screen, SwitchRow, Tabs, TextRow } from './parts';
 import { TRY, tableSchema } from './schemas';
 import { useExample } from './use-example';
+import { WaveBar } from './wave-bar';
 
 type Booking = Partial<z.infer<typeof tableSchema>>;
 
-/** The smallest setup: plain React state, filled at once. */
+/** The usual bar, with other shapes and the microphone on the right. */
+const RESTYLED: SkiptypeBarOptions = {
+  styles: {
+    bar: { flexDirection: 'row-reverse', borderRadius: 14, borderWidth: 2, paddingLeft: 16 },
+    button: { width: 56, height: 56, borderRadius: 10 },
+    text: { fontSize: 18, fontWeight: '600' },
+  },
+};
+
+const LOOKS: Record<string, Pick<SkiptypeProps, 'bar' | 'renderBar'>> = {
+  usual: {},
+  restyled: { bar: RESTYLED },
+  own: {
+    renderBar: (bar, controller: SkiptypeController) => (
+      <WaveBar bar={bar} controller={controller} />
+    ),
+  },
+};
+
+/** Plain React state, filled at once, with three looks for the bar. */
 export function TableScreen(): JSX.Element {
   const [booking, setBooking] = useState<Booking>({});
   const skiptype = useExample({ schema: tableSchema, form: fromState(booking, setBooking) });
+  const [look, setLook] = useState('usual');
   const { seating, occasion } = tableSchema.shape;
 
   return (
     <Screen
       controller={skiptype}
-      about="Uses plain React state. Speak again to change your mind."
+      about="Uses plain React state. Pick a look for the bar at the bottom."
       say={TRY.table}
       onClear={() => setBooking({})}
+      look={LOOKS[look]}
     >
+      <Tabs
+        options={[
+          ['usual', 'Usual bar'],
+          ['restyled', 'Restyled'],
+          ['own', 'Your own'],
+        ]}
+        value={look}
+        onChange={setLook}
+      />
       <Card>
         <TextRow
           label="Name"

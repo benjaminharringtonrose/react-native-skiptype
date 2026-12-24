@@ -48,7 +48,7 @@ const PAGES: Record<string, { title: string; about: string; icon: string }> = {
   },
   Table: {
     title: 'Book a table',
-    about: 'The smallest setup',
+    about: 'Three looks for the bar',
     icon: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8 3v4M16 3v4',
   },
   Pizza: {

@@ -150,9 +150,11 @@ export function findTimes(speech: Speech): TextSpan[] {
     const value = `${pad(hour)}:${minutes ?? '00'}`;
     // "9:30" may well be in the evening.
     const guess = hours !== undefined && hour > 0 && hour < 13;
+    const at = locate(speech, match);
     return [
       {
-        ...locate(speech, match),
+        ...at,
+        from: quarter ? at.from - 2 : at.from,
         value,
         quote: quarter ? `${lead?.[0]}${said}` : said,
         ...(guess && { sure: false as const }),

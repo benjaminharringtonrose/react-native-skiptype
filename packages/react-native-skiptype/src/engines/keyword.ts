@@ -7,6 +7,7 @@ import {
   align,
   between,
   findMentions,
+  isDistinct,
   listen,
   type Mention,
   negation,
@@ -15,9 +16,6 @@ import {
   type Speech,
   sequence,
 } from './words';
-
-/** Options that turn up in any sentence, such as "OR" for Oregon. They need their label. */
-const ORDINARY = /^(?:yes|no|other|none|may|any|all|new|one|not|and|the|.{1,2})$/;
 
 const YES = /^(?:yes|yeah|yep|sure|true|on|fine|ok|okay|good|great|correct)$/;
 const NO = /^(?:no|nope|not|never|off|false|isn't)$/;
@@ -55,9 +53,41 @@ function isRemoved({ text, tokens }: Speech, hit: Span, listed: boolean): boolea
   );
 }
 
+const SIGNS: ReadonlyArray<readonly [sign: string, spoken: RegExp]> = [
+  ['++', /^(?:\+\+|\s?plus plus\b)/i],
+  ['+', /^(?:\+|\s?(?:plus|positive)\b)/i],
+  ['-', /^(?:[-−](?!\w)|\s?(?:minus|negative)\b)/i],
+  ['#', /^(?:#|\s?sharp\b)/i],
+];
+
+/**
+ * "A+" and "A-" are the same word, and so are "C" and "C#". Only what comes after it tells
+ * them apart. Likewise, "B plus" isn't "B".
+ */
+function hasItsSign({ text, tokens }: Speech, hit: Omit<Hit, 'out'>, options: readonly string[]) {
+  const signOf = (option: string) => (/[-+#−]{1,2}$/.exec(option)?.[0] ?? '').replace('−', '-');
+  if (!options.some(signOf)) return true;
+  const after = text.slice(tokens[hit.to]?.end).slice(0, 12);
+  const said = SIGNS.find(([, spoken]) => spoken.test(after))?.[0] ?? '';
+  return signOf(hit.option) === said;
+}
+
 /** Every place one of the field's options is said. */
-function findOptions(speech: Speech, field: Field, chosen: readonly unknown[]): Hit[] {
+function findOptions(
+  speech: Speech,
+  field: Field,
+  chosen: readonly unknown[],
+  mentions: readonly Mention[],
+  /** Options of the other fields. */
+  elsewhere: ReadonlyArray<readonly string[]>,
+): Hit[] {
   const { stems, tokens } = speech;
+  const said = (phrase: readonly string[], from: number) =>
+    phrase.every((word, n) => stems[from + n] === word);
+  const span = (phrase: readonly string[], from: number) => ({
+    from,
+    to: from + phrase.length - 1,
+  });
   const hits: Array<Omit<Hit, 'out'>> = [];
   for (const option of field.options ?? []) {
     const phrases = new Set([option, field.optionLabels?.[option] ?? option]);
@@ -65,20 +95,21 @@ function findOptions(speech: Speech, field: Field, chosen: readonly unknown[]): 
       const wanted = sequence(phrase);
       if (wanted.length === 0) continue;
       stems.forEach((_, from) => {
-        const to = from + wanted.length - 1;
-        if (!wanted.every((word, n) => stems[from + n] === word)) return;
-        hits.push({ option, from, to });
+        if (said(wanted, from)) hits.push({ option, ...span(wanted, from) });
       });
     }
   }
   // "Extra large" isn't also "large".
-  const covered = (hit: Span, index: number) =>
-    hits.some((other, n) => {
+  const covered = (all: readonly Span[], hit: Span, index: number) =>
+    all.some((other, n) => {
       const longer = other.to - other.from - (hit.to - hit.from);
       const over = other.from <= hit.to && other.to >= hit.from;
       return over && (longer > 0 || (longer === 0 && n < index));
     });
-  const whole = hits.filter((hit, index) => !covered(hit, index)).sort((a, b) => a.from - b.from);
+  const whole = hits
+    .filter((hit) => hasItsSign(speech, hit, field.options ?? []))
+    .filter((hit, index, all) => !covered(all, hit, index))
+    .sort((a, b) => a.from - b.from);
   // "Small or medium" isn't a choice yet.
   const or = (a: Span | undefined, b: Span | undefined) =>
     field.type === 'enum' && a && b && b.from - a.to === 2 && tokens[a.to + 1]?.text === 'or';
@@ -86,7 +117,17 @@ function findOptions(speech: Speech, field: Field, chosen: readonly unknown[]): 
     .filter((hit, index) => !or(whole[index - 1], hit) && !or(hit, whole[index + 1]))
     .map((hit) => {
       if (isRemoved(speech, hit, chosen.includes(hit.option))) return { ...hit, out: true };
-      const no = negation(speech, hit);
+      let no = negation(speech, hit);
+      // In "no gift wrap extra large", the "no" is about the gift wrap.
+      const about = (at: Span) => no !== undefined && at.from > no && at.to < hit.from;
+      if (mentions.some((at) => at.field !== field && about(at))) no = undefined;
+      if (
+        elsewhere.some((phrase) =>
+          stems.some((_, from) => said(phrase, from) && about(span(phrase, from))),
+        )
+      ) {
+        no = undefined;
+      }
       // "Black no white" corrects itself.
       const corrects =
         no !== undefined &&
@@ -163,6 +204,7 @@ function readBoolean(
   speech: Speech,
   mention: Mention,
   mentions: readonly Mention[],
+  options: readonly Span[],
 ): { value: boolean; at: Span } | undefined {
   const { tokens, text } = speech;
   const word = (index: number) => tokens[index]?.text ?? '';
@@ -205,7 +247,11 @@ function readBoolean(
   ) {
     return undefined;
   }
-  const no = negation(speech, mention);
+  let no = negation(speech, mention);
+  // In "but no blue and gift wrap it", the "no" is about the color.
+  if (options.some(({ from, to }) => no !== undefined && from > no && to < mention.from)) {
+    no = undefined;
+  }
   return { value: no === undefined, at: { from: no ?? mention.from, to: mention.to } };
 }
 
@@ -245,6 +291,8 @@ export function createKeywordEngine(): Engine {
         const mentions = findMentions(speech, fields);
         /** Words that are someone's answer already: "White" in "last name is White". */
         const used: Span[] = [];
+        /** Notes and comments. "Never had a problem" says nothing about other fields. */
+        const prose: Span[] = [];
         const free = (span: Span) => used.every((at) => at.to < span.from || at.from > span.to);
 
         const left = new Map<Field, number>();
@@ -275,10 +323,8 @@ export function createKeywordEngine(): Engine {
           if (emails.includes(field) && emails.length === 1 && text.includes('@')) continue;
           const answer = readAnswer(speech, mention, fields);
           if (!answer) continue;
-          if (!isProse(field)) {
-            const to = tokens.findLastIndex((token) => token.start < answer.end);
-            used.push({ from: mention.from, to });
-          }
+          const to = tokens.findLastIndex((token) => token.start < answer.end);
+          (isProse(field) ? prose : used).push({ from: mention.from, to });
           // "Allergies: none" is an empty list.
           if (
             field.type === 'string[]' &&
@@ -351,29 +397,61 @@ export function createKeywordEngine(): Engine {
         }
 
         const choices = [...only('enum'), ...only('enum[]')];
+        const phrases = (field: Field) =>
+          (field.options ?? [])
+            .filter(isDistinct)
+            .map(sequence)
+            .filter((phrase) => phrase.length > 0);
         const hits = new Map(
-          choices.map(
-            (field) => [field, findOptions(speech, field, chosen(field)).filter(free)] as const,
-          ),
+          choices.map((field) => {
+            const own = new Set(phrases(field).map(String));
+            const elsewhere = choices
+              .filter((other) => other !== field)
+              .flatMap(phrases)
+              .filter((phrase) => !own.has(String(phrase)));
+            const all = findOptions(speech, field, chosen(field), mentions, elsewhere);
+            return [field, all.filter(free)] as const;
+          }),
         );
         // An option that several fields have, or an everyday word, needs its label close by.
         const name = (option: string) => sequence(option).join(' ');
         const shared = (field: Field, option: string) =>
-          ORDINARY.test(option.toLowerCase()) ||
+          !isDistinct(option) ||
           choices.some((o) => o !== field && o.options?.some((x) => name(x) === name(option)));
+        const vague = (field: Field, hit: Hit) =>
+          shared(field, hit.option) || prose.some((at) => hit.from >= at.from && hit.to <= at.to);
         const contested = [...hits]
-          .flatMap(([field, list]) => list.filter((hit) => !hit.out && shared(field, hit.option)))
+          .flatMap(([field, list]) => list.filter((hit) => !hit.out && vague(field, hit)))
           .filter((hit, index, all) => all.findIndex((other) => other.from === hit.from) === index)
           .sort((a, b) => a.from - b.from);
         const settled = align(speech, about(choices), contested);
         for (const [field, all] of hits) {
-          const list = all.filter(
-            (hit) =>
-              !shared(field, hit.option) ||
-              settled.some(({ mention, value }) => {
-                return mention.field === field && value.from === hit.from;
-              }),
+          const certain = new Set(
+            all.filter(
+              (hit) =>
+                !vague(field, hit) ||
+                settled.some(({ mention, value }) => {
+                  return mention.field === field && value.from === hit.from;
+                }),
+            ),
           );
+          if (field.type === 'enum[]') {
+            // "Languages are Java and C": next to one that counts, the "C" does too.
+            const beside = (a: Hit | undefined, b: Hit | undefined) =>
+              a !== undefined &&
+              b !== undefined &&
+              /^\W*(?:(?:and|sharp|plus plus)\W*)*$/.test(between(speech, a.to, b.from));
+            const spread = (hit: Hit, near: Hit | undefined, joined: boolean) => {
+              if (near && joined && certain.has(near)) certain.add(hit);
+            };
+            for (const [index, hit] of all.entries()) {
+              spread(hit, all[index - 1], beside(all[index - 1], hit));
+            }
+            for (const [index, hit] of [...all.entries()].reverse()) {
+              spread(hit, all[index + 1], beside(hit, all[index + 1]));
+            }
+          }
+          const list = all.filter((hit) => certain.has(hit));
           const wanted = list.filter((hit) => !hit.out);
           if (field.type === 'enum') {
             const last = wanted.at(-1);
@@ -403,8 +481,9 @@ export function createKeywordEngine(): Engine {
         }
 
         const switches = about(only('boolean'));
+        const options = [...hits.values()].flat().filter((hit) => isDistinct(hit.option));
         for (const mention of switches) {
-          const answer = readBoolean(speech, mention, switches);
+          const answer = readBoolean(speech, mention, switches, options);
           if (answer) add(mention.field, answer.value, quote(speech, answer.at));
         }
       }
