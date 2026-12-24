@@ -1,7 +1,10 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { Text } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { renderRow } from '../../../docs/snippets/custom-row';
+import { FloatingForm } from '../../../docs/snippets/floating-form';
 import { FormikScreen } from '../../../docs/snippets/formik-screen';
 import { french } from '../../../docs/snippets/french';
 import { HoldToTalk } from '../../../docs/snippets/hold-to-talk';
@@ -66,6 +69,32 @@ it('with a check: fills nothing until the person agrees', async () => {
   expect(screen.getByLabelText('Name').props.value).toBe('');
   await user.press(screen.getByText('Fill 3 fields'));
   expect(screen.getByLabelText('Name').props.value).toBe('Maria Lopez');
+});
+
+it('floating bar: leaves room for as much bar as there is', async () => {
+  function Form() {
+    const form = useForm<Profile>({ defaultValues: emptyProfile });
+    const skiptype = useSkiptype({ schema: profileSchema, form });
+    return (
+      <FloatingForm controller={skiptype}>
+        <Text>Last field</Text>
+      </FloatingForm>
+    );
+  }
+  const { say } = await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 34, left: 0, right: 0 }}>
+      <Form />
+    </SafeAreaInsetsContext.Provider>,
+  );
+  const around = screen.getByTestId('skiptype-mic').parent?.parent;
+  await fireEvent(around as NonNullable<typeof around>, 'layout', {
+    nativeEvent: { layout: { height: 120 } },
+  });
+  const list = screen.getByText('Last field').parent?.parent;
+  expect(list?.props.contentContainerStyle).toEqual({ paddingBottom: 16 });
+  expect(list?.props.contentInset).toEqual({ bottom: 120 });
+  await say();
+  expect(await screen.findByText('Filled 4 fields')).toBeOnTheScreen();
 });
 
 it('quick start: works as pasted, with the sentence it suggests', async () => {

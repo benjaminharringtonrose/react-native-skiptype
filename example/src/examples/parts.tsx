@@ -1,4 +1,4 @@
-import { type JSX, type ReactNode, useState } from 'react';
+import { createContext, type JSX, type ReactNode, useContext, useState } from 'react';
 import {
   KeyboardAvoidingView,
   type KeyboardTypeOptions,
@@ -17,6 +17,10 @@ import { Skiptype, type SkiptypeController, type SkiptypeProps } from 'react-nat
 import { usePalette } from '../theme';
 
 const WEB = Platform.OS === 'web';
+const IOS = Platform.OS === 'ios';
+
+/** How tall the header above the page is. */
+export const HeaderHeight = createContext(0);
 
 /** The page around a form: something to say, the form, and the bar at the bottom. */
 export function Screen({
@@ -26,6 +30,7 @@ export function Screen({
   onClear,
   bar,
   look,
+  floating = false,
   children,
 }: {
   controller: SkiptypeController;
@@ -35,40 +40,69 @@ export function Screen({
   /** Goes in place of `<Skiptype>`. */
   bar?: ReactNode;
   look?: Pick<SkiptypeProps, 'bar' | 'renderBar'>;
+  /** Lets the form scroll under the bar. */
+  floating?: boolean;
   children: ReactNode;
 }): JSX.Element {
   const theme = usePalette();
   const { bottom } = useSafeAreaInsets();
   const inset = Math.max(bottom, 16);
+  const [height, setHeight] = useState(0);
+  // The keyboard is measured from the top of the window, and the header is above this.
+  const header = useContext(HeaderHeight);
   return (
     <KeyboardAvoidingView
+      keyboardVerticalOffset={header}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: theme.sunken }]}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.intro}>
-          <Text style={[styles.about, { color: theme.muted }]}>{about}</Text>
-          <Text style={[styles.try, { color: theme.text }]}>Try saying</Text>
-          {say.map((sentence) => (
-            <Text key={sentence} style={[styles.about, { color: theme.text }]}>
-              “{sentence}”
-            </Text>
-          ))}
-        </View>
-        {children}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            controller.reset();
-            onClear();
-          }}
-          style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}
+      {/* The keyboard makes this view shorter, which also moves a floating bar up. */}
+      <View style={styles.screen}>
+        <ScrollView
+          // iOS keeps the field being typed in clear of this, and not of padding.
+          contentInset={{ bottom: floating && IOS ? height : 0 }}
+          contentContainerStyle={[
+            styles.content,
+            floating && { paddingBottom: IOS ? 16 : height + 16 },
+          ]}
+          scrollIndicatorInsets={{ bottom: floating ? height : 0 }}
+          keyboardShouldPersistTaps="handled"
         >
-          <Text style={[styles.chipText, { color: theme.muted }]}>Clear the form</Text>
-        </Pressable>
-      </ScrollView>
-      <View style={[styles.bar, { paddingBottom: inset }]}>
-        {bar ?? <Skiptype controller={controller} bottomInset={inset} {...look} />}
+          <View style={styles.intro}>
+            <Text style={[styles.about, { color: theme.muted }]}>{about}</Text>
+            <Text style={[styles.try, { color: theme.text }]}>Try saying</Text>
+            {say.map((sentence) => (
+              <Text key={sentence} style={[styles.about, { color: theme.text }]}>
+                “{sentence}”
+              </Text>
+            ))}
+          </View>
+          {children}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              controller.reset();
+              onClear();
+            }}
+            style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Text style={[styles.chipText, { color: theme.muted }]}>Clear the form</Text>
+          </Pressable>
+        </ScrollView>
+        <View
+          pointerEvents="box-none"
+          onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+          style={[styles.bar, { paddingBottom: inset }, floating && styles.floating]}
+        >
+          {bar ?? (
+            <Skiptype
+              controller={controller}
+              bottomInset={inset}
+              style={floating && styles.floatingBar}
+              {...look}
+            />
+          )}
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -338,4 +372,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 8,
   },
+  floating: { position: 'absolute', bottom: 0, paddingHorizontal: 16 },
+  floatingBar: { borderRadius: 32, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)' },
 });

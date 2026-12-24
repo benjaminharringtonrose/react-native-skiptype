@@ -81,6 +81,28 @@ const theme = (scheme) =>
 
 The review sheet has a bar too, and it changes along. `style` only applies to the bar in your form, so use that for its place on the screen.
 
+### Around the bar
+
+`<Skiptype>` draws only the bar. What's behind and beside it is your own view, so give that any color you like:
+
+```tsx
+<View style={{ padding: 12, backgroundColor: '#F1F5F2' }}>
+  <Skiptype controller={skiptype} />
+</View>
+```
+
+The bar's own background is `surface` in the [theme](#theme), which the review sheet shares. To change only the bar, set `backgroundColor` in `styles.bar`.
+
+### A floating bar
+
+Put the bar in a view with `position: 'absolute'`, and the form scrolls under it:
+
+<Shots :shots="[
+  { src: '/shots/bar-floating.png', alt: 'A rounded bar with a shadow, over the fields of a form', caption: 'Floating' },
+]" />
+
+[The complete layout](/examples/custom-ui#floating-bar) also leaves room to scroll past the bar, and keeps it above the keyboard.
+
 ## A bar of your own
 
 `renderBar` replaces the bar. It gets the text to show and what the buttons do, so you only draw:

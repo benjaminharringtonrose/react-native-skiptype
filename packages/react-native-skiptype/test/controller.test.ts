@@ -748,3 +748,22 @@ describe('recordings that come to nothing', () => {
     expect(values).toEqual({ name: 'Zoe' });
   });
 });
+
+it('forgets the answers of words that were taken back before the microphone failed', async () => {
+  const { voice, skiptype, state, form } = setup({
+    review: false,
+    engine: createMockEngine(REPLY, { speculative: true }),
+  });
+  await skiptype.listen();
+  voice.say(SPEECH);
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(state().paths).toEqual(['make', 'hours']);
+  voice.say('');
+  voice.fail(new Error('lost'));
+  expect(state()).toMatchObject({ status: 'error', paths: [], inputs: [] });
+  await skiptype.listen();
+  skiptype.stopListening();
+  await flush();
+  expect(state()).toMatchObject({ status: 'idle', paths: [] });
+  expect(form.values).toEqual({});
+});

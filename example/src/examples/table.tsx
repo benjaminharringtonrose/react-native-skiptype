@@ -24,6 +24,7 @@ const RESTYLED: SkiptypeBarOptions = {
 
 const LOOKS: Record<string, Pick<SkiptypeProps, 'bar' | 'renderBar'>> = {
   usual: {},
+  floating: {},
   restyled: { bar: RESTYLED },
   own: {
     renderBar: (bar, controller: SkiptypeController) => (
@@ -32,7 +33,7 @@ const LOOKS: Record<string, Pick<SkiptypeProps, 'bar' | 'renderBar'>> = {
   },
 };
 
-/** Plain React state, filled at once, with three looks for the bar. */
+/** Plain React state, filled at once, with four looks for the bar. */
 export function TableScreen(): JSX.Element {
   const [booking, setBooking] = useState<Booking>({});
   const skiptype = useExample({ schema: tableSchema, form: fromState(booking, setBooking) });
@@ -46,10 +47,12 @@ export function TableScreen(): JSX.Element {
       say={TRY.table}
       onClear={() => setBooking({})}
       look={LOOKS[look]}
+      floating={look === 'floating'}
     >
       <Tabs
         options={[
-          ['usual', 'Usual bar'],
+          ['usual', 'Usual'],
+          ['floating', 'Floating'],
           ['restyled', 'Restyled'],
           ['own', 'Your own'],
         ]}

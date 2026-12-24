@@ -10,6 +10,22 @@ Shows each answer under its own field, with no sheet. It needs `review: true`, a
 
 `Heard` only renders again when its own field changes, so long forms stay smooth.
 
+## Floating bar
+
+A form that scrolls under the bar. The bar moves up with the keyboard, and the last field can still be scrolled clear of it.
+
+<<< ../snippets/floating-form.tsx
+
+```tsx
+<FloatingForm controller={skiptype} headerHeight={useHeaderHeight()}>
+  <TextInput value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
+</FloatingForm>
+```
+
+If your screen has a header, pass its height, or the keyboard covers part of the bar. `useHeaderHeight` comes from `@react-navigation/elements`.
+
+This is for the usual bar, restyled or not. To float [a bar of your own](#your-own-bar), pass `renderBar` as well.
+
 ## Your own bar
 
 A bar with its own look, and lines that move with the voice. This one is from the example app, under "Book a table".

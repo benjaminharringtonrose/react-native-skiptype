@@ -572,6 +572,9 @@ export function createSkiptype(initial: SkiptypeOptions): SkiptypeController {
               stopTimers();
               voice = null;
               abandon(run);
+              // Nothing was heard after all, so answers from a pause don't count either.
+              raw = earlier.raw;
+              refresh({ inputs: earlier.inputs });
               fail(error, 'voice-failed');
             },
           },

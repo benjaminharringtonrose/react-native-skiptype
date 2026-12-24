@@ -5,7 +5,7 @@ import {
 } from '@react-navigation/drawer';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import type { JSX, ReactNode } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -22,6 +22,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Svg, { Path } from 'react-native-svg';
 import { ExpenseScreen } from './examples/expense';
 import { JobScreen } from './examples/job';
+import { HeaderHeight } from './examples/parts';
 import { PizzaScreen } from './examples/pizza';
 import { ProfileScreen } from './examples/profile';
 import { TableScreen } from './examples/table';
@@ -48,7 +49,7 @@ const PAGES: Record<string, { title: string; about: string; icon: string }> = {
   },
   Table: {
     title: 'Book a table',
-    about: 'Three looks for the bar',
+    about: 'Four looks for the bar',
     icon: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM4 10h16M8 3v4M16 3v4',
   },
   Pizza: {
@@ -147,6 +148,7 @@ function Page({
 }): JSX.Element {
   const theme = usePalette();
   const { top } = useSafeAreaInsets();
+  const [height, setHeight] = useState(0);
   const progress = useDrawerProgress();
   const wide = useWindowDimensions().width >= WIDE;
   const still = useReducedMotion() || wide;
@@ -156,7 +158,10 @@ function Page({
   }));
   return (
     <Animated.View style={[styles.fill, styles.card, { backgroundColor: theme.sunken }, card]}>
-      <View style={[styles.header, { paddingTop: top + (wide ? 20 : 6) }]}>
+      <View
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+        style={[styles.header, { paddingTop: top + (wide ? 20 : 6) }]}
+      >
         {!wide && (
           <Pressable
             accessibilityRole="button"
@@ -175,7 +180,9 @@ function Page({
           {PAGES[name]?.title}
         </Text>
       </View>
-      <View style={styles.fill}>{children}</View>
+      <HeaderHeight value={height}>
+        <View style={styles.fill}>{children}</View>
+      </HeaderHeight>
     </Animated.View>
   );
 }
