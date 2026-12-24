@@ -15,8 +15,10 @@ yourself: publishing can't be undone, and a maintainer decides when.
 3. If the voice or on-device code, or `app.plugin.js`, changed, ask for a check on a real
    phone. CI can't test a microphone.
 4. If the prompt or reply format changed, ask someone with an API key to run the evals.
-5. Push. CI opens a "Version packages" pull request. Merging it publishes.
+5. Push. CI opens a "Version packages" pull request. Its checks wait until a maintainer presses
+   "Approve workflows to run". Merging it publishes.
 
 If nothing happens after a merge, check that the repository variable `NPM_RELEASE` is `true`, that
-npm trusts `release.yml` for this package, and that Actions may create pull requests. The first
-version has to be published by hand. CONTRIBUTING.md has the steps.
+npm trusts `release.yml` for this package and allows it to `npm publish`, and that Actions may create
+pull requests. After updating `changesets/action`, check that its inputs still have the same names:
+GitHub only warns about unknown ones. npm can take a few minutes to show a new version.

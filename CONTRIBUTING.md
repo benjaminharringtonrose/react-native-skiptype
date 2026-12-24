@@ -38,17 +38,16 @@ prompt.
 
 ## Releasing
 
-Merging to `main` opens a "Version packages" pull request. Merging that one publishes to npm.
+Merging a change that has a changeset to `main` opens a "Version packages" pull request. Merging that
+one publishes to npm, and creates the GitHub release.
 
-This needs a one-time setup by a maintainer:
+GitHub holds the checks on that pull request, because a workflow opened it. Press **Approve workflows
+to run** on it first.
 
-1. Publish the first version by hand, because npm can only trust a workflow for a package that exists:
-   - Run `npx changeset pre enter rc`, so that versions are candidates such as `0.1.0-rc.0`.
-   - Run `GITHUB_TOKEN=$(gh auth token) npm run version-packages`. The changelog needs the token.
-   - Merge the result. Then, on `main`, run `npm run release` and `git push --follow-tags`.
-2. On npm, open the package settings and add a trusted publisher: this repository, workflow
-   `release.yml`.
-3. In the GitHub repository settings, under Actions, allow workflows to create pull requests, and add
-   a repository variable `NPM_RELEASE` with the value `true`.
+This relies on three settings:
+
+- On npm, the package trusts this repository's `release.yml`, and allows it to `npm publish`.
+- In the repository settings, under Actions, workflows may create pull requests.
+- The repository variable `NPM_RELEASE` is `true`. Set it to anything else to stop releases.
 
 To stop making candidates, run `npx changeset pre exit` and merge the result.
