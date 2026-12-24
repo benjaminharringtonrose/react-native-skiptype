@@ -142,47 +142,36 @@ interface RowProps<T> {
   onChange: (value: T | undefined) => void;
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }): JSX.Element {
-  const theme = usePalette();
-  return (
-    <View style={[styles.row, { borderColor: theme.border }]}>
-      <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 export function TextRow({
   label,
   value,
   onChange,
   onBlur,
   keyboard = 'default',
-  placeholder,
+  format,
   autoComplete,
 }: RowProps<string> & {
   onBlur?: () => void;
   keyboard?: KeyboardTypeOptions;
-  placeholder?: string;
+  /** How to write it, such as "YYYY-MM-DD". */
+  format?: string;
   autoComplete?: TextInputProps['autoComplete'];
 }): JSX.Element {
   const theme = usePalette();
   return (
-    <Row label={label}>
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize={keyboard === 'email-address' || keyboard === 'url' ? 'none' : undefined}
-        autoComplete={autoComplete}
-        keyboardType={keyboard}
-        onBlur={onBlur}
-        // Unanswered fields are left out, so that speech can fill them.
-        onChangeText={(text) => onChange(text || undefined)}
-        placeholder={placeholder}
-        placeholderTextColor={theme.muted}
-        style={[styles.input, { color: theme.text }]}
-        value={value ?? ''}
-      />
-    </Row>
+    <TextInput
+      accessibilityLabel={label}
+      autoCapitalize={keyboard === 'email-address' || keyboard === 'url' ? 'none' : undefined}
+      autoComplete={autoComplete}
+      keyboardType={keyboard}
+      onBlur={onBlur}
+      // Unanswered fields are left out, so that speech can fill them.
+      onChangeText={(text) => onChange(text || undefined)}
+      placeholder={format ? `${label} (${format})` : label}
+      placeholderTextColor={theme.muted}
+      style={[styles.row, styles.input, { borderColor: theme.border, color: theme.text }]}
+      value={value ?? ''}
+    />
   );
 }
 
@@ -250,17 +239,16 @@ export function ListRow({
 export function SwitchRow({ label, value, onChange }: RowProps<boolean>): JSX.Element {
   const theme = usePalette();
   return (
-    <Row label={label}>
-      <View style={styles.switch}>
-        <Switch
-          accessibilityLabel={label}
-          onValueChange={onChange}
-          trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
-          {...(WEB && { activeThumbColor: '#fff' })}
-          value={value ?? false}
-        />
-      </View>
-    </Row>
+    <View style={[styles.row, styles.switch, { borderColor: theme.border }]}>
+      <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        onValueChange={onChange}
+        trackColor={{ true: theme.accent, ...(WEB && { false: theme.border }) }}
+        {...(WEB && { activeThumbColor: '#fff' })}
+        value={value ?? false}
+      />
+    </View>
   );
 }
 
@@ -342,15 +330,13 @@ export const styles = StyleSheet.create({
   // Every row has a line below it. This hides the last one.
   card: { borderRadius: 20, paddingHorizontal: 16, paddingBottom: 1, overflow: 'hidden' },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
     minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
     marginBottom: -StyleSheet.hairlineWidth,
   },
-  label: { width: 124, fontSize: 15 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
-  switch: { flex: 1, alignItems: 'flex-start' },
+  label: { fontSize: 16 },
+  input: { fontSize: 16, paddingVertical: 10 },
+  switch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   choices: { gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },

@@ -92,7 +92,7 @@ export function JobScreen(): JSX.Element {
           />
           <TextRow
             label="Start date"
-            placeholder="YYYY-MM-DD"
+            format="YYYY-MM-DD"
             value={job.startDate}
             onChange={(startDate) => setJob({ ...job, startDate })}
           />

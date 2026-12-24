@@ -40,7 +40,7 @@ export function VisitScreen(): JSX.Element {
         />
         <TextRow
           label="Started on"
-          placeholder="YYYY-MM-DD"
+          format="YYYY-MM-DD"
           value={visit.since}
           onChange={(since) => setVisit({ ...visit, since })}
         />

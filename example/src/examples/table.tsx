@@ -72,13 +72,13 @@ export function TableScreen(): JSX.Element {
         />
         <TextRow
           label="Date"
-          placeholder="YYYY-MM-DD"
+          format="YYYY-MM-DD"
           value={booking.date}
           onChange={(date) => setBooking({ ...booking, date })}
         />
         <TextRow
           label="Time"
-          placeholder="HH:MM"
+          format="HH:MM"
           value={booking.time}
           onChange={(time) => setBooking({ ...booking, time })}
         />
